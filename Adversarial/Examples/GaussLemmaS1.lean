@@ -1,0 +1,167 @@
+/-
+Copyright 2026 Tetsuya Kaji
+SPDX-License-Identifier: Apache-2.0
+-/
+
+import Adversarial.Examples.GaussExpansion
+import Adversarial.UniformRemainder
+
+/-!
+# Lemma S.1 for the Gaussian location model
+
+For the extension `GaussLoc.ext` at `θ₀ = 0`, with the oracle versions `discX`, score
+`ℓ̇(x) = x` and `τ = 0`:
+
+* `GaussLoc.uniformNegligible_remX`, `GaussLoc.uniformNegligible_remZ`: the two remainder
+  processes are negligible uniformly over compacts, by E4;
+* `GaussLoc.localExpansion`: the conclusion of Lemma S.1.
+
+Both follow from the Lipschitz sufficient condition `remEntropy_of_lipschitz` with `ρ = 1` and
+envelope `|y| + 2`. On `ball 0 1`, with `t = θ 0`, `log D_θ(x) = log Λ(t²/2 − t x)` and
+`log(1 − D_θ(T_θ z)) = log Λ(t²/2 + t z)`; both are `(|y| + 2)`-Lipschitz in `θ`
+(`abs_log_sigmoid_quad_sub_le`), and since `(log Λ)'(0) = 1 − Λ(0) = 1/2` their gradients at
+`0` are `−x/2 = −(1 − D_{θ₀}(x)) x` and `z/2 = D_{θ₀}(T_{θ₀} z) z`.
+-/
+
+namespace Adversarial.GaussLoc
+
+open MeasureTheory ProbabilityTheory Filter Adversarial.Setting
+open scoped Topology
+
+local notation "E1" => EuclideanSpace ℝ (Fin 1)
+
+/-! ### The log terms on the ball -/
+
+/-- On the ball, `log D_θ(x) = log Λ(t²/2 + s t x)` with `t = θ 0` and `s = −1`. -/
+private theorem log_discX {θ : E1} (hθ : ‖θ‖ ≤ 1) (x : ℝ) :
+    Real.log (discX θ x) = Real.log (Real.sigmoid (θ 0 ^ 2 / 2 + (-1) * θ 0 * x)) := by
+  rw [discX_eq θ hθ]
+  congr 2
+  ring
+
+/-- On the ball, `log(1 − D_θ(T_θ z)) = log Λ(t²/2 + s t z)` with `t = θ 0` and `s = 1`. -/
+private theorem log_one_sub_discX {θ : E1} (hθ : ‖θ‖ ≤ 1) (z : ℝ) :
+    Real.log (1 - discX θ (GaussLoc.ext.T θ z)) =
+      Real.log (Real.sigmoid (θ 0 ^ 2 / 2 + 1 * θ 0 * z)) := by
+  rw [ext_T θ hθ, discX_eq θ hθ, ← Real.sigmoid_neg]
+  congr 2
+  ring
+
+/-- On the ball, `θ ↦ log Λ(t²/2 + s t y)` is `(|y| + 2)`-Lipschitz, for `|s| ≤ 1`. -/
+private theorem lip_aux {s : ℝ} (hs : |s| ≤ 1) {θ θ' : E1} (hθ : ‖θ‖ < 1) (hθ' : ‖θ'‖ < 1)
+    (y : ℝ) :
+    |Real.log (Real.sigmoid (θ 0 ^ 2 / 2 + s * θ 0 * y)) -
+      Real.log (Real.sigmoid (θ' 0 ^ 2 / 2 + s * θ' 0 * y))| ≤ (|y| + 2) * ‖θ - θ'‖ := by
+  refine (abs_log_sigmoid_quad_sub_le hs ((abs_apply_le_norm θ).trans hθ.le)
+    ((abs_apply_le_norm θ').trans hθ'.le) y).trans ?_
+  rw [mul_comm]
+  refine mul_le_mul_of_nonneg_left ?_ (by positivity : (0 : ℝ) ≤ |y| + 2)
+  have h := abs_apply_le_norm (θ - θ')
+  simpa using h
+
+/-! ### The gradients at `θ₀ = 0` -/
+
+/-- `t ↦ log Λ(t²/2 + s t y)` has derivative `s y / 2` at `0`. -/
+private theorem hasDerivAt_log_sigmoid_quad (s y : ℝ) :
+    HasDerivAt (fun t => Real.log (Real.sigmoid (t ^ 2 / 2 + s * t * y))) (s * y / 2) 0 := by
+  have hq : HasDerivAt (fun t : ℝ => t ^ 2 / 2 + s * t * y) (s * y) 0 := by
+    have h := ((hasDerivAt_pow 2 (0 : ℝ)).div_const 2).add
+      (((hasDerivAt_id' (0 : ℝ)).const_mul s).mul_const y)
+    convert h using 1
+    norm_num
+  have e : (0 : ℝ) ^ 2 / 2 + s * 0 * y = 0 := by ring
+  have hσ : HasDerivAt (fun t => Real.sigmoid (t ^ 2 / 2 + s * t * y)) (s * y / 4) 0 :=
+    ((Real.hasDerivAt_sigmoid _).comp 0 hq).congr_deriv (by rw [e, Real.sigmoid_zero]; ring)
+  exact (hσ.log (Real.sigmoid_pos _).ne').congr_deriv (by rw [e, Real.sigmoid_zero]; ring)
+
+/-- `θ ↦ log Λ(t²/2 + s t y)`, `t = θ 0`, has gradient `(s y / 2) e₀` at `0`. -/
+private theorem hasGradientAt_log_sigmoid_quad (s y : ℝ) :
+    HasGradientAt (fun θ : E1 => Real.log (Real.sigmoid (θ 0 ^ 2 / 2 + s * θ 0 * y)))
+      ((s * y / 2) • score 1) 0 :=
+  hasGradientAt_apply (g := fun t => Real.log (Real.sigmoid (t ^ 2 / 2 + s * t * y)))
+    (hasDerivAt_log_sigmoid_quad s y)
+
+/-- The gradient of `θ ↦ log D_θ(x)` at `θ₀` is `−(1 − D_{θ₀}(x)) ℓ̇(x)`. -/
+private theorem hasGradientAt_log_discX (x : ℝ) :
+    HasGradientAt (fun θ => Real.log (discX θ x))
+      (-GaussLoc.ext.scoreX discX (θ₀E : E1) score x) (θ₀E : E1) := by
+  have hv : -GaussLoc.ext.scoreX discX (θ₀E : E1) score x = ((-1) * x / 2) • score 1 := by
+    rw [Setting.scoreX, discX_zero]
+    ext i
+    rw [Fin.fin_one_eq_zero i]
+    simp [score]
+    ring
+  rw [hv, θ₀E_coe]
+  refine (hasGradientAt_log_sigmoid_quad (-1) x).congr_of_eventuallyEq ?_
+  filter_upwards [Metric.ball_mem_nhds (0 : E1) one_pos] with θ hθ
+  exact log_discX (mem_ball_zero_iff.1 hθ).le x
+
+/-- The gradient of `θ ↦ log(1 − D_θ(T_θ z))` at `θ₀` is `D_{θ₀}(T_{θ₀} z) ℓ̇(T_{θ₀} z)`
+(`scoreZ` with `τ = 0`). -/
+private theorem hasGradientAt_log_one_sub_discX (z : ℝ) :
+    HasGradientAt (fun θ => Real.log (1 - discX θ (GaussLoc.ext.T θ z)))
+      (GaussLoc.ext.scoreZ discX (θ₀E : E1) score 0 z) (θ₀E : E1) := by
+  have hv : GaussLoc.ext.scoreZ discX (θ₀E : E1) score 0 z = (1 * z / 2) • score 1 := by
+    rw [Setting.scoreZ, ext_T_θ₀E, discX_zero]
+    ext i
+    rw [Fin.fin_one_eq_zero i]
+    simp [score]
+    ring
+  rw [hv, θ₀E_coe]
+  refine (hasGradientAt_log_sigmoid_quad 1 z).congr_of_eventuallyEq ?_
+  filter_upwards [Metric.ball_mem_nhds (0 : E1) one_pos] with θ hθ
+  exact log_one_sub_discX (mem_ball_zero_iff.1 hθ).le z
+
+/-! ### Lemma S.1 -/
+
+private theorem measurable_discX (θ : E1) : Measurable (discX θ) :=
+  (isDisc_discX θ).1
+
+private theorem discX_mem_Icc (θ : E1) (x : ℝ) : discX θ x ∈ Set.Icc 0 1 :=
+  ⟨((isDisc_discX θ).2 x).1.le, ((isDisc_discX θ).2 x).2.le⟩
+
+private theorem measurable_abs_add_two : Measurable fun y : ℝ => |y| + 2 :=
+  (continuous_abs.add continuous_const).measurable
+
+/-- By E4, `remX` is negligible uniformly over compacts. -/
+theorem uniformNegligible_remX :
+    GaussLoc.ext.UniformNegligible (GaussLoc.ext.remX discX (θ₀E : E1) score) :=
+  GaussLoc.ext.uniformNegligible_remX measurable_discX discX_mem_Icc discX_ae_eq
+    assumption5.measurable_score assumption5.memLp_score
+    (remEntropy_of_lipschitz GaussLoc.ext.P₀ (g := fun θ x => Real.log (discX θ x))
+      (ġ := fun x => -GaussLoc.ext.scoreX discX (θ₀E : E1) score x)
+      (fun θ => (measurable_discX θ).log)
+      (GaussLoc.ext.measurable_scoreX measurable_discX assumption5.measurable_score).neg one_pos
+      measurable_abs_add_two (fun _ => by positivity) integrable_exp_mul_abs_add_two
+      (fun θ hθ θ' hθ' x => by
+        rw [log_discX (norm_lt_of_mem_ball hθ).le, log_discX (norm_lt_of_mem_ball hθ').le]
+        exact lip_aux (by norm_num) (norm_lt_of_mem_ball hθ) (norm_lt_of_mem_ball hθ') x)
+      (ae_of_all _ hasGradientAt_log_discX))
+
+/-- By E4, `remZ` (with `τ = 0`) is negligible uniformly over compacts. -/
+theorem uniformNegligible_remZ :
+    GaussLoc.ext.UniformNegligible (GaussLoc.ext.remZ discX (θ₀E : E1) score 0) :=
+  GaussLoc.ext.uniformNegligible_remZ growingSynthetic measurable_discX discX_mem_Icc
+    discX_ae_eq assumption5.measurable_score assumption5.memLp_score measurable_const MemLp.zero
+    (remEntropy_of_lipschitz GaussLoc.ext.Pz
+      (g := fun θ z => Real.log (1 - discX θ (GaussLoc.ext.T θ z)))
+      (fun θ => (measurable_const.sub
+        ((measurable_discX θ).comp (GaussLoc.ext.measurable_T θ))).log)
+      (GaussLoc.ext.measurable_scoreZ measurable_discX assumption5.measurable_score
+        measurable_const) one_pos
+      measurable_abs_add_two (fun _ => by positivity) integrable_exp_mul_abs_add_two
+      (fun θ hθ θ' hθ' z => by
+        rw [log_one_sub_discX (norm_lt_of_mem_ball hθ).le,
+          log_one_sub_discX (norm_lt_of_mem_ball hθ').le]
+        exact lip_aux (by norm_num) (norm_lt_of_mem_ball hθ) (norm_lt_of_mem_ball hθ') z)
+      (ae_of_all _ hasGradientAt_log_one_sub_discX))
+
+/-- The conclusion of **Lemma S.1** for the Gaussian location model, by E4. -/
+theorem localExpansion :
+    GaussLoc.ext.LocalExpansion discX (θ₀E : E1) score 0
+      (GaussLoc.ext.tildeInfo (θ₀E : E1) score hess) :=
+  GaussLoc.ext.lemmaS1 measurable_discX discX_mem_Icc discX_ae_eq assumption5.measurable_score
+    assumption5.memLp_score MemLp.zero (by simp) popExpansion uniformNegligible_remX
+    uniformNegligible_remZ
+
+end Adversarial.GaussLoc

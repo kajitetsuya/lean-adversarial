@@ -1,0 +1,56 @@
+cff-version: 1.2.0
+message: "If you use this library, please cite it as below."
+type: software
+title: "Adversarial: a Lean 4 formalization of adversarial estimation"
+version: 0.1.0
+date-released: 2026-12-13
+license: Apache-2.0
+repository-code: "https://github.com/kajitetsuya/lean-adversarial"
+authors:
+  - family-names: Kaji
+    given-names: Tetsuya
+    website: "https://kajitetsuya.github.io/"
+abstract: "A Lean 4 library, built on Mathlib and the library EmpiricalProcess, that formalizes results of Kaji, Manresa and Pouliot (2023), An Adversarial Approach to Structural Estimation, Econometrica 91(6): consistency, rates for the generator and the discriminator, asymptotic normality and efficiency of the adversarial estimator, the logistic discriminator, and the approximation of smooth functions by neural networks of Bauer and Kohler (2019), together with Gaussian-location examples. The statements follow arXiv:2007.06169v2, chosen as the basis because it contains the most general versions of the results; the documentation gives Econometrica locators first and arXiv v2 locators second, and Lean names follow arXiv v2 numbering. The statements that differ from the printed paper (the arXiv v2 text) are listed in docs/Deviations.md."
+references:
+  - type: article
+    authors:
+      - family-names: Kaji
+        given-names: Tetsuya
+      - family-names: Manresa
+        given-names: Elena
+      - family-names: Pouliot
+        given-names: Guillaume
+    title: "An Adversarial Approach to Structural Estimation"
+    journal: Econometrica
+    volume: 91
+    issue: "6"
+    start: 2041
+    end: 2063
+    year: 2023
+    doi: 10.3982/ECTA18707
+    notes: "The paper whose results the library formalizes; the documentation gives its locators first. The statements follow arXiv:2007.06169v2, listed next."
+  - type: article
+    authors:
+      - family-names: Kaji
+        given-names: Tetsuya
+      - family-names: Manresa
+        given-names: Elena
+      - family-names: Pouliot
+        given-names: Guillaume
+    title: "An Adversarial Approach to Structural Estimation"
+    journal: "arXiv preprint arXiv:2007.06169v2"
+    status: preprint
+    year: 2022
+    date-published: 2022-02-16
+    url: "https://arxiv.org/abs/2007.06169v2"
+    notes: "The version whose statements the library follows, chosen because it contains the most general versions of the results. Lean names and module docstrings use its numbering, and the documentation gives its locators second."
+  - type: software
+    authors:
+      - family-names: Kaji
+        given-names: Tetsuya
+        website: "https://kajitetsuya.github.io/"
+    title: "EmpiricalProcess: empirical process theory in Lean 4"
+    version: 0.1.0
+    year: 2026
+    license: Apache-2.0
+    repository-code: "https://github.com/kajitetsuya/lean-empirical-process"

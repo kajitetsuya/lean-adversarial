@@ -1,0 +1,25 @@
+name = "adversarial"
+version = "0.1.0"
+description = "A Lean 4 formalization of results of Kaji, Manresa and Pouliot, An Adversarial Approach to Structural Estimation (Econometrica, 2023), following arXiv:2007.06169v2."
+license = "Apache-2.0"
+homepage = "https://github.com/kajitetsuya/lean-adversarial"
+keywords = ["math", "probability", "statistics"]
+defaultTargets = ["Adversarial"]
+
+[leanOptions]
+pp.unicode.fun = true
+relaxedAutoImplicit = false
+autoImplicit = false
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.35.0"
+
+[[require]]
+name = "EmpiricalProcess"
+git = "https://github.com/kajitetsuya/lean-empirical-process"
+rev = "v0.1.0"
+
+[[lean_lib]]
+name = "Adversarial"
