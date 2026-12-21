@@ -40,7 +40,7 @@ theorem sq_exp_half_sub_one_le (s : ℝ) :
       rw [abs_of_nonpos (by linarith [Real.exp_le_one_iff.mpr hy.le]), abs_of_neg hy]
       nlinarith
   have h := pow_le_pow_left₀ (abs_nonneg _) (key (s / 2)) 2
-  rw [sq_abs, mul_pow, sq_abs, ← Real.exp_nat_mul] at h
+  rw [sq_abs, mul_pow, sq_abs, ← Real.exp_natCast_mul] at h
   convert h using 2
   · ring
   · rw [abs_div, abs_two]

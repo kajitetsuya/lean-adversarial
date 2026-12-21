@@ -10,7 +10,7 @@ import Adversarial.GlivenkoCantelli
 # Theorem 1 in the Gaussian location model
 
 Theorem 1 (`Setting.consistency`) applied to `GaussLoc.setting` with the oracle version
-`D = disc`, the infeasible sieve `D̂ = D` and an exact minimizer `θ̂_n` of `θ ↦ 𝕄_θ(D_θ)`.
+`D = disc`, the infeasible sieve `D̂ = D`, and an exact minimizer `θ̂_n` of `θ ↦ 𝕄_θ(D_θ)`.
 
 * `GaussLoc.glivenkoCantelli_X`, `GaussLoc.glivenkoCantelli_Z`: the classes `{log D_θ}` and
   `{log (1 − D_θ) ∘ T_θ}` are Glivenko–Cantelli, by `glivenkoCantelli_of_bracketing` (E4);
@@ -201,8 +201,11 @@ private theorem continuous_sampleCrit (n : ℕ) (ω : Ω) :
       fun θ => (sub_pos.2 ((isDisc_disc θ).2 _).2).ne'
   change Continuous fun θ : Param => (n : ℝ)⁻¹ * ∑ i : Fin n, Real.log (disc θ (ω.1 i)) +
     (n : ℝ)⁻¹ * ∑ j : Fin n, Real.log (1 - disc θ (ω.2 j + θ))
-  exact (continuous_const.mul (continuous_finsetSum _ fun i _ => h1 _)).add
-    (continuous_const.mul (continuous_finsetSum _ fun j _ => h2 _))
+  have hs1 : Continuous fun θ : Param => ∑ i : Fin n, Real.log (disc θ (ω.1 i)) :=
+    continuous_finsetSum _ fun i _ => h1 _
+  have hs2 : Continuous fun θ : Param => ∑ j : Fin n, Real.log (1 - disc θ (ω.2 j + θ)) :=
+    continuous_finsetSum _ fun j _ => h2 _
+  exact (continuous_const.mul hs1).add (continuous_const.mul hs2)
 
 /-- The criterion has a minimizer on the compact `Θ`. -/
 private theorem exists_isMinOn_sampleCrit (n : ℕ) (ω : Ω) :

@@ -6,6 +6,7 @@ SPDX-License-Identifier: Apache-2.0
 import Adversarial.PseudoCriterion
 import Adversarial.OuterFacts
 import EmpiricalProcess.Bracketing.Maximal
+import EmpiricalProcess.Bracketing.Transport
 
 /-!
 # Brackets for `d_θ` and Lemma S.5 (second part)
@@ -14,10 +15,11 @@ Online Appendix, proof of Lemma S.5 (PDF pp. 52–53). `𝒞` is a class of disc
 `d_θ`-distance `δ` of `D_θ`; `Dθ` is a version of `D_θ`.
 
 * Brackets for `d_θ`: `DiscBracketAdm` (measurable, `0 ≤ ℓ`, `u ≤ 1`), size `d_θ(u, ℓ)`
-  (`discBracketSize`) and `J_[](δ, 𝒞, d_θ)` (`discBracketingIntegral`).
+  (`discBracketSize`), and `J_[](δ, 𝒞, d_θ)` (`discBracketingIntegral`).
 * Bracket transfer: a `d_θ`-bracket `[ℓ, u]` of size `< ε` gives the Bernstein brackets
   `[m^ℓ_{Dθ}, m^u_{Dθ}]` under `P₀` and `[m^{1−u}_{1−Dθ}, m^{1−ℓ}_{1−Dθ}]` under `P_θ`, of size
-  `< 2ε`, from `p · K(log((u + p)/(ℓ + p))) ≤ 4 (√u − √ℓ)²` (`mul_bernsteinKernel_log_le`).
+  `< 2ε`, from `‖m^u_{Dθ} − m^ℓ_{Dθ}‖²_{P₀,B} ≤ 4 h_θ(u, ℓ)²` (the library's
+  `bernsteinFunSq_mixLog_sub_le`, which has coefficient `2`, through `mixLogRatio_eq_mixLog`).
   Hence `J_B(2δ, ·) ≤ 2 J` for both classes (`bracketingIntegral_le_of_bracketingNumber_le`).
 * `Setting.outerLIntegral_sup_pseudoSampleCrit_le`: for `n, m > 0`,
   `√n (𝕄̃_θ − M̃_θ)(D) = 𝔾_n m^D_{Dθ} + √(n/m) 𝔾_m m^{1−D}_{1−Dθ}` exactly; E4 with radius
@@ -31,10 +33,11 @@ namespace Adversarial
 
 open MeasureTheory Set
 open scoped ENNReal NNReal
-open EmpiricalProcess (outerLIntegral bracketingNumber bracketingIntegral bernsteinKernel
+open EmpiricalProcess (outerLIntegral bracketingNumber bracketingIntegral
     bernsteinFunSq bernsteinFun BernsteinAdmissible bernsteinBracketSize bBracketingIntegral
     empProc empProcSup outerLIntegral_mono outerLIntegral_add_le outerLIntegral_const_mul_le)
-open EmpiricalProcess.MaximumLikelihood (bracketingIntegral_le_of_bracketingNumber_le)
+open EmpiricalProcess (bracketingIntegral_le_of_bracketingNumber_le bracketingNumber_le_of_map)
+open EmpiricalProcess.MaximumLikelihood (hellingerFunSq law bernsteinFunSq_mixLog_sub_le)
 
 variable {𝒳 : Type v} [MeasurableSpace 𝒳]
 
@@ -62,44 +65,19 @@ private theorem log_mix_mono {a b p : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) (hp : 
   · exact Real.log_le_log (div_pos (by linarith) (by positivity))
       (div_le_div_of_nonneg_right (by linarith) (by positivity))
 
-/-- `p · K(log((b + p)/(2p)) − log((a + p)/(2p))) ≤ 4 (√b − √a)²`: for `p > 0` the difference is
-`log((b + p)/(a + p))` (PDF p. 53). -/
-private theorem mul_bernsteinKernel_mix_sub_le {p a b : ℝ} (hp : 0 ≤ p) (ha : 0 ≤ a)
-    (hb : 0 ≤ b) :
-    p * bernsteinKernel 1
-        (Real.log ((b + p) / (2 * p)) - Real.log ((a + p) / (2 * p))) ≤
-      4 * (Real.sqrt b - Real.sqrt a) ^ 2 := by
-  rcases hp.eq_or_lt with rfl | hp
-  · rw [zero_mul]
-    positivity
-  have e : Real.log ((b + p) / (2 * p)) - Real.log ((a + p) / (2 * p)) =
-      Real.log (p / (p + a) / (p / (p + b))) := by
-    rw [← Real.log_div (by positivity) (by positivity)]
-    congr 1
-    field_simp
-    ring
-  rw [e, sub_sq_comm]
-  exact mul_bernsteinKernel_log_le hp ha hb
-
-/-- Under `μ = p · Q` with `p ≥ 0`: `‖m^b_p − m^a_p‖²_{μ,B} ≤ 4 h(b, a)²` for `a, b ≥ 0`. -/
+/-- Under `μ = p · Q` with `p ≥ 0`: `‖m^b_p − m^a_p‖²_{μ,B} ≤ 4 h(b, a)²` for `a, b ≥ 0`. The
+library's bound `bernsteinFunSq_mixLog_sub_le` has coefficient `2` (PDF p. 53). -/
 private theorem bernsteinFunSq_mixLogRatio_sub_le {μ Q : Measure 𝒳} {p a b : 𝒳 → ℝ}
     (hp : Measurable p) (hp0 : ∀ x, 0 ≤ p x) (ha0 : ∀ x, 0 ≤ a x) (hb0 : ∀ x, 0 ≤ b x)
     (e : Q.withDensity (fun x => ENNReal.ofReal (p x)) = μ) :
     bernsteinFunSq μ (mixLogRatio b p - mixLogRatio a p) ≤ 4 * discHellSq Q b a := by
-  calc bernsteinFunSq μ (mixLogRatio b p - mixLogRatio a p)
-      = ∫⁻ x, ENNReal.ofReal (p x) * ENNReal.ofReal
-          (bernsteinKernel 1 (mixLogRatio b p x - mixLogRatio a p x)) ∂Q := by
-        rw [bernsteinFunSq, ← e, lintegral_withDensity_eq_lintegral_mul_non_measurable _
-          hp.ennreal_ofReal (Filter.Eventually.of_forall fun _ => ENNReal.ofReal_lt_top)]
-        rfl
-    _ ≤ ∫⁻ x, 4 * ENNReal.ofReal ((Real.sqrt (b x) - Real.sqrt (a x)) ^ 2) ∂Q := by
-        refine lintegral_mono fun x => ?_
-        rw [← ENNReal.ofReal_mul (hp0 x), ← ENNReal.ofReal_ofNat 4,
-          ← ENNReal.ofReal_mul (by norm_num)]
-        exact ENNReal.ofReal_le_ofReal (mul_bernsteinKernel_mix_sub_le (hp0 x) (ha0 x) (hb0 x))
-    _ = 4 * discHellSq Q b a := by
-        rw [lintegral_const_mul' _ _ ENNReal.ofNat_ne_top]
-        rfl
+  have h := bernsteinFunSq_mixLog_sub_le (μ := Q) (p₀ := Real.toNNReal ∘ p) hp.real_toNNReal
+    (Real.toNNReal ∘ a) (Real.toNNReal ∘ b)
+  rw [← mixLogRatio_eq_mixLog hb0 hp0, ← mixLogRatio_eq_mixLog ha0 hp0,
+    show law Q (Real.toNNReal ∘ p) = μ from e,
+    show hellingerFunSq Q (Real.toNNReal ∘ a) (Real.toNNReal ∘ b) = discHellSq Q a b from
+      hellingerFunSq_eq_discHellSq Q ha0 hb0, discHellSq_comm] at h
+  exact h.trans (by gcongr; norm_num)
 
 /-- `4^{1/2} = 2` in `ℝ≥0∞`. -/
 private theorem four_rpow_half : (4 : ℝ≥0∞) ^ (1 / 2 : ℝ) = 2 := by
@@ -128,26 +106,6 @@ theorem rpow_half_le_two_mul {x y : ℝ≥0∞} {r : ℝ} (hr : 0 ≤ r) (h : x 
     _ = ENNReal.ofReal (2 * r) := by rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat]
 
 /-! ### Bracket transfer -/
-
-/-- Bracketing numbers compare along a map of brackets that keeps admissibility, order and size
-bounds, and covers each member of `F₁` whenever it bracket-covers some member of `F₂`. -/
-theorem bracketingNumber_le_of_map {𝒳₁ 𝒳₂ β₁ β₂ : Type*} [Preorder β₁] [Preorder β₂]
-    {adm₁ : (𝒳₁ → β₁) → (𝒳₁ → β₁) → Prop} {size₁ : (𝒳₁ → β₁) → (𝒳₁ → β₁) → ℝ≥0∞}
-    {adm₂ : (𝒳₂ → β₂) → (𝒳₂ → β₂) → Prop} {size₂ : (𝒳₂ → β₂) → (𝒳₂ → β₂) → ℝ≥0∞}
-    {ε₁ ε₂ : ℝ≥0∞} {F₁ : Set (𝒳₁ → β₁)} {F₂ : Set (𝒳₂ → β₂)}
-    (φ : (𝒳₂ → β₂) → (𝒳₂ → β₂) → (𝒳₁ → β₁) × (𝒳₁ → β₁))
-    (hφ : ∀ ℓ u, adm₂ ℓ u → ℓ ≤ u → size₂ ℓ u < ε₂ →
-      adm₁ (φ ℓ u).1 (φ ℓ u).2 ∧ (φ ℓ u).1 ≤ (φ ℓ u).2 ∧ size₁ (φ ℓ u).1 (φ ℓ u).2 < ε₁)
-    (hcov : ∀ f ∈ F₁, ∃ g ∈ F₂, ∀ ℓ u, adm₂ ℓ u → ℓ ≤ g → g ≤ u →
-      (φ ℓ u).1 ≤ f ∧ f ≤ (φ ℓ u).2) :
-    bracketingNumber adm₁ size₁ ε₁ F₁ ≤ bracketingNumber adm₂ size₂ ε₂ F₂ := by
-  refine le_iInf₂ fun k hk => ?_
-  obtain ⟨b, hb, hcv⟩ := hk
-  refine iInf₂_le k ⟨fun i => φ (b i).1 (b i).2,
-    ⟨fun i => hφ _ _ (hb i).1 (hb i).2.1 (hb i).2.2, fun f hf => ?_⟩⟩
-  obtain ⟨g, hg, hgb⟩ := hcov f hf
-  obtain ⟨i, hi₁, hi₂⟩ := hcv g hg
-  exact ⟨i, hgb _ _ (hb i).1 hi₁ hi₂⟩
 
 section Transfer
 

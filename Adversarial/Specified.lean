@@ -120,7 +120,7 @@ theorem half_hellSq_le_popCrit_add {P₀ P : Measure 𝒳} [IsProbabilityMeasure
       ENNReal.ofReal ((Real.sqrt (oracleDisc P₀ P x) - Real.sqrt (oracleDisc P P₀ x)) ^ 2) :=
     ((mθ.sqrt.sub mη.sqrt).pow_const 2).ennreal_ofReal
   have hmass : (P₀ + P) Set.univ = 2 := by
-    rw [Measure.add_apply, measure_univ, measure_univ, one_add_one_eq_two]
+    rw [add_apply, measure_univ, measure_univ, one_add_one_eq_two]
   have hlog2 : 0 ≤ 2 * Real.log 2 := mul_nonneg zero_le_two (Real.log_nonneg one_le_two)
   -- In loss form: `popLoss(D_θ) + ½ h² ≤ 2 log 2`, from the pointwise inequality.
   have key : popLoss P₀ P (oracleDisc P₀ P) + ENNReal.ofReal (1 / 2) * hellSq P₀ P ≤

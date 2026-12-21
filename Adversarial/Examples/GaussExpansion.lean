@@ -11,7 +11,7 @@ import EmpiricalProcess.Statistics.MEstimatorsNormalityExamples
 /-!
 # Assumption 5 and the population expansion for the Gaussian location model
 
-For the extension `GaussLoc.ext` at `θ₀ = 0`, with Lebesgue measure, score `ℓ̇(x) = x` and
+For the extension `GaussLoc.ext` at `θ₀ = 0`, with Lebesgue measure, score `ℓ̇(x) = x`, and
 second derivative `ℓ̈(x) = −1`:
 
 * `GaussLoc.fisherInfo_eq`, `GaussLoc.tildeInfo_eq`: `I = Ĩ = 1`;
@@ -21,7 +21,7 @@ second derivative `ℓ̈(x) = −1`:
   `Setting.popExpansion_of_smooth`.
 
 Write `φ_c` for the `N(c, 1)` density. The oracle at `θ₀` is `1/2`, so the integrand of `Ĩ` is
-`x²/2 + (x² − 1) log(1/2)`. For the expansion, `p_θ = φ_{θ 0}`, `∇p_θ(x) = (x − θ 0) φ_{θ 0}(x)`
+`x²/2 + (x² − 1) log(1/2)`. For the expansion, `p_θ = φ_{θ 0}`, `∇p_θ(x) = (x − θ 0) φ_{θ 0}(x)`,
 and `∇²p_θ(x) = ((x − θ 0)² − 1) φ_{θ 0}(x)`. Since `|log(b/(a + b))| ≤ a/b`, the Hessian of
 `θ ↦ φ(φ₀(x), φ_{θ 0}(x))` is at most `(x − t)² φ_t(x) + φ₀(x)((x − t)² + 1)` with `t = θ 0`,
 and `φ_t(x) ≤ e^{|x|} φ₀(x)` for `|t| ≤ 1`.

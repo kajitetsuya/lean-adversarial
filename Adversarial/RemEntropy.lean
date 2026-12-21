@@ -6,26 +6,29 @@ SPDX-License-Identifier: Apache-2.0
 import Adversarial.ParamBracketing
 import EmpiricalProcess.Bracketing.Maximal
 import EmpiricalProcess.Donsker.UniformMore
+import EmpiricalProcess.Statistics.LocalLinearError
 import Mathlib.Analysis.Calculus.Gradient.Basic
 import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 
 /-!
 # The entropy condition for the rescaled remainders
 
-A class `{f h : h ∈ K}` with `K` in the ball of radius `R` of `ℝᵏ`, `|f h| ≤ R G` and
+A class `{f h : h ∈ K}` with `K` in the ball of radius `R` of `ℝᵏ`, `|f h| ≤ R G`, and
 `|f h − f h'| ≤ ‖h − h'‖ G`, where the envelope `G` has exponential moments of every order, has
 at most `(⌈a/η²⌉₊ + 1)^k` Bernstein brackets of size `η`
-(`bracketingNumber_le_of_lipschitz_bernstein`). The constant `a` depends only on `P`, `R` and
+(`bracketingNumber_le_of_lipschitz_bernstein`). The constant `a` depends only on `P`, `R`, and
 `G`; `bracketingNumber_le_of_lipschitz_bernstein_explicit` gives it as
 `a = 32 k R² ∫ G² e^{4√k R G} dP`. Such a `G` also bounds the Bernstein "norm" of every function
-below `R G` (`bernsteinFun_le_of_abs_le`). The rest of the file builds on these:
+below `R G` (`bernsteinFun_le_of_abs_le`). The file also contains:
 
 * `remFun`: the rescaled first-order remainder `√n (g_{θ₀ + h/√n} − g_{θ₀}) − h'ġ`.
 * `RemEntropy`: the entropy condition on the remainder classes `{f n h : h ∈ K}`.
 * `tendsto_outerLIntegral_empProcSup`: by E4, `RemEntropy` makes the outer expectation of
   `sup_{h ∈ K} |𝔾_{m n} (f n h)|` tend to `0`.
-* `remEntropy_of_lipschitz`: the primitive condition (a.e. differentiability at `θ₀`, a
-  Lipschitz envelope `M` near `θ₀` with exponential moments) gives `RemEntropy` for `remFun`.
+* `remFun_eq_localLinearError`: `remFun` is the library's local linear error at scale `(√n)⁻¹`.
+* `tendsto_outerLIntegral_empProcSup_remFun_of_lipschitz`: the primitive condition (a.e.
+  differentiability at `θ₀`, a square-integrable Lipschitz envelope `M` near `θ₀`, both almost
+  everywhere) makes `sup_{h ∈ K} |𝔾_{m n} (remFun n h)|` tend to `0` in outer mean.
 -/
 
 universe u v
@@ -120,7 +123,7 @@ private theorem bernsteinFun_lt_top {α : Type*} [MeasurableSpace α] {P : Measu
   exact ENNReal.rpow_lt_top_of_nonneg (by norm_num) hsq.ne
 
 /-- A function bounded by `R G` has Bernstein "norm" at most a constant that depends only on
-`P`, `R` and `G` (namely `B` with `B² = 2R² ∫ G² e^{RG} dP`). -/
+`P`, `R`, and `G` (namely `B` with `B² = 2R² ∫ G² e^{RG} dP`). -/
 theorem bernsteinFun_le_of_abs_le {α : Type*} [MeasurableSpace α] (P : Measure α)
     {G : α → ℝ} (hGm : Measurable G) (hG : ∀ x, 0 ≤ G x)
     (hGexp : ∀ c : ℝ, Integrable (fun x => Real.exp (c * G x)) P) (R : ℝ) :
@@ -272,8 +275,8 @@ theorem bracketingNumber_le_of_lipschitz_bernstein_explicit {α : Type*} [Measur
 /-- A class Lipschitz in a parameter from a bounded set of `ℝᵏ`, with an envelope `G` that has
 exponential moments of every order, has at most `(⌈a/η²⌉₊ + 1)^k` Bernstein brackets of size
 `η`. The class is bounded by `|f h| ≤ R G` and Lipschitz with constant `G`. The constant `a`
-depends only on `P`, `R` and `G`, not on the class (`remEntropy_of_lipschitz` applies the lemma
-to a sequence of classes); `bracketingNumber_le_of_lipschitz_bernstein_explicit` gives it. -/
+depends only on `P`, `R`, and `G`, not on the class, so one constant serves a sequence of classes;
+`bracketingNumber_le_of_lipschitz_bernstein_explicit` gives it. -/
 theorem bracketingNumber_le_of_lipschitz_bernstein {α : Type*} [MeasurableSpace α]
     (P : Measure α) {K : Set E} {R : ℝ} (hR : 0 ≤ R) (hK : K ⊆ Metric.closedBall 0 R)
     {G : α → ℝ} (hGm : Measurable G) (hG : ∀ x, 0 ≤ G x)
@@ -376,203 +379,51 @@ theorem tendsto_outerLIntegral_empProcSup
 
 /-! ### The primitive condition -/
 
-/-- A gradient is bounded by a local Lipschitz constant. -/
-private theorem norm_le_of_hasGradientAt {f : E → ℝ} {v θ₀ : E} {ρ C : ℝ} (hρ : 0 < ρ)
-    (hC : 0 ≤ C) (hf : HasGradientAt f v θ₀)
-    (hlip : ∀ θ ∈ Metric.ball θ₀ ρ, |f θ - f θ₀| ≤ C * ‖θ - θ₀‖) : ‖v‖ ≤ C := by
-  have h := (hasGradientAt_iff_hasFDerivAt.1 hf).le_of_lip' hC
-    (Filter.eventually_of_mem (Metric.ball_mem_nhds θ₀ hρ) fun θ hθ => by
-      rw [Real.norm_eq_abs]; exact hlip θ hθ)
-  simpa using h
+/-- `remFun` is the library's local linear error at scale `(√n)⁻¹`, for every `n`. -/
+theorem remFun_eq_localLinearError {α : Type*} (g : E → α → ℝ) (ġ : α → E) (θ₀ : E) (n : ℕ) :
+    remFun g ġ θ₀ n =
+      EmpiricalProcess.localLinearError g (fun x => innerSL ℝ (ġ x)) θ₀ (Real.sqrt n)⁻¹ := by
+  funext h x
+  rw [remFun, EmpiricalProcess.localLinearError, div_inv_eq_mul, innerSL_apply_apply,
+    real_inner_comm h (ġ x)]
+  ring
 
-/-- The remainder is Lipschitz in `h` with constant `M + ‖ġ‖` while `θ₀ + h/√n` stays in the
-ball where `g` is Lipschitz. -/
-private theorem abs_remFun_sub_le {α : Type*} {g : E → α → ℝ} {ġ : α → E} {θ₀ : E} {ρ : ℝ}
-    {M : α → ℝ} (hM : ∀ x, 0 ≤ M x)
-    (hlip : ∀ θ ∈ Metric.ball θ₀ ρ, ∀ θ' ∈ Metric.ball θ₀ ρ, ∀ x,
+/-- **The primitive condition** (item 19 of `docs/Deviations.md`): differentiability at `θ₀`
+almost everywhere and a square-integrable Lipschitz envelope near `θ₀`, holding almost
+everywhere, make `E* sup_{h ∈ K} |𝔾_{m n} (remFun n h)|` tend to `0` for every bounded `K` and
+any sample sizes `m n → ∞`. -/
+theorem tendsto_outerLIntegral_empProcSup_remFun_of_lipschitz
+    {Ω : Type u} [MeasurableSpace Ω] {Pr : Measure Ω} [IsProbabilityMeasure Pr]
+    {α : Type v} [MeasurableSpace α] {P : Measure α} [IsProbabilityMeasure P]
+    {X : ℕ → Ω → α} (hXm : ∀ i, Measurable (X i)) (hXi : ProbabilityTheory.iIndepFun X Pr)
+    (hXl : ∀ i, Pr.map (X i) = P)
+    {g : E → α → ℝ} {ġ : α → E} {θ₀ : E} (hgm : ∀ θ, Measurable (g θ)) (hġm : Measurable ġ)
+    {ρ : ℝ} (hρ : 0 < ρ) {M : α → ℝ} (hMm : Measurable M) (hM2 : MemLp M 2 P)
+    (hlip : ∀ᵐ x ∂P, ∀ θ ∈ Metric.ball θ₀ ρ, ∀ θ' ∈ Metric.ball θ₀ ρ,
       |g θ x - g θ' x| ≤ M x * ‖θ - θ'‖)
-    {n : ℕ} {R : ℝ} (hn : (Real.sqrt n)⁻¹ * R < ρ) {h h' : E} (hh : ‖h‖ ≤ R)
-    (hh' : ‖h'‖ ≤ R) (x : α) :
-    |remFun g ġ θ₀ n h x - remFun g ġ θ₀ n h' x| ≤ ‖h - h'‖ * (M x + ‖ġ x‖) := by
-  set s := Real.sqrt n with hs_def
-  have hs : 0 ≤ s := Real.sqrt_nonneg _
-  have hsi : 0 ≤ s⁻¹ := inv_nonneg.2 hs
-  have hss : s * s⁻¹ ≤ 1 := by
-    rcases hs.eq_or_lt with h0 | hpos
-    · rw [← h0]; simp
-    · rw [mul_inv_cancel₀ hpos.ne']
-  have hball : ∀ h₁ : E, ‖h₁‖ ≤ R → θ₀ + s⁻¹ • h₁ ∈ Metric.ball θ₀ ρ := by
-    intro h₁ hh₁
-    rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_eq_abs,
-      abs_of_nonneg hsi]
-    exact lt_of_le_of_lt (mul_le_mul_of_nonneg_left hh₁ hsi) hn
-  have h1 := hlip _ (hball h hh) _ (hball h' hh') x
-  rw [add_sub_add_left_eq_sub, ← smul_sub, norm_smul, Real.norm_eq_abs,
-    abs_of_nonneg hsi] at h1
-  have h2 : |⟪h - h', ġ x⟫_ℝ| ≤ ‖h - h'‖ * ‖ġ x‖ := abs_real_inner_le_norm _ _
-  have heq : remFun g ġ θ₀ n h x - remFun g ġ θ₀ n h' x =
-      s * (g (θ₀ + s⁻¹ • h) x - g (θ₀ + s⁻¹ • h') x) - ⟪h - h', ġ x⟫_ℝ := by
-    simp only [remFun, inner_sub_left]
-    ring
-  have h3 : |s * (g (θ₀ + s⁻¹ • h) x - g (θ₀ + s⁻¹ • h') x)| ≤ M x * ‖h - h'‖ := by
-    rw [abs_mul, abs_of_nonneg hs]
-    calc s * |g (θ₀ + s⁻¹ • h) x - g (θ₀ + s⁻¹ • h') x|
-        ≤ s * (M x * (s⁻¹ * ‖h - h'‖)) := mul_le_mul_of_nonneg_left h1 hs
-      _ = (s * s⁻¹) * (M x * ‖h - h'‖) := by ring
-      _ ≤ 1 * (M x * ‖h - h'‖) :=
-          mul_le_mul_of_nonneg_right hss (mul_nonneg (hM x) (norm_nonneg _))
-      _ = M x * ‖h - h'‖ := one_mul _
-  rw [heq]
-  calc _ ≤ |s * (g (θ₀ + s⁻¹ • h) x - g (θ₀ + s⁻¹ • h') x)| + |⟪h - h', ġ x⟫_ℝ| :=
-        abs_sub _ _
-    _ ≤ M x * ‖h - h'‖ + ‖h - h'‖ * ‖ġ x‖ := add_le_add h3 h2
-    _ = ‖h - h'‖ * (M x + ‖ġ x‖) := by ring
-
-/-- The remainder vanishes at `h = 0`. -/
-private theorem remFun_zero {α : Type*} (g : E → α → ℝ) (ġ : α → E) (θ₀ : E) (n : ℕ)
-    (x : α) : remFun g ġ θ₀ n 0 x = 0 := by
-  simp [remFun]
-
-/-- Where `g` is differentiable at `θ₀`, `remFun n hₙ x → 0` for every bounded sequence `hₙ`. -/
-private theorem tendsto_remFun {α : Type*} {g : E → α → ℝ} {ġ : α → E} {θ₀ : E} {x : α}
-    (hx : HasGradientAt (fun θ => g θ x) (ġ x) θ₀) {R : ℝ} {hs : ℕ → E}
-    (hR : ∀ n, ‖hs n‖ ≤ R) :
-    Tendsto (fun n => remFun g ġ θ₀ n (hs n) x) atTop (𝓝 0) := by
-  have hd := hasFDerivAt_iff_isLittleO_nhds_zero.1 (hasGradientAt_iff_hasFDerivAt.1 hx)
+    (hdiff : ∀ᵐ x ∂P, HasGradientAt (fun θ => g θ x) (ġ x) θ₀)
+    {K : Set E} (hK : Bornology.IsBounded K) {m : ℕ → ℕ} (hm : Tendsto m atTop atTop) :
+    Tendsto (fun n => outerLIntegral Pr fun ω =>
+      empProcSup P (remFun g ġ θ₀ n '' K) fun i : Fin (m n) => X i ω) atTop (𝓝 0) := by
   have hinv : Tendsto (fun n : ℕ => (Real.sqrt n)⁻¹) atTop (𝓝 0) :=
     tendsto_inv_atTop_zero.comp (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop)
-  have hv : Tendsto (fun n : ℕ => (Real.sqrt n)⁻¹ • hs n) atTop (𝓝 0) := by
-    refine squeeze_zero_norm (fun n => ?_) (by simpa using hinv.mul_const R)
-    rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (inv_nonneg.2 (Real.sqrt_nonneg _))]
-    exact mul_le_mul_of_nonneg_left (hR n) (inv_nonneg.2 (Real.sqrt_nonneg _))
-  rw [← Asymptotics.isLittleO_one_iff ℝ]
-  refine Asymptotics.isLittleO_iff.2 fun c hc => ?_
-  have hR0 : 0 ≤ R := (norm_nonneg _).trans (hR 0)
-  have hc' : 0 < c / (R + 1) := by positivity
-  filter_upwards [hv.eventually (Asymptotics.isLittleO_iff.1 hd hc'), eventually_ge_atTop 1]
-    with n hn hn1
-  set s := Real.sqrt n with hs_def
-  have hspos : 0 < s := Real.sqrt_pos.2 (by exact_mod_cast hn1)
-  rw [InnerProductSpace.toDual_apply_apply, inner_smul_right, norm_smul, Real.norm_eq_abs,
-    Real.norm_eq_abs, abs_of_pos (inv_pos.2 hspos)] at hn
-  have heq : remFun g ġ θ₀ n (hs n) x =
-      s * (g (θ₀ + s⁻¹ • hs n) x - g θ₀ x - s⁻¹ * ⟪ġ x, hs n⟫_ℝ) := by
-    simp only [remFun, real_inner_comm (hs n)]
-    rw [← hs_def]
-    field_simp
-  rw [heq, norm_mul, Real.norm_eq_abs, abs_of_pos hspos, norm_one, mul_one]
-  calc s * ‖g (θ₀ + s⁻¹ • hs n) x - g θ₀ x - s⁻¹ * ⟪ġ x, hs n⟫_ℝ‖
-      ≤ s * (c / (R + 1) * (s⁻¹ * ‖hs n‖)) := mul_le_mul_of_nonneg_left hn hspos.le
-    _ = c / (R + 1) * ‖hs n‖ := by field_simp
-    _ ≤ c / (R + 1) * (R + 1) := mul_le_mul_of_nonneg_left (by linarith [hR n]) hc'.le
-    _ = c := by field_simp
-
-/-- **The primitive condition** (item 19 of `docs/Deviations.md`):
-differentiability at `θ₀` almost everywhere, a Lipschitz envelope near `θ₀`, and exponential
-moments of every order of the envelope give the entropy condition for the rescaled remainders. -/
-theorem remEntropy_of_lipschitz {α : Type*} [MeasurableSpace α] (P : Measure α)
-    {g : E → α → ℝ} {ġ : α → E} {θ₀ : E} (hgm : ∀ θ, Measurable (g θ))
-    (hġm : Measurable ġ) {ρ : ℝ} (hρ : 0 < ρ) {M : α → ℝ} (hMm : Measurable M)
-    (hM : ∀ x, 0 ≤ M x) (hMexp : ∀ c : ℝ, Integrable (fun x => Real.exp (c * M x)) P)
-    (hlip : ∀ θ ∈ Metric.ball θ₀ ρ, ∀ θ' ∈ Metric.ball θ₀ ρ, ∀ x,
-      |g θ x - g θ' x| ≤ M x * ‖θ - θ'‖)
-    (hdiff : ∀ᵐ x ∂P, HasGradientAt (fun θ => g θ x) (ġ x) θ₀) :
-    RemEntropy P (remFun g ġ θ₀) := by
-  -- the everywhere envelope `G = M + ‖ġ‖`
-  set G : α → ℝ := fun x => M x + ‖ġ x‖ with hGdef
-  have hGm : Measurable G := hMm.add hġm.norm
-  have hG : ∀ x, 0 ≤ G x := fun x => add_nonneg (hM x) (norm_nonneg _)
-  -- `‖ġ‖ ≤ M` wherever `g` is differentiable at `θ₀`
-  have hġle : ∀ᵐ x ∂P, ‖ġ x‖ ≤ M x := hdiff.mono fun x hx =>
-    norm_le_of_hasGradientAt hρ (hM x) hx fun θ hθ =>
-      hlip θ hθ θ₀ (Metric.mem_ball_self hρ) x
-  have hGexp : ∀ c : ℝ, Integrable (fun x => Real.exp (c * G x)) P := by
-    intro c
-    have hmeas : AEStronglyMeasurable (fun x => Real.exp (c * G x)) P :=
-      (Real.measurable_exp.comp (measurable_const.mul hGm)).aestronglyMeasurable
-    rcases le_or_gt 0 c with hc | hc
-    · refine (hMexp (2 * c)).mono' hmeas ?_
-      filter_upwards [hġle] with x hx
-      rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-      exact Real.exp_le_exp.2 (by simp only [hGdef]; nlinarith)
-    · have h1 : Integrable (fun _ : α => (1 : ℝ)) P := by
-        have := hMexp 0
-        simp only [zero_mul, Real.exp_zero] at this
-        exact this
-      refine h1.mono' hmeas (Eventually.of_forall fun x => ?_)
-      rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-      exact Real.exp_le_one_iff.2 (by nlinarith [hG x])
-  have hfm : ∀ n h, Measurable (remFun g ġ θ₀ n h) := fun n h =>
-    (measurable_const.mul ((hgm _).sub (hgm _))).sub
-      ((innerSL ℝ h).continuous.measurable.comp hġm)
-  have hinv : Tendsto (fun n : ℕ => (Real.sqrt n)⁻¹) atTop (𝓝 0) :=
-    tendsto_inv_atTop_zero.comp (Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop)
-  have hev : ∀ R : ℝ, ∀ᶠ n : ℕ in atTop, (Real.sqrt n)⁻¹ * R < ρ := fun R =>
-    (hinv.mul_const R).eventually (gt_mem_nhds (by rwa [zero_mul]))
-  -- the bound `|remFun n h| ≤ R G`
-  have hbd : ∀ {n : ℕ} {R : ℝ}, (Real.sqrt n)⁻¹ * R < ρ → ∀ {h : E}, ‖h‖ ≤ R → ∀ x,
-      |remFun g ġ θ₀ n h x| ≤ R * G x := by
-    intro n R hn h hh x
-    have h0R : ‖(0 : E)‖ ≤ R := by rw [norm_zero]; exact (norm_nonneg _).trans hh
-    have := abs_remFun_sub_le (ġ := ġ) hM hlip hn hh h0R x
-    rw [remFun_zero, sub_zero, sub_zero] at this
-    exact this.trans (mul_le_mul_of_nonneg_right hh (hG x))
-  intro K hK
-  obtain ⟨R, hRpos, hKR⟩ := hK.isBounded.subset_closedBall_lt 0 (0 : E)
-  have hKn : ∀ h ∈ K, ‖h‖ ≤ R := fun h hh => mem_closedBall_zero_iff.1 (hKR hh)
-  refine ⟨fun ε hε => ?_, ?_⟩
-  · -- the Bernstein part: `‖remFun n hₙ‖_{P,B} → 0` along any sequence in the ball
-    have hseq : ∀ hs : ℕ → E, (∀ n, ‖hs n‖ ≤ R) →
-        Tendsto (fun n => bernsteinFun P (remFun g ġ θ₀ n (hs n))) atTop (𝓝 0) := by
-      intro hs hsR
-      have hsq : Tendsto (fun n => bernsteinFunSq P (remFun g ġ θ₀ n (hs n)))
-          atTop (𝓝 0) := by
-        have := tendsto_lintegral_filter_of_dominated_convergence (μ := P) (l := atTop)
-          (F := fun n x => ENNReal.ofReal (bernsteinKernel 1 (remFun g ġ θ₀ n (hs n) x)))
-          (f := fun _ => 0) (fun x => ENNReal.ofReal (2 * Real.exp (R * G x)))
-          (Eventually.of_forall fun n => ?_) ?_ ((hGexp R).const_mul 2).lintegral_lt_top.ne ?_
-        · simpa [bernsteinFunSq] using this
-        · exact ENNReal.measurable_ofReal.comp
-            ((by unfold bernsteinKernel; fun_prop : Continuous
-              (bernsteinKernel 1)).measurable.comp (hfm n (hs n)))
-        · filter_upwards [hev R] with n hn
-          refine Eventually.of_forall fun x => ENNReal.ofReal_le_ofReal ?_
-          calc bernsteinKernel 1 (remFun g ġ θ₀ n (hs n) x)
-              ≤ 2 * Real.exp |remFun g ġ θ₀ n (hs n) x| := bernsteinKernel_one_le_exp _
-            _ ≤ 2 * Real.exp (R * G x) := by gcongr; exact hbd hn (hsR n) x
-        · filter_upwards [hdiff] with x hx
-          have hk : Continuous (bernsteinKernel 1) := by
-            unfold bernsteinKernel; fun_prop
-          have := (ENNReal.continuous_ofReal.comp hk).continuousAt.tendsto.comp
-            (tendsto_remFun hx hsR)
-          simpa [Function.comp_def, bernsteinKernel] using this
-      have := (ENNReal.continuous_rpow_const (y := (1 / 2 : ℝ))).continuousAt.tendsto.comp hsq
-      simpa [Function.comp_def, bernsteinFun,
-        ENNReal.zero_rpow_of_pos (by norm_num : (0 : ℝ) < 1 / 2)] using this
-    classical
-    -- a sequence picking a bad `h ∈ K` whenever one exists
-    let hs : ℕ → E := fun n =>
-      if hb : ∃ h ∈ K, ENNReal.ofReal ε < bernsteinFun P (remFun g ġ θ₀ n h)
-      then hb.choose else 0
-    have hsR : ∀ n, ‖hs n‖ ≤ R := by
-      intro n
-      by_cases hb : ∃ h ∈ K, ENNReal.ofReal ε < bernsteinFun P (remFun g ġ θ₀ n h)
-      · simp only [hs, hb, ↓reduceDIte]; exact hKn _ hb.choose_spec.1
-      · simp only [hs, hb, ↓reduceDIte, norm_zero]; exact hRpos.le
-    filter_upwards [(hseq hs hsR).eventually (gt_mem_nhds (ENNReal.ofReal_pos.2 hε))]
-      with n hn h hh
-    by_contra hlt
-    have hb : ∃ h ∈ K, ENNReal.ofReal ε < bernsteinFun P (remFun g ġ θ₀ n h) :=
-      ⟨h, hh, not_le.1 hlt⟩
-    have hbad := hb.choose_spec.2
-    simp only [hs, hb, ↓reduceDIte] at hn
-    exact lt_asymm hn hbad
-  · -- the entropy part: one `a` serves every `n` with `R/√n < ρ`
-    obtain ⟨a, ha, hN⟩ := bracketingNumber_le_of_lipschitz_bernstein P hRpos.le hKR hGm hG hGexp
-    refine ⟨entropyMajorant k a, tendsto_entropyMajorant_zero (Nat.cast_nonneg k) ha, ?_⟩
-    filter_upwards [hev R] with n hn δ hδ
-    exact bracketingIntegral_le_entropyMajorant _ _ ha
-      (hN (remFun g ġ θ₀ n) (hfm n) (fun h hh x => hbd hn (hKn h hh) x)
-        (fun h hh h' hh' x => abs_remFun_sub_le hM hlip hn (hKn h hh) (hKn h' hh') x)) hδ
+  have hne : ∀ᶠ n : ℕ in atTop, (Real.sqrt n)⁻¹ ≠ 0 := by
+    filter_upwards [eventually_ge_atTop 1] with n hn
+    exact inv_ne_zero (Real.sqrt_pos.2 (by exact_mod_cast hn)).ne'
+  -- each finite sample has the product law
+  have hX : ∀ n, MeasurePreserving (fun ω (i : Fin (m n)) => X i ω) Pr
+      (Measure.pi fun _ => P) := fun n =>
+    ⟨measurable_pi_iff.2 fun i => hXm i, EmpiricalProcess.map_sample_eq_pi hXm hXi hXl (m n)⟩
+  have hD : ∀ u, Measurable fun x => innerSL ℝ (ġ x) u := fun u => by
+    simpa only [innerSL_apply_apply] using hġm.inner measurable_const
+  have hd : ∀ᵐ x ∂P, HasFDerivAt (fun θ => g θ x) (innerSL ℝ (ġ x)) θ₀ :=
+    hdiff.mono fun x hx => by
+      convert hasGradientAt_iff_hasFDerivAt.1 hx using 1
+      ext u
+      simp [InnerProductSpace.toDual_apply_apply]
+  refine (EmpiricalProcess.tendsto_outerLIntegral_empProcSup_localLinearError hX
+    (hm.eventually_gt_atTop 0) hgm hD hM2 hMm hρ hlip hd hinv hne hK).congr fun n => ?_
+  rw [remFun_eq_localLinearError]
+  rfl
 
 end Adversarial

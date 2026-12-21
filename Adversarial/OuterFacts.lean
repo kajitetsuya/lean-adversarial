@@ -6,29 +6,19 @@ SPDX-License-Identifier: Apache-2.0
 import EmpiricalProcess.Statistics.MEstimators
 
 /-!
-# Small facts about bracketing numbers and outer-probability order symbols
+# Small facts about outer-probability order symbols
 
-Monotonicity of the bracketing number in the admissible brackets, and domination, sums and
-`o*_P(1) ⇒ O*_P(1)` for `O*_P(1)`. The facts about `outerLIntegral` and `bracketingIntegral`
-used elsewhere are the library's (`EmpiricalProcess.outerLIntegral_add_le`,
-`EmpiricalProcess.MaximumLikelihood.bracketingIntegral_le_of_bracketingNumber_le`, and so on).
+Domination, sums, and `o*_P(1) ⇒ O*_P(1)` for `O*_P(1)`. The facts about `outerLIntegral`,
+`bracketingNumber`, and `bracketingIntegral` used elsewhere are the library's
+(`EmpiricalProcess.outerLIntegral_add_le`, `EmpiricalProcess.bracketingNumber_mono_adm`,
+`EmpiricalProcess.bracketingIntegral_le_of_bracketingNumber_le`, and so on).
 -/
 
 namespace Adversarial
 
 open MeasureTheory Set Filter
 open scoped ENNReal NNReal
-open EmpiricalProcess (bracketingNumber)
 open EmpiricalProcess.MEstimators (BoundedOuterProb TendstoZeroOuterProb)
-
-/-- Enlarging the admissible brackets can only lower the bracketing number. -/
-theorem bracketingNumber_mono_adm {𝒳 β : Type*} [Preorder β]
-    {adm adm' : (𝒳 → β) → (𝒳 → β) → Prop} (hadm : ∀ ℓ u, adm' ℓ u → adm ℓ u)
-    (size : (𝒳 → β) → (𝒳 → β) → ℝ≥0∞) (ε : ℝ≥0∞) (F : Set (𝒳 → β)) :
-    bracketingNumber adm size ε F ≤ bracketingNumber adm' size ε F := by
-  refine le_iInf₂ fun k hk => ?_
-  obtain ⟨b, hb, hcv⟩ := hk
-  exact iInf₂_le k ⟨b, fun i => ⟨hadm _ _ (hb i).1, (hb i).2⟩, hcv⟩
 
 section Order
 

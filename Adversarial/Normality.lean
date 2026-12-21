@@ -75,12 +75,15 @@ theorem boundedOuterProb_norm_of_tendstoInDistribution {Ω : Type*} [MeasurableS
   refine ⟨j, ?_⟩
   -- Portmanteau on the closed set `F j`.
   have hlim := ProbabilityMeasure.limsup_measure_closed_le_of_tendsto h.tendsto (hcl j)
-  simp only [ProbabilityMeasure.coe_mk, Measure.map_id] at hlim
+  simp only [Measure.map_id] at hlim
   filter_upwards [eventually_lt_of_limsup_lt (hlim.trans_lt hj)] with n hn
+  replace hn : (Measure.map (Y n) μ) (F j) < ENNReal.ofReal ε := hn
   rw [Measure.map_apply (hY n) (hcl j).measurableSet] at hn
-  refine (measure_mono fun ω (hω : (j : ℝ) < |‖Y n ω‖|) => ?_).trans hn.le
-  rw [abs_of_nonneg (norm_nonneg _)] at hω
-  exact hω.le
+  refine (measure_mono ?_).trans hn.le
+  intro ω hω
+  have hω' : (j : ℝ) < |‖Y n ω‖| := hω
+  rw [abs_of_nonneg (norm_nonneg _)] at hω'
+  exact hω'.le
 
 namespace Setting
 
@@ -338,13 +341,14 @@ theorem normality_of_oracleNearMin {κ : ℝ}
     fun ε hε => (h1 ε hε).congr fun n => ?_
   congr 1
   ext ω
+  simp only [Set.mem_ofPred_eq]
   exact ⟨fun h => lt_of_lt_of_eq h (dist_comm _ _), fun h => lt_of_lt_of_eq h (dist_comm _ _)⟩
 
 -- `hDhat` is unused: by the library's convention (`docs/Deviations.md`, (e)), sieve
 -- discriminators satisfy `IsDisc`.
 set_option linter.unusedVariables false in
-/-- **Theorem 3** (PDF p. 31), with `V = 4 • linVar`, `Θ = ℝᵏ` and the Euclidean rate (items 11,
-12 and 7 of `docs/Deviations.md`), and Lemma S.1's conclusion as `hS1`. -/
+/-- **Theorem 3** (PDF p. 31), with `V = 4 • linVar`, `Θ = ℝᵏ`, and the Euclidean rate (items 11,
+12, and 7 of `docs/Deviations.md`), and Lemma S.1's conclusion as `hS1`. -/
 theorem normality {κ : ℝ}
     (hm : GrowingSynthetic S.m κ) (θ₀ : E) {D : E → 𝒳 → ℝ} (hDm : ∀ θ, Measurable (D θ))
     (hD : ∀ θ x, D θ x ∈ Set.Icc 0 1) (hDae : ∀ θ, D θ =ᵐ[S.P₀ + S.model θ] S.oracle θ)

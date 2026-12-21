@@ -295,7 +295,7 @@ private lemma err_outer_le {k : ℕ} {c₁₃ b a R : ℝ} (hb : 0 ≤ b) (ha : 
         mul_le_mul_of_nonneg_left h1 (mul_nonneg (le_max_right _ _) hbk)
 
 /-- One outer function: `|ĝ(y) − g(z)| ≤ e + L r` if `|ĝ(y) − g(y)| ≤ e`, `g` is
-`L`-Lipschitz in the sup norm and `|yⱼ − zⱼ| ≤ r`. -/
+`L`-Lipschitz in the sup norm, and `|yⱼ − zⱼ| ≤ r`. -/
 private lemma abs_outer_sub_le {dstar : ℕ} {L : NNReal} {g gh : (Fin dstar → ℝ) → ℝ}
     {y z : Fin dstar → ℝ} {e r : ℝ} (hgL : LipschitzWith L g) (hgh : |gh y - g y| ≤ e)
     (hyz : ∀ j, |y j - z j| ≤ r) (hr : 0 ≤ r) : |gh y - g z| ≤ e + L * r := by
@@ -542,7 +542,7 @@ private lemma hEval_zero {M dstar d K : ℕ} (σ : ℝ → ℝ) (l : ℕ) (x : F
     hEval (M := M) (dstar := dstar) (K := K) σ l (fun _ => 0) x = 0 := by
   cases l <;> simp [hEval, fEval]
 
-/-- L1 when `Mₙ ≤ M̄` from `n₁` on: the zero network, `E = ∅`, `c₂₉ = (K + 1)B M̄^p` and
+/-- L1 when `Mₙ ≤ M̄` from `n₁` on: the zero network, `E = ∅`, `c₂₉ = (K + 1)B M̄^p`, and
 `n₀ = max n₁ 2`. The model is bounded by `(K + 1)B`, and `aₙ^{N+q+3} M̄^p Mₙ^{−p} ≥ 1`. -/
 private lemma bkApprox_of_bounded {d dstar K l q N : ℕ} {s C B : ℝ} {L : NNReal}
     {σ : ℝ → ℝ} {ν : Measure (Fin d → ℝ)} {m : (Fin d → ℝ) → ℝ}

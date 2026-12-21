@@ -27,7 +27,7 @@ The logistic discriminator `Λ(b'X(x))` on features `X : 𝒳 → ℝᵖ`.
 * `Setting.nearMinOrth_logit`: Assumption 3 (`Setting.NearMinOrth`) for the logistic
   discriminator, conditional on an exact maximizer `λ̂_θ` with probability tending to one,
   consistency, near-minimization on a ball `G_n` with `η_n√n → ∞`, a feature
-  moment bound, the rate of `λ̂_θ` and the stochastic equicontinuity of `λ̂_θ − λ_θ` and `H̄`.
+  moment bound, the rate of `λ̂_θ`, and the stochastic equicontinuity of `λ̂_θ − λ_θ` and `H̄`.
 -/
 
 namespace Adversarial
@@ -398,7 +398,7 @@ private theorem natCast_mul_abs_empCrit_logit_sub_le {n m : ℕ}
         mul_le_mul_of_nonneg_left (mul_le_mul hU hL hL0 hU0) hs
 
 /-- On the event where `θ̂` lies in the ball: with `x = λ_θ − λ̂_θ`, `y = λ_θ̂ − λ̂_θ̂`,
-`|u'Hv| ≤ K/4 ‖u‖‖v‖`, `s‖x‖, s‖y‖ ≤ U`, `s‖x − y‖ ≤ W_e` and `|y'(H − H')y| ≤ W_H ‖y‖²`,
+`|u'Hv| ≤ K/4 ‖u‖‖v‖`, `s‖x‖, s‖y‖ ≤ U`, `s‖x − y‖ ≤ W_e`, and `|y'(H − H')y| ≤ W_H ‖y‖²`,
 `s² (x'Hx − y'H'y)/2 ≤ K U W_e⁺/4 + U² W_H⁺/2`. -/
 private theorem orth_good {H H' : Matrix (Fin p) (Fin p) ℝ} {x y : EuclideanSpace ℝ (Fin p)}
     {s K U We WH : ℝ} (hs : 0 ≤ s) (hK : 0 ≤ K)
@@ -446,7 +446,7 @@ private theorem orth_good {H H' : Matrix (Fin p) (Fin p) ℝ} {x y : EuclideanSp
   rw [hq]
   linarith
 
-/-- Off that event: `|u'Hv| ≤ K/4 ‖u‖‖v‖`, `s‖x‖ ≤ U` and `y'H'y ≥ 0` give
+/-- Off that event: `|u'Hv| ≤ K/4 ‖u‖‖v‖`, `s‖x‖ ≤ U`, and `y'H'y ≥ 0` give
 `s² (x'Hx − y'H'y)/2 ≤ K U²/8`. -/
 private theorem orth_bad {H H' : Matrix (Fin p) (Fin p) ℝ} {x y : EuclideanSpace ℝ (Fin p)}
     {s K U : ℝ} (hs : 0 ≤ s) (hK : 0 ≤ K)
@@ -595,7 +595,7 @@ consistency; near-minimization on a ball `G_n` with `η_n√n → ∞`; a second
 features; the rate `√n (λ̂_θ − λ_θ) = O*_P(1)` uniformly in `θ`; and the stochastic equicontinuity
 of `√n (λ̂_θ − λ_θ)` and of `H̄` over shrinking balls.
 
-`hmax`, `hmom` and `hrate` quantify over every `θ ∈ Θ`, as the paper's `sup_θ` does, so the theorem
+`hmax`, `hmom`, and `hrate` quantify over every `θ ∈ Θ`, as the paper's `sup_θ` does, so the theorem
 is non-vacuous only when `Θ` (or the range of `T`) is effectively bounded. With `Θ = ℝ` and a
 location-type `T θ z = z + θ`, some `θ` separates the samples at every `ω` (so `B n = Ω`) and
 `hmom`'s constant fails. The examples here (`Θ = [−1, 1]`, a clamped `T`) are unaffected.

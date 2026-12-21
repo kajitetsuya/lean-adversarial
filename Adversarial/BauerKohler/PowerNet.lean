@@ -20,7 +20,7 @@ Let `σ` be `N`-admissible with `σ^(N)(t) ≠ 0`.
   `c₁₇ · absCoeffSum p · a^(N+1) / R`. It applies `exists_powNet` to each ridge power of
   `exists_ridgeRep`.
 
-The constants do not depend on `R`, `a` or `p`. Both statements include `N = 0` and `d = 0`.
+The constants do not depend on `R`, `a`, or `p`. Both statements include `N = 0` and `d = 0`.
 -/
 
 namespace Adversarial

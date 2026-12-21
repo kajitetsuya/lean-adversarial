@@ -16,7 +16,7 @@ With densities `p₀ = dP₀/dν` and `p_θ = dP_θ/dν` against a dominating me
   `φ(a, b) = a log(a/(a+b)) + b log(b/(a+b))` (`crossEnt`), and the integrand is `ν`-integrable.
 
 Suppose moreover that on a ball around `θ₀`, `p_θ ≥ 0` vanishes exactly where `p_{θ₀}` does, and
-`θ ↦ p_θ(x)` is twice differentiable, with `∇²p_θ(x)` continuous at `θ₀`, `∇p_{θ₀} = p_{θ₀} ℓ̇`
+`θ ↦ p_θ(x)` is twice differentiable, with `∇²p_θ(x)` continuous at `θ₀`, `∇p_{θ₀} = p_{θ₀} ℓ̇`,
 and `∇²p_{θ₀} = p_{θ₀}(ℓ̈ + ℓ̇ℓ̇')` `ν`-a.e. Suppose the Hessian
 `p₀/(p_θ(p₀ + p_θ)) ∇p_θ∇p_θ' + log(p_θ/(p₀ + p_θ)) ∇²p_θ` of `ψ(θ, x) = φ(p₀(x), p_θ(x))` is
 dominated entrywise on the ball by a `ν`-integrable `G`. So the support of `p_θ` does not move
@@ -124,7 +124,7 @@ private theorem continuousAt_crossEntHess {a : ℝ} (ha : 0 ≤ a) {b : E → �
 
 /-- For fixed `x`, `ψ(θ) = φ(a, b(θ))` meets the pointwise hypotheses of
 `integral_taylor_two_of_isLocalMin` on a ball where `b ≥ 0` vanishes either nowhere or
-everywhere. In the second case `b`, `∇b` and `∇²b` vanish on the ball, so `ψ` is constant there
+everywhere. In the second case `b`, `∇b`, and `∇²b` vanish on the ball, so `ψ` is constant there
 and its gradient and Hessian are `0`. -/
 private theorem crossEnt_smooth {a : ℝ} (ha : 0 ≤ a) {b : E → ℝ} {b' : E → E}
     {b'' : E → Matrix (Fin k) (Fin k) ℝ} {θ₀ : E} {δ : ℝ} (hδ : 0 < δ)
@@ -393,8 +393,8 @@ theorem popExpansion_of_smooth
 
 /-- **Theorem 3** (PDF p. 31) with the population expansion derived from smooth densities and
 local minimality (`popExpansion_of_smooth`): `normality_of_popExpansion` with `hpop` replaced.
-Only the population part is primitive; `hX`, `hZ`, `hA3` and `hrate` stay high level.
-One `ν`, `θ₀`, `ℓ`, `ℓ₂` serve `hA5`, the smooth hypotheses and `Ĩ`. -/
+Only the population part is primitive; `hX`, `hZ`, `hA3`, and `hrate` stay high level.
+One `ν`, `θ₀`, `ℓ`, `ℓ₂` serve `hA5`, the smooth hypotheses, and `Ĩ`. -/
 theorem normality_of_smooth {κ : ℝ}
     (hm : GrowingSynthetic S.m κ) (θ₀ : E) {D : E → 𝒳 → ℝ} (hDm : ∀ θ, Measurable (D θ))
     (hD : ∀ θ x, D θ x ∈ Set.Icc 0 1) (hDae : ∀ θ, D θ =ᵐ[S.P₀ + S.model θ] S.oracle θ)

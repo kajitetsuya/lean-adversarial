@@ -23,7 +23,7 @@ namespace Adversarial
 open MeasureTheory
 open EmpiricalProcess (bracketingNumber)
 
-/-- Weight positions of a network with input dimension `d`, hidden width `U` and `L + 1` hidden
+/-- Weight positions of a network with input dimension `d`, hidden width `U`, and `L + 1` hidden
 layers: first-layer weights and biases, `L` hidden-to-hidden maps, and the output. The paper's
 `L` (number of hidden layers) is `L + 1` here. -/
 inductive NetPos (d U L : ℕ) : Type

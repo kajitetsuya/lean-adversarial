@@ -61,7 +61,7 @@ private theorem blk_mul {d : ℕ} (a a' : ℝ) (b c b' c' : Fin d → ℝ)
       blk (a * a' + b ⬝ᵥ c') (a • b' + b ᵥ* D') (a' • c + D *ᵥ c') (vecMulVec c b' + D * D') := by
   ext i j
   refine Fin.cases ?_ (fun i => ?_) i <;> refine Fin.cases ?_ (fun j => ?_) j <;>
-    simp [blk, mul_apply, Fin.sum_univ_succ, dotProduct, vecMul, mulVec, vecMulVec_apply,
+    simp [blk, Matrix.mul_apply, Fin.sum_univ_succ, dotProduct, vecMul, mulVec, vecMulVec_apply,
       mul_comm]
 
 private theorem blk_mulVec {d : ℕ} (a : ℝ) (b c : Fin d → ℝ) (D : Matrix (Fin d) (Fin d) ℝ)
@@ -75,14 +75,14 @@ private theorem blk_mulVec {d : ℕ} (a : ℝ) (b c : Fin d → ℝ) (D : Matrix
 private theorem one_eq_blk {d : ℕ} : (1 : Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ) = blk 1 0 0 1 := by
   ext i j
   refine Fin.cases ?_ (fun i => ?_) i <;> refine Fin.cases ?_ (fun j => ?_) j <;>
-    simp [blk, one_apply, eq_comm (a := (0 : Fin (d + 1)))]
+    simp [blk, Matrix.one_apply, eq_comm (a := (0 : Fin (d + 1)))]
 
 /-- Only the lower-right block of the middle factor survives the Jacobian sandwich. -/
 private theorem augJac_sandwich {d k : ℕ} (G : Matrix (Fin d) (Fin k) ℝ) (a : ℝ)
     (b c : Fin d → ℝ) (D : Matrix (Fin d) (Fin d) ℝ) :
     (augJac G)ᵀ * blk a b c D * augJac G = Gᵀ * D * G := by
   ext i j
-  simp [augJac_zero, augJac_succ, blk, mul_apply, Fin.sum_univ_succ]
+  simp [augJac_zero, augJac_succ, blk, Matrix.mul_apply, Fin.sum_univ_succ]
 
 /-- The Schur-complement inverse of `[1 μ'; μ S + μμ']` when `S` is invertible. -/
 private theorem inv_blk_of_isUnit {d : ℕ} (μ : Fin d → ℝ) {S : Matrix (Fin d) (Fin d) ℝ}
@@ -267,6 +267,7 @@ theorem logistic_normality {d : ℕ}
     fun ε hε => (hlin ε hε).congr fun n => ?_
   congr 1
   ext ω
+  simp only [Set.mem_ofPred_eq]
   exact ⟨fun h => lt_of_lt_of_eq h (dist_comm _ _), fun h => lt_of_lt_of_eq h (dist_comm _ _)⟩
 
 end Setting

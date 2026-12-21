@@ -18,7 +18,7 @@ project replaces it by condition (T), which bounds the tail power `P₀[(D_θ/D)
 a multiple of `h_θ(D, D_θ)²` (`TailCond`).
 
 `tailCond_of_supportCompat` proves that the paper's condition implies (T) with `δ = 1`,
-`c = 25/16` and constant `25 M`. The converse fails: (T) compares the tail with the whole of
+`c = 25/16`, and constant `25 M`. The converse fails: (T) compares the tail with the whole of
 `h_θ(D, D_θ)²`, the paper's condition with the mass `P₀(D_θ/D ≥ 25/16)` of the tail set alone, and
 `h_θ²` can sit mostly outside that set (take `P_θ = P₀` and `D` with `D_θ/D = 1.2` on a set
 of mass `t`, `D_θ/D = K` on a set of mass `t/K²`, and `1` elsewhere: (T) holds for every `K` and
@@ -54,7 +54,7 @@ def SupportCompat (P₀ P : Measure 𝒳) (𝒞 : ℕ → Set (𝒳 → ℝ)) : 
     condMean P (fun x => (1 - oracleDisc P₀ P x) / (1 - D x))
         {x | 25 / 16 ≤ (1 - oracleDisc P₀ P x) / (1 - D x)} ≤ M
 
-/-- Condition (T): there are `δ ∈ (0, 1]`, `c > 1` and `M < ∞` such that, for all
+/-- Condition (T): there are `δ ∈ (0, 1]`, `c > 1`, and `M < ∞` such that, for all
 large `n` and every `D ∈ 𝒞 n`, `P₀[(D_θ/D)^δ ; D_θ/D > c] ≤ M h_θ(D, D_θ)²` and
 `P_θ[((1 − D_θ)/(1 − D))^δ ; (1 − D_θ)/(1 − D) > c] ≤ M h_θ(1 − D, 1 − D_θ)²`. -/
 def TailCond (P₀ P : Measure 𝒳) (𝒞 : ℕ → Set (𝒳 → ℝ)) : Prop :=
@@ -120,7 +120,7 @@ theorem tailPower_le_of_condMean_le {μ Q : Measure 𝒳} [IsFiniteMeasure μ] {
     _ = 25 * M * discHellSq Q D p := by ring
 
 /-- **The paper's condition implies (T)**: the first part of Assumption S.3, on a sequence of
-classes of discriminators, gives condition (T) on the same classes with `δ = 1`, `c = 25/16` and
+classes of discriminators, gives condition (T) on the same classes with `δ = 1`, `c = 25/16`, and
 constant `25 M`. -/
 theorem tailCond_of_supportCompat {P₀ P : Measure 𝒳} [IsFiniteMeasure P₀] [IsFiniteMeasure P]
     {𝒞 : ℕ → Set (𝒳 → ℝ)} (h𝒞 : ∀ n, ∀ D ∈ 𝒞 n, IsDisc D) (h : SupportCompat P₀ P 𝒞) :

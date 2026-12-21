@@ -9,7 +9,7 @@ import EmpiricalProcess.Statistics.SievedMEstimators
 /-!
 # Theorem S.1: rate of convergence of the discriminator
 
-Online Appendix, Assumptions S.1, S.2 and Theorem S.1 with its proof (PDF p. 51).
+Online Appendix, Assumptions S.1, S.2, and Theorem S.1 with its proof (PDF p. 51).
 
 * `Setting.sieveBall`: `𝒟_{θ,δ}` at stage `n`, the sieve discriminators within `d_θ`-distance
   `δ` of `D_θ`.
@@ -29,7 +29,7 @@ open scoped ENNReal NNReal
 open EmpiricalProcess (outerLIntegral outerLIntegral_mono)
 open EmpiricalProcess.MEstimators (BoundedOuterProb)
 open EmpiricalProcess.SievedMEstimators (penLocSup le_rpow_mul_of_antitone)
-open EmpiricalProcess.MaximumLikelihood (bracketingIntegral_le_of_bracketingNumber_le)
+open EmpiricalProcess (bracketingIntegral_le_of_bracketingNumber_le bracketingNumber_mono_adm)
 
 /-- The modulus bound `φ_n(δ') = 160 J̄_n(4δ') (1 + √(n/m) + (1 + n/m) J̄_n(4δ') / (2 (4δ')² √n))`
 fed to E3. -/
@@ -273,7 +273,7 @@ theorem discriminator_rate {κ : ℝ} (hm : GrowingSynthetic S.m κ) (θ : Θ)
               |S.pseudoSampleCrit n θ Dθ D ω - pseudoPopCrit S.P₀ (S.model θ) Dθ D|)) :=
           outerLIntegral_mono (hpt n δ' hδ'0)
         _ ≤ _ := S.outerLIntegral_sup_pseudoSampleCrit_le θ hDθm hDθ hDθae h4
-            (fun D hD => ⟨h𝒟 n D hD.1, hD.2⟩) hn hmn
+            (fun D (hD : D ∈ S.sieveBall 𝒟 θ n (4 * δ')) => ⟨h𝒟 n D hD.1, hD.2⟩) hn hmn
         _ ≤ ENNReal.ofReal (ratePhi Jbar S.m n δ') :=
           le_ofReal_ratePhi_aux hj0 hJle (Real.sqrt_nonneg _) (by positivity) (by positivity))
     (by

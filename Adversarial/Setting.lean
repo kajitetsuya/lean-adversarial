@@ -109,8 +109,8 @@ theorem measurable_sampleCrit (n : ℕ) (θ : Θ) {D : 𝒳 → ℝ} (hD : Measu
   have hY : ∀ j : Fin (S.m n), Measurable fun ω => Real.log (1 - D (S.T θ (S.Z j ω))) :=
     fun j => (measurable_const.sub (hD.comp ((S.measurable_T θ).comp (S.measurable_Z j)))).log
   unfold sampleCrit empCrit
-  exact (measurable_const.mul (Finset.measurable_sum _ fun i _ => hX i)).add
-    (measurable_const.mul (Finset.measurable_sum _ fun j _ => hY j))
+  exact (measurable_const.mul (Finset.measurable_fun_sum Finset.univ fun i _ => hX i)).add
+    (measurable_const.mul (Finset.measurable_fun_sum Finset.univ fun j _ => hY j))
 
 end Setting
 

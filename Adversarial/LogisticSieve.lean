@@ -27,7 +27,7 @@ open EmpiricalProcess (bracketingNumber)
 variable {𝒳 : Type*} [MeasurableSpace 𝒳] {p : ℕ}
 
 /-- the logit class `{Λ(w'X) : |wᵢ| ≤ C}`. -/
-def logitCube (Xf : 𝒳 → EuclideanSpace ℝ (Fin p)) (C : ℝ) : Set (𝒳 → ℝ) :=
+noncomputable def logitCube (Xf : 𝒳 → EuclideanSpace ℝ (Fin p)) (C : ℝ) : Set (𝒳 → ℝ) :=
   (fun w : Fin p → ℝ => logitDisc Xf (WithLp.toLp 2 w)) '' {w | ∀ i, |w i| ≤ C}
 
 /-- `|Λ(s) − Λ(t)| ≤ ¼ |s − t|`, from `Λ' = Λ(1 − Λ) ≤ ¼`. -/
@@ -101,11 +101,16 @@ theorem exists_isMaxOn_logitCube {n m : ℕ} (Xf : 𝒳 → EuclideanSpace ℝ (
   have hcont : Continuous fun w : Fin p → ℝ =>
       empCrit (logitDisc Xf (WithLp.toLp 2 w)) x y := by
     simp only [empCrit, logitDisc]
-    refine (continuous_const.mul (continuous_finsetSum _ fun i _ => ?_)).add
-      (continuous_const.mul (continuous_finsetSum _ fun j _ => ?_))
-    · exact (continuous_sigmoid.comp (hlin _)).log fun w => (Real.sigmoid_pos _).ne'
-    · exact (continuous_const.sub (continuous_sigmoid.comp (hlin _))).log
-        fun w => (sub_pos.2 (Real.sigmoid_lt_one _)).ne'
+    have hs1 : Continuous fun w : Fin p → ℝ =>
+        ∑ i, Real.log (Real.sigmoid ((WithLp.toLp 2 w).ofLp ⬝ᵥ (Xf (x i)).ofLp)) :=
+      continuous_finsetSum _ fun i _ =>
+        (continuous_sigmoid.comp (hlin _)).log fun w => (Real.sigmoid_pos _).ne'
+    have hs2 : Continuous fun w : Fin p → ℝ =>
+        ∑ j, Real.log (1 - Real.sigmoid ((WithLp.toLp 2 w).ofLp ⬝ᵥ (Xf (y j)).ofLp)) :=
+      continuous_finsetSum _ fun j _ =>
+        (continuous_const.sub (continuous_sigmoid.comp (hlin _))).log
+          fun w => (sub_pos.2 (Real.sigmoid_lt_one _)).ne'
+    exact (continuous_const.mul hs1).add (continuous_const.mul hs2)
   obtain ⟨w, hw, hmax⟩ :=
     hK.exists_isMaxOn ⟨0, fun i => by simpa using hC⟩ hcont.continuousOn
   refine ⟨_, ⟨w, hw, rfl⟩, ?_⟩

@@ -13,7 +13,6 @@ import Adversarial.Discriminator
 import Adversarial.Distance
 import Adversarial.Criterion
 import Adversarial.LogRatio
-import Adversarial.BernsteinScalar
 import Adversarial.Setting
 import Adversarial.TailCondition
 import Adversarial.TailBernstein
@@ -68,7 +67,7 @@ import Adversarial.Examples.GaussSieve
 /-!
 # Adversarial estimation
 
-Root module of the formalization of results of Kaji, Manresa and Pouliot, "An Adversarial
+Root module of the formalization of results of Kaji, Manresa, and Pouliot, "An Adversarial
 Approach to Structural Estimation", Econometrica 91(6) (2023), 2041–2063. The basis is the arXiv
 version, arXiv:2007.06169v2, because it contains the most general versions of the results. Lean
 names and the locators in the module documentation follow its numbering. It imports every module

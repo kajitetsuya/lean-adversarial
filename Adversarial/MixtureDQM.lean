@@ -18,7 +18,7 @@ import Adversarial.SmoothExpansion
   √p_{θ₀})² + o(‖g‖²)`.
 
 Neither needs a support condition. Write `u₀ = √p_{θ₀}`, `u = √p_{θ₀+g}`, `f(x) = √(p₀ + x²)`,
-`R = f(u) − f(u₀) − f'(u₀)(u − u₀)` and `r` for the DQM residual, so that `√(p₀ + p_θ) = f(√p_θ)`
+`R = f(u) − f(u₀) − f'(u₀)(u − u₀)`, and `r` for the DQM residual, so that `√(p₀ + p_θ) = f(√p_θ)`
 and `f'(u₀) ∈ [0, 1]`. The core estimate is `ν R² = o(‖g‖²)`. By `abs_sqrt_add_sq_sub_le`,
 `R² ≤ (u − u₀)²` everywhere, `R` is `0` or `r` where `p₀ = 0`, and
 `R² ≤ c²‖g‖²(u − u₀)²/2 + 2r²` where `p₀ ≥ 1/c` and `‖ℓ̇‖²u₀² ≤ c`. The rest has small
@@ -79,7 +79,7 @@ theorem abs_sqrt_add_sq_sub_le {p u u₀ : ℝ} (hp : 0 ≤ p) (hu : 0 ≤ u) (h
     exact mul_le_mul_of_nonneg_left hX1 (abs_nonneg _)
   have hB : |a - b - u₀ / b * (u - u₀)| ≤ |u - u₀| / s * |u - u₀| := by
     rcases hs0.eq_or_lt with hs | hs
-    · -- `p = 0`: then `a = u`, `b = u₀` and `X = 0`
+    · -- `p = 0`: then `a = u`, `b = u₀`, and `X = 0`
       have hp0 : p = 0 := by rw [← hs2, ← hs]; ring
       have hau : a = u := (pow_left_inj₀ ha0 hu two_ne_zero).1 (by rw [ha2, hp0, zero_add])
       have hbu : b = u₀ := (pow_left_inj₀ hb0.le hu₀ two_ne_zero).1 (by rw [hb2, hp0, zero_add])
@@ -152,7 +152,7 @@ private theorem sq_le_of_eq_add_mul {G R r t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤
   have h2 := sq_nonneg (R - t * r)
   linarith
 
-/-- `|G² − t²Δ²| ≤ ηΔ² + (η⁻¹ + 1)R²` for `G = tΔ + R`, `0 ≤ t ≤ 1` and `η > 0`. -/
+/-- `|G² − t²Δ²| ≤ ηΔ² + (η⁻¹ + 1)R²` for `G = tΔ + R`, `0 ≤ t ≤ 1`, and `η > 0`. -/
 private theorem abs_sq_sub_sq_le {G Δ R t η : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (hη : 0 < η)
     (hG : G = t * Δ + R) :
     |G ^ 2 - t ^ 2 * Δ ^ 2| ≤ η * Δ ^ 2 + (η⁻¹ + 1) * R ^ 2 := by
@@ -174,7 +174,7 @@ private theorem abs_sq_sub_sq_le {G Δ R t η : ℝ} (ht0 : 0 ≤ t) (ht1 : t �
   linarith
 
 /-- The remainder bound behind `mixtureDQM`. With `R` the remainder of `abs_sqrt_add_sq_sub_le`,
-`Δ = u − u₀` and `r = Δ − A`: `R² ≤ 2sI + 2sN²Δ² + 2r²`, given `A² ≤ sw`, `A = 0` where
+`Δ = u − u₀`, and `r = Δ − A`: `R² ≤ 2sI + 2sN²Δ² + 2r²`, given `A² ≤ sw`, `A = 0` where
 `u₀ = 0`, and one of `w ≤ I`, `p = 0`, or `pN ≥ 1` with `w ≤ N`. -/
 private theorem sq_rem_le {p u u₀ A s w I N : ℝ} (hp : 0 ≤ p) (hu : 0 ≤ u) (hu₀ : 0 ≤ u₀)
     (hs : 0 ≤ s) (hI : 0 ≤ I) (hN : 0 ≤ N) (hA : A ^ 2 ≤ s * w) (hA0 : u₀ = 0 → A = 0)
@@ -348,9 +348,9 @@ private theorem exists_lintegral_indicator_le {p w : α → ℝ} (hpm : Measurab
     ∃ c > 0, ∫⁻ x, ENNReal.ofReal
       (({x | 0 < p x ∧ p x * c < 1} ∪ {x | c < w x}).indicator w x) ∂μ ≤ ENNReal.ofReal η := by
   have hBm : ∀ c : ℝ, MeasurableSet ({x | 0 < p x ∧ p x * c < 1} ∪ {x | c < w x}) := fun c =>
-    ((measurableSet_lt measurable_const hpm).inter
-      (measurableSet_lt (hpm.mul_const c) measurable_const)).union
-      (measurableSet_lt measurable_const hwm)
+    ((measurableSet_lt (measurable_const : Measurable fun _ => (0 : ℝ)) hpm).inter
+      (measurableSet_lt (hpm.mul_const c) (measurable_const : Measurable fun _ => (1 : ℝ)))).union
+      (measurableSet_lt (measurable_const : Measurable fun _ => c) hwm)
   set B : ℕ → Set α :=
     fun n => {x | 0 < p x ∧ p x * ((n : ℝ) + 1) < 1} ∪ {x | (n : ℝ) + 1 < w x} with hB
   have hanti : Antitone B := by
@@ -394,7 +394,7 @@ end Lintegral
 
 /-! ### The analysis, for abstract densities
 
-Here `p₀`, `u₀ = √p_{θ₀}` and `u g = √p_{θ₀+g}` are measurable and nonnegative, `L` is a
+Here `p₀`, `u₀ = √p_{θ₀}`, and `u g = √p_{θ₀+g}` are measurable and nonnegative, `L` is a
 measurable score, `W ≥ ν(‖L‖²u₀²)`, and `u` is DQM at `g = 0` with score `L`. -/
 
 section Core
@@ -465,9 +465,9 @@ private theorem core_rem {p₀ u₀ : α → ℝ} {L : α → E} {u : E → α �
     linarith
   set B := {x | 0 < p₀ x ∧ p₀ x * c < 1} ∪ {x | c < ‖L x‖ ^ 2 * u₀ x ^ 2} with hBdef
   have hBm : MeasurableSet B :=
-    ((measurableSet_lt measurable_const hp₀m).inter
-      (measurableSet_lt (hp₀m.mul_const c) measurable_const)).union
-      (measurableSet_lt measurable_const hwm)
+    ((measurableSet_lt (measurable_const : Measurable fun _ => (0 : ℝ)) hp₀m).inter
+      (measurableSet_lt (hp₀m.mul_const c) (measurable_const : Measurable fun _ => (1 : ℝ)))).union
+      (measurableSet_lt (measurable_const : Measurable fun _ => c) hwm)
   have hpt : ∀ x, (Real.sqrt (p₀ x + u g x ^ 2) - Real.sqrt (p₀ x + u₀ x ^ 2) -
       u₀ x / Real.sqrt (p₀ x + u₀ x ^ 2) * (u g x - u₀ x)) ^ 2 ≤
       2 * (‖g‖ ^ 2 / 4) * B.indicator (fun x => ‖L x‖ ^ 2 * u₀ x ^ 2) x +

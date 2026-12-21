@@ -412,7 +412,7 @@ private lemma interior_core {K d : ℕ} {σ : ℝ → ℝ} {L : ℝ}
   refine (Finset.sum_le_sum fun i _ => hi i).trans (le_of_eq ?_)
   rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
 
-/-- Interior estimate (Supplement A pp. 16–17): the cube neurons, the identity approximations and
+/-- Interior estimate (Supplement A pp. 16–17): the cube neurons, the identity approximations, and
 the error of `exists_polyNet`, each at most a constant times `S a^(N+3) / R`. -/
 private lemma interior_bound {K d N : ℕ} {σ : ℝ → ℝ} {L c₁₆ c₁₇ c₂₀ S R Md a Q Cs t : ℝ}
     (hL : ∀ y z, |σ y - σ z| ≤ L * |y - z|) (hL0 : 0 ≤ L) (hc₁₆ : 0 ≤ c₁₆)

@@ -6,7 +6,7 @@ SPDX-License-Identifier: Apache-2.0
 import Adversarial.TailBernstein
 import Adversarial.LogRatio
 import Adversarial.Setting
-import EmpiricalProcess.Statistics.MaximumLikelihood.HellingerBounds
+import EmpiricalProcess.Statistics.MaximumLikelihood.LogBracketing
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 
 /-!
@@ -24,8 +24,10 @@ log ratio is `m^D_q = log((D + q)/(2q))` (`mixLogRatio`), and the pseudo-criteri
   the constant `16` of E5 replaces `(1 + √2)²`). Pointwise, with `D' = (D + q)/2`,
   `q log(D'/q) ≤ −(√D' − √q)² + (D' − q)` and the same for `1 − D'`, `1 − q`; the `(D' − q)`
   terms cancel. Then E5 (lower) bounds `h_θ(D, q)²` by `16 h_θ(D', q)²`.
-* `bernsteinFunSq_mixLogRatio_le` and its `1 − D` counterpart: `m ≥ −log 2`, so
-  `‖m‖²_{P₀,B} ≤ 8 P₀ (e^{m/2} − 1)² = 8 h_θ(D', q)² ≤ 4 h_θ(D, q)²` by E5 (upper).
+* `mixLogRatio_eq_mixLog`: for `D, q ≥ 0`, `m^D_q` is the library's `mixLog` of the
+  nonnegative parts, at every point (both are `0` where `q = 0`).
+* `bernsteinFunSq_mixLogRatio_le` and its `1 − D` counterpart: `‖m‖²_{P₀,B} ≤ 4 h_θ(D, q)²`,
+  from the library's `bernsteinFunSq_mixLog_le` (coefficient `2`) and `2 ≤ 4`.
 * `Setting.half_sub_le_pseudoSampleCrit`: `(𝕄_θ(D) − 𝕄_θ(q))/2 ≤ 𝕄̃_θ(D)`, termwise from
   `(log d − log q)/2 ≤ log((d + q)/(2q))` (AM–GM).
 -/
@@ -36,8 +38,9 @@ namespace Adversarial
 
 open MeasureTheory
 open scoped ENNReal NNReal
-open EmpiricalProcess (bernsteinKernel bernsteinFunSq)
-open EmpiricalProcess.MaximumLikelihood (hellingerFunSq mixDensity)
+open EmpiricalProcess (bernsteinFunSq)
+open EmpiricalProcess.MaximumLikelihood (hellingerFunSq mixDensity mixLog law
+  bernsteinFunSq_mixLog_le)
 
 variable {𝒳 : Type v} [MeasurableSpace 𝒳] {Q : Measure 𝒳} {D₁ D₂ q D : 𝒳 → ℝ}
 
@@ -73,7 +76,7 @@ private theorem sq_sqrt_sub_sqrt_le_one {a b : ℝ} (ha : a ∈ Set.Icc 0 1) (hb
   nlinarith [mul_nonneg hs0 ht0, mul_nonneg (sub_nonneg.2 hs1) (sub_nonneg.2 ht1),
     mul_nonneg hs0 (sub_nonneg.2 hs1), mul_nonneg ht0 (sub_nonneg.2 ht1)]
 
-/-- `h_θ(D₁, D₂)²` is finite for `[0, 1]`-valued `D₁`, `D₂` and a finite `Q`. -/
+/-- `h_θ(D₁, D₂)²` is finite for `[0, 1]`-valued `D₁`, `D₂`, and a finite `Q`. -/
 theorem discHellSq_ne_top [IsFiniteMeasure Q] (h₁ : ∀ x, D₁ x ∈ Set.Icc 0 1)
     (h₂ : ∀ x, D₂ x ∈ Set.Icc 0 1) : discHellSq Q D₁ D₂ ≠ ⊤ := by
   refine ne_top_of_le_ne_top (measure_ne_top Q Set.univ) ?_
@@ -85,7 +88,7 @@ theorem discHellSq_ne_top [IsFiniteMeasure Q] (h₁ : ∀ x, D₁ x ∈ Set.Icc 
 private theorem one_sub_mem_Icc {t : ℝ} (h : t ∈ Set.Icc (0 : ℝ) 1) : 1 - t ∈ Set.Icc (0 : ℝ) 1 :=
   ⟨by linarith [h.2], by linarith [h.1]⟩
 
-/-- `d_θ(D₁, D₂)²` is finite for `[0, 1]`-valued `D₁`, `D₂` and a finite `Q`. -/
+/-- `d_θ(D₁, D₂)²` is finite for `[0, 1]`-valued `D₁`, `D₂`, and a finite `Q`. -/
 theorem discDistSq_ne_top [IsFiniteMeasure Q] (h₁ : ∀ x, D₁ x ∈ Set.Icc 0 1)
     (h₂ : ∀ x, D₂ x ∈ Set.Icc 0 1) : discDistSq Q D₁ D₂ ≠ ⊤ :=
   ENNReal.add_ne_top.2 ⟨discHellSq_ne_top h₁ h₂,
@@ -117,6 +120,18 @@ theorem measurable_mixLogRatio (hD : Measurable D) (hq : Measurable q) :
 /-- `M̃_θ(D_θ) = 0`. -/
 theorem pseudoPopCrit_self (P₀ P : Measure 𝒳) (q : 𝒳 → ℝ) : pseudoPopCrit P₀ P q q = 0 := by
   simp [pseudoPopCrit, mixLogRatio_self]
+
+omit [MeasurableSpace 𝒳] in
+/-- For `f, p ≥ 0`, `m^f_p` is the library's mixture log `mixLog` of the nonnegative parts, at
+every point. Where `p x = 0` both sides are `0`: `x/0 = 0` and `log 0 = 0`. -/
+theorem mixLogRatio_eq_mixLog {f p : 𝒳 → ℝ} (hf0 : ∀ x, 0 ≤ f x) (hp0 : ∀ x, 0 ≤ p x) :
+    mixLogRatio f p = mixLog (Real.toNNReal ∘ p) (Real.toNNReal ∘ f) := by
+  funext x
+  simp only [mixLogRatio, mixLog, Function.comp_apply, Real.coe_toNNReal _ (hp0 x),
+    Real.coe_toNNReal _ (hf0 x), add_comm (p x) (f x)]
+  split_ifs with h
+  · rw [le_antisymm (Real.toNNReal_eq_zero.1 h) (hp0 x), mul_zero, div_zero, Real.log_zero]
+  · rfl
 
 /-! ### Scalar inequalities -/
 
@@ -169,58 +184,6 @@ private theorem half_log_sub_le {d p : ℝ} (hd : 0 < d) (hd1 : d ≤ 1) (hp : 0
   rw [Real.log_div hd.ne' hp.ne', Real.log_pow] at h'
   push_cast at h'
   linarith
-
-/-- `bernsteinKernel 1 t ≤ 8 (e^{t/2} − 1)²` for `t ≥ −log 2`. -/
-private theorem bernsteinKernel_le_of_neg_log_two_le {t : ℝ} (ht : -Real.log 2 ≤ t) :
-    bernsteinKernel 1 t ≤ 8 * (Real.exp (t / 2) - 1) ^ 2 := by
-  have h := bernsteinKernel_one_le t
-  rcases le_or_gt 0 t with h0 | h0
-  · rw [abs_of_nonneg h0] at h
-    nlinarith [sq_nonneg (Real.exp (t / 2) - 1)]
-  · rw [abs_of_neg h0] at h
-    have hinv : Real.exp (-t / 2) = (Real.exp (t / 2))⁻¹ := by rw [neg_div, Real.exp_neg]
-    have hy2 : 1 / 2 ≤ Real.exp (t / 2) ^ 2 := by
-      rw [sq, ← Real.exp_add, add_halves]
-      calc (1 : ℝ) / 2 = Real.exp (-Real.log 2) := by
-            rw [Real.exp_neg, Real.exp_log two_pos, one_div]
-        _ ≤ Real.exp t := Real.exp_le_exp.2 ht
-    have hy : 0 < Real.exp (t / 2) := Real.exp_pos _
-    rw [hinv] at h
-    set y := Real.exp (t / 2)
-    have hz : (y⁻¹ - 1) * y = 1 - y := by field_simp
-    have e : (y - 1) ^ 2 = (y⁻¹ - 1) ^ 2 * y ^ 2 := by rw [← mul_pow, hz]; ring
-    have hk : 0 ≤ (y⁻¹ - 1) ^ 2 * (2 * y ^ 2 - 1) := mul_nonneg (sq_nonneg _) (by linarith)
-    rw [e]
-    nlinarith [hk]
-
-/-- Pointwise Bernstein bound: `p · bernsteinKernel 1 (log((f + p)/(2p))) ≤ 8 (√a − √p)²`, with
-`a = (f + p)/2`. -/
-private theorem mul_bernsteinKernel_mix_le {f p : ℝ} (hf : 0 ≤ f) (hp : 0 ≤ p) :
-    p * bernsteinKernel 1 (Real.log ((f + p) / (2 * p))) ≤
-      8 * (Real.sqrt ((f + p) / 2) - Real.sqrt p) ^ 2 := by
-  rcases hp.eq_or_lt with rfl | hp
-  · rw [zero_mul]
-    positivity
-  have ha : 0 ≤ (f + p) / 2 := by positivity
-  have hr0 : 0 < (f + p) / 2 / p := by positivity
-  have hr : (2 : ℝ)⁻¹ ≤ (f + p) / 2 / p := by
-    rw [le_div_iff₀ hp]
-    linarith
-  have hlog : -Real.log 2 ≤ Real.log ((f + p) / 2 / p) := by
-    have := Real.log_le_log (by norm_num) hr
-    rwa [Real.log_inv] at this
-  have hexp : Real.exp (Real.log ((f + p) / 2 / p) / 2) = Real.sqrt ((f + p) / 2 / p) := by
-    rw [Real.sqrt_eq_rpow, Real.rpow_def_of_pos hr0]
-    ring_nf
-  rw [← div_div]
-  calc p * bernsteinKernel 1 (Real.log ((f + p) / 2 / p))
-      ≤ p * (8 * (Real.exp (Real.log ((f + p) / 2 / p) / 2) - 1) ^ 2) :=
-        mul_le_mul_of_nonneg_left (bernsteinKernel_le_of_neg_log_two_le hlog) hp.le
-    _ = 8 * (p * (Real.sqrt ((f + p) / 2 / p) - 1) ^ 2) := by
-        rw [hexp]
-        ring
-    _ = 8 * (Real.sqrt ((f + p) / 2) - Real.sqrt p) ^ 2 := by
-        rw [mul_sq_sqrt_div_sub_one ha hp]
 
 /-! ### Densities -/
 
@@ -352,36 +315,18 @@ theorem pseudoPopCrit_le_neg_discDistSq
 
 /-! ### Bernstein bounds of the pseudo log ratio -/
 
-/-- Generic form: under `μ = p · Q` with `p ≥ 0` and `f ≥ 0`,
-`‖m^f_p‖²_{μ,B} ≤ 8 h(a, p)² ≤ 4 h(f, p)²`, `a = (f + p)/2`. -/
+/-- Generic form: under `μ = p · Q` with `p ≥ 0` and `f ≥ 0`, `‖m^f_p‖²_{μ,B} ≤ 4 h(f, p)²`.
+The library's bound `bernsteinFunSq_mixLog_le` has coefficient `2`. -/
 private theorem bernsteinFunSq_mixLogRatio_le_generic
     {μ Q : Measure 𝒳} {f p : 𝒳 → ℝ} (hp : Measurable p) (hp0 : ∀ x, 0 ≤ p x)
     (hf0 : ∀ x, 0 ≤ f x) (e : Q.withDensity (fun x => ENNReal.ofReal (p x)) = μ) :
     bernsteinFunSq μ (mixLogRatio f p) ≤ 4 * discHellSq Q f p := by
-  have ha0 : ∀ x, 0 ≤ (f x + p x) / 2 := fun x => by linarith [hf0 x, hp0 x]
-  have h5 := EmpiricalProcess.MaximumLikelihood.hellingerFunSq_mix_le Q (fun x => (p x).toNNReal)
-    (fun x => (f x).toNNReal)
-  rw [mixDensity_toNNReal hf0 hp0,
-    hellingerFunSq_eq_discHellSq (D₂ := fun x => (f x + p x) / 2) _ hp0 ha0,
-    hellingerFunSq_eq_discHellSq _ hp0 hf0, discHellSq_comm _ p, discHellSq_comm _ p] at h5
-  calc bernsteinFunSq μ (mixLogRatio f p)
-      = ∫⁻ x, ENNReal.ofReal (p x) *
-          ENNReal.ofReal (bernsteinKernel 1 (mixLogRatio f p x)) ∂Q := by
-        rw [bernsteinFunSq, ← e, lintegral_withDensity_eq_lintegral_mul_non_measurable _
-          hp.ennreal_ofReal (Filter.Eventually.of_forall fun _ => ENNReal.ofReal_lt_top)]
-        rfl
-    _ ≤ ∫⁻ x, 8 * ENNReal.ofReal ((Real.sqrt ((f x + p x) / 2) - Real.sqrt (p x)) ^ 2) ∂Q := by
-        refine lintegral_mono fun x => ?_
-        rw [← ENNReal.ofReal_mul (hp0 x), ← ENNReal.ofReal_ofNat 8,
-          ← ENNReal.ofReal_mul (by norm_num)]
-        exact ENNReal.ofReal_le_ofReal (mul_bernsteinKernel_mix_le (hf0 x) (hp0 x))
-    _ = 8 * discHellSq Q (fun x => (f x + p x) / 2) p := by
-        rw [lintegral_const_mul' _ _ ENNReal.ofNat_ne_top]
-        rfl
-    _ ≤ 8 * (2⁻¹ * discHellSq Q f p) := by gcongr
-    _ = 4 * discHellSq Q f p := by
-        rw [← mul_assoc, show (8 : ℝ≥0∞) = 4 * 2 by norm_num, mul_assoc (4 : ℝ≥0∞),
-          ENNReal.mul_inv_cancel two_ne_zero ENNReal.ofNat_ne_top, mul_one]
+  have h := bernsteinFunSq_mixLog_le (μ := Q) (p₀ := Real.toNNReal ∘ p) hp.real_toNNReal
+    (Real.toNNReal ∘ f)
+  rw [← mixLogRatio_eq_mixLog hf0 hp0, show law Q (Real.toNNReal ∘ p) = μ from e,
+    show hellingerFunSq Q (Real.toNNReal ∘ p) (Real.toNNReal ∘ f) = discHellSq Q p f from
+      hellingerFunSq_eq_discHellSq Q hp0 hf0, discHellSq_comm] at h
+  exact h.trans (by gcongr; norm_num)
 
 -- `hDm` is kept in the statement; the proof needs no measurability of `D`.
 set_option linter.unusedVariables false in

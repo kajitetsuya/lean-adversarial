@@ -10,13 +10,15 @@ import Adversarial.UniformRemainder
 # Lemma S.1 for the Gaussian location model
 
 For the extension `GaussLoc.ext` at `θ₀ = 0`, with the oracle versions `discX`, score
-`ℓ̇(x) = x` and `τ = 0`:
+`ℓ̇(x) = x`, and `τ = 0`:
 
 * `GaussLoc.uniformNegligible_remX`, `GaussLoc.uniformNegligible_remZ`: the two remainder
-  processes are negligible uniformly over compacts, by E4;
+  processes are negligible uniformly over compacts, by the local linearization theorem of
+  `lean-empirical-process` (no entropy condition is needed);
 * `GaussLoc.localExpansion`: the conclusion of Lemma S.1.
 
-Both follow from the Lipschitz sufficient condition `remEntropy_of_lipschitz` with `ρ = 1` and
+Both follow from the Lipschitz sufficient condition
+`tendsto_outerLIntegral_empProcSup_remFun_of_lipschitz` with `ρ = 1` and the square-integrable
 envelope `|y| + 2`. On `ball 0 1`, with `t = θ 0`, `log D_θ(x) = log Λ(t²/2 − t x)` and
 `log(1 − D_θ(T_θ z)) = log Λ(t²/2 + t z)`; both are `(|y| + 2)`-Lipschitz in `θ`
 (`abs_log_sigmoid_quad_sub_le`), and since `(log Λ)'(0) = 1 − Λ(0) = 1/2` their gradients at
@@ -123,40 +125,46 @@ private theorem discX_mem_Icc (θ : E1) (x : ℝ) : discX θ x ∈ Set.Icc 0 1 :
 private theorem measurable_abs_add_two : Measurable fun y : ℝ => |y| + 2 :=
   (continuous_abs.add continuous_const).measurable
 
-/-- By E4, `remX` is negligible uniformly over compacts. -/
+private theorem memLp_abs_add_two : MemLp (fun y : ℝ => |y| + 2) 2 (gaussianReal 0 1) :=
+  (memLp_id_gaussianReal' 2 (by norm_num)).norm.add (memLp_const 2)
+
+/-- `remX` is negligible uniformly over compacts, by the Lipschitz condition. -/
 theorem uniformNegligible_remX :
     GaussLoc.ext.UniformNegligible (GaussLoc.ext.remX discX (θ₀E : E1) score) :=
-  GaussLoc.ext.uniformNegligible_remX measurable_discX discX_mem_Icc discX_ae_eq
-    assumption5.measurable_score assumption5.memLp_score
-    (remEntropy_of_lipschitz GaussLoc.ext.P₀ (g := fun θ x => Real.log (discX θ x))
+  GaussLoc.ext.uniformNegligible_remX_of_tendsto measurable_discX discX_mem_Icc discX_ae_eq
+    assumption5.measurable_score assumption5.memLp_score fun _ hK =>
+    tendsto_outerLIntegral_empProcSup_remFun_of_lipschitz GaussLoc.ext.measurable_X
+      GaussLoc.ext.indep_X GaussLoc.ext.law_X (g := fun θ x => Real.log (discX θ x))
       (ġ := fun x => -GaussLoc.ext.scoreX discX (θ₀E : E1) score x)
       (fun θ => (measurable_discX θ).log)
       (GaussLoc.ext.measurable_scoreX measurable_discX assumption5.measurable_score).neg one_pos
-      measurable_abs_add_two (fun _ => by positivity) integrable_exp_mul_abs_add_two
-      (fun θ hθ θ' hθ' x => by
+      measurable_abs_add_two memLp_abs_add_two
+      (ae_of_all _ fun x θ hθ θ' hθ' => by
         rw [log_discX (norm_lt_of_mem_ball hθ).le, log_discX (norm_lt_of_mem_ball hθ').le]
         exact lip_aux (by norm_num) (norm_lt_of_mem_ball hθ) (norm_lt_of_mem_ball hθ') x)
-      (ae_of_all _ hasGradientAt_log_discX))
+      (ae_of_all _ hasGradientAt_log_discX) hK.isBounded (m := fun n => n) tendsto_id
 
-/-- By E4, `remZ` (with `τ = 0`) is negligible uniformly over compacts. -/
+/-- `remZ` (with `τ = 0`) is negligible uniformly over compacts, by the Lipschitz condition. -/
 theorem uniformNegligible_remZ :
     GaussLoc.ext.UniformNegligible (GaussLoc.ext.remZ discX (θ₀E : E1) score 0) :=
-  GaussLoc.ext.uniformNegligible_remZ growingSynthetic measurable_discX discX_mem_Icc
-    discX_ae_eq assumption5.measurable_score assumption5.memLp_score measurable_const MemLp.zero
-    (remEntropy_of_lipschitz GaussLoc.ext.Pz
+  GaussLoc.ext.uniformNegligible_remZ_of_tendsto growingSynthetic measurable_discX
+    discX_mem_Icc discX_ae_eq assumption5.measurable_score assumption5.memLp_score MemLp.zero
+    fun _ hK => tendsto_outerLIntegral_empProcSup_remFun_of_lipschitz GaussLoc.ext.measurable_Z
+      GaussLoc.ext.indep_Z GaussLoc.ext.law_Z
       (g := fun θ z => Real.log (1 - discX θ (GaussLoc.ext.T θ z)))
       (fun θ => (measurable_const.sub
         ((measurable_discX θ).comp (GaussLoc.ext.measurable_T θ))).log)
       (GaussLoc.ext.measurable_scoreZ measurable_discX assumption5.measurable_score
         measurable_const) one_pos
-      measurable_abs_add_two (fun _ => by positivity) integrable_exp_mul_abs_add_two
-      (fun θ hθ θ' hθ' z => by
+      measurable_abs_add_two memLp_abs_add_two
+      (ae_of_all _ fun z θ hθ θ' hθ' => by
         rw [log_one_sub_discX (norm_lt_of_mem_ball hθ).le,
           log_one_sub_discX (norm_lt_of_mem_ball hθ').le]
         exact lip_aux (by norm_num) (norm_lt_of_mem_ball hθ) (norm_lt_of_mem_ball hθ') z)
-      (ae_of_all _ hasGradientAt_log_one_sub_discX))
+      (ae_of_all _ hasGradientAt_log_one_sub_discX) hK.isBounded growingSynthetic.tendsto_atTop
 
-/-- The conclusion of **Lemma S.1** for the Gaussian location model, by E4. -/
+/-- The conclusion of **Lemma S.1** for the Gaussian location model, from the two remainders
+above. -/
 theorem localExpansion :
     GaussLoc.ext.LocalExpansion discX (θ₀E : E1) score 0
       (GaussLoc.ext.tildeInfo (θ₀E : E1) score hess) :=

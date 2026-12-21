@@ -10,7 +10,7 @@ import Adversarial.GeneratorRate
 # Theorem 2 in the Gaussian location model
 
 Theorem 2 (`Setting.generator_rate`) applied to `GaussLoc.setting` with the oracle version
-`D = disc`, the infeasible sieve `D̂ = D` and the exact minimizer `θ̂_n` of
+`D = disc`, the infeasible sieve `D̂ = D`, and the exact minimizer `θ̂_n` of
 `GaussConsistency.lean`.
 
 * `GaussLoc.growingSynthetic`: Assumption 2, `n / m_n → 1`;
@@ -154,7 +154,9 @@ theorem paramEntropy : setting.ParamEntropy disc θ₀ := by
         show (θ : ℝ) ^ 2 / 2 - θ * x = (θ : ℝ) ^ 2 / 2 + -1 * θ * x by ring]
     rw [h]
     exact bBracketingIntegral_le (by norm_num) hδ fun θ hθ =>
-      (abs_le_three_mul_hellDist θ).trans_lt (by have : _ < δ := hθ; linarith)
+      (abs_le_three_mul_hellDist θ).trans_lt (by
+        have : hellDist (setting.model θ) (setting.model θ₀) < δ := hθ
+        linarith)
   · have h : setting.paramClassZ disc θ₀ δ =
         (fun (θ : Param) y => Real.log (Real.sigmoid 0) -
           Real.log (Real.sigmoid ((θ : ℝ) ^ 2 / 2 + 1 * θ * y))) ''

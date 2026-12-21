@@ -21,7 +21,7 @@ The calibration meets the rate condition (2) of the proof of Proposition S.3
 
 With `R = (log δ_n)^{2(2q+3)}/δ_n` and `λ = (log n)^{(p + 2d*(2q+3))/p}`: eventually
 `1/n ≤ δ_n ≤ e⁻¹`, and `n δ_n² δ_n^{d*/p} = λ`. Hence `M* + 1 ≲ R^{d*/p}` and
-`R^{d*/p} log n ≤ λ δ_n^{−d*/p} = n δ_n²`, while `hierBase`, `α` and `δ_n⁻¹` are at most powers of
+`R^{d*/p} log n ≤ λ δ_n^{−d*/p} = n δ_n²`, while `hierBase`, `α`, and `δ_n⁻¹` are at most powers of
 `n`, so `log(a_n/δ_n² + 2) ≲ log n`. The number `s` of coefficients is `≲ M* + 1`, so
 `J̄(δ_n) = δ_n(√(1 + s log(a_n/δ_n² + 2)) + √(2s)) ≲ δ_n √(n δ_n²) = δ_n² √n`.
 -/
@@ -102,7 +102,7 @@ private theorem natCast_mul_nnRate_sq {p : ℝ} (hp : 0 < p) (q dstar : ℕ) {n 
 
 /-! ### The calibration -/
 
-/-- With `R = (log δ)^{2(2q+3)}/δ`: if `log n ≥ 1`, `1/n ≤ δ ≤ e⁻¹` and
+/-- With `R = (log δ)^{2(2q+3)}/δ`: if `log n ≥ 1`, `1/n ≤ δ ≤ e⁻¹`, and
 `n δ² δ^{d*/p} = (log n)^{(p + 2d*(2q+3))/p}`, then `1 ≤ R ≤ n^{2(2q+3)+1}` and
 `(R^{1/p})^{d*} log n ≤ n δ²`, since `log(1/δ) ≤ log n`. -/
 private theorem ratio_facts {p δ : ℝ} (hp : 0 < p) (q dstar : ℕ) {n : ℕ} (hn : 0 < n)
@@ -192,7 +192,7 @@ private theorem nnWidth_add_one_le (p : ℝ) (q dstar n : ℕ)
   have h4 : 1 ≤ ρ ^ dstar := one_le_pow₀ hρ
   nlinarith [mul_le_mul_of_nonneg_left h3 hB0]
 
-/-- Eventually `0 < δ_n ≤ 1`, `log n ≥ 1`, `n δ_n² ≥ 1` and `(M* + 1) log n ≤ c n δ_n²`. -/
+/-- Eventually `0 < δ_n ≤ 1`, `log n ≥ 1`, `n δ_n² ≥ 1`, and `(M* + 1) log n ≤ c n δ_n²`. -/
 private theorem eventually_nnWidth {p : ℝ} (hp : 0 < p) (q dstar : ℕ) : ∀ᶠ n : ℕ in atTop,
     0 < nnRate p q dstar n ∧ nnRate p q dstar n ≤ 1 ∧ 1 ≤ Real.log n ∧
       1 ≤ (n : ℝ) * nnRate p q dstar n ^ 2 ∧
@@ -295,7 +295,7 @@ private theorem PolyBound.log_le {f : ℕ → ℝ} (hf : PolyBound f)
   rw [← Real.log_pow]
   exact Real.log_le_log h2 ((le_abs_self _).trans h1)
 
-/-- `log(a_n/δ_n² + 2) ≤ c log n`: `hierBase`, `α_n` and `δ_n⁻¹` are at most powers of `n`. -/
+/-- `log(a_n/δ_n² + 2) ≤ c log n`: `hierBase`, `α_n`, and `δ_n⁻¹` are at most powers of `n`. -/
 private theorem eventually_log_le {p : ℝ} (hp : 0 < p) (q dstar d K l : ℕ) {c₀ : ℝ}
     (hc₀ : 0 ≤ c₀) :
     ∃ c : ℝ, 0 ≤ c ∧ ∀ᶠ n : ℕ in atTop,
@@ -483,7 +483,7 @@ private theorem half_le_floor {x : ℝ} (hx : 1 ≤ x) : x / 2 ≤ ⌊x⌋₊ :=
   have h2 := Nat.lt_floor_add_one x
   linarith
 
-/-- For `0 < δ ≤ e⁻¹` and `R = (log δ)^{2k}/δ`: `(log δ)² ≥ 1`, `R > 0`, `R^{1/p}/2 ≤ ⌊R^{1/p}⌋₊`
+/-- For `0 < δ ≤ e⁻¹` and `R = (log δ)^{2k}/δ`: `(log δ)² ≥ 1`, `R > 0`, `R^{1/p}/2 ≤ ⌊R^{1/p}⌋₊`,
 and `R ≤ 2^p ⌊R^{1/p}⌋₊^p`. -/
 private theorem mesh_facts {p δ : ℝ} (hp : 0 < p) (k : ℕ) (hδ0 : 0 < δ)
     (hδ : δ ≤ Real.exp (-1)) :
@@ -641,17 +641,17 @@ variable {Ω : Type u} {𝒵 Θ : Type*} [MeasurableSpace Ω] [MeasurableSpace �
 /-- **Proposition S.3.a** (PDF p. 58; items 10, 15–17 of `docs/Deviations.md`).
 
 The discriminators `D̂_n` lie in the sieve `Λ(H^(l)_{M*,d*,d,α})` of Assumption S.4 (PDF p. 57),
-with the printed `M*`, `α` and `δ_n` (`nnWidth`, `nnWeightBound`, `nnRate`), and `σ` is the
+with the printed `M*`, `α`, and `δ_n` (`nnWidth`, `nnWeightBound`, `nnRate`), and `σ` is the
 activation. The conclusion is `d_θ(D̂_n, D_θ) = O*_P(δ_n)`, as printed.
 
 The hypotheses are those of Theorem S.1 (`Setting.discriminator_rate`) with three changes.
-- `h𝒟`, `hδn` and `hS1` are proved here: the sieve is concrete, `δ_n` is explicit, and the
+- `h𝒟`, `hδn`, and `hS1` are proved here: the sieve is concrete, `δ_n` is explicit, and the
   entropy condition is `eventually_entropyMajorant_nnRate_le` with the `H^(l)` analogue of
   Lemma S.6 (`bracketingNumber_nnSieve_le`).
 - `hmom` (finite first moment of `P₀ + P_θ`) replaces the subexponential tails of Assumption
   S.4; it is all the proof needs.
 - `hσ` (`σ` is 1-Lipschitz) replaces the admissibility of `σ`, and `hp : 0 < p` replaces the
-  smoothness of `log(p₀/p_θ)`. The parameters `q`, `d*`, `K`, `l` only enter `M*`, `α`, `δ_n`
+  smoothness of `log(p₀/p_θ)`. The parameters `q`, `d*`, `K`, `l` only enter `M*`, `α`, `δ_n`,
   and the architecture. `d* ≥ 1` and `p = q + s` with `s ∈ (0, 1]` are not required.
 
 `hS2` is Assumption S.2 at rate `δ_n`: the sample criterion of `D̂_n` falls short of that of `D_θ`

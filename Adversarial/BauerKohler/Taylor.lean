@@ -60,7 +60,7 @@ theorem absCoeffSum_add_le (p r : MvPolynomial ι ℝ) :
   rw [absCoeffSum_eq_sum_of_subset _ support_add, absCoeffSum_eq_sum_of_subset _ hp,
     absCoeffSum_eq_sum_of_subset _ hr, ← Finset.sum_add_distrib]
   exact Finset.sum_le_sum fun μ _ => by
-    rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
+    rw [AddMonoidAlgebra.coeff_add, add_apply]
     exact abs_add_le _ _
 
 theorem absCoeffSum_sum_le {α : Type*} (s : Finset α) (p : α → MvPolynomial ι ℝ) :

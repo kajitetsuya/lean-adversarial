@@ -9,7 +9,7 @@ import Adversarial.Examples.GaussEuclid
 # Differentiability in quadratic mean for the Gaussian location model
 
 The two displays of Assumption 5 for the extension `GaussLoc.ext` at `θ₀ = 0`, with respect to
-Lebesgue measure, score `ℓ̇(x) = x` and second derivative `ℓ̈(x) = −1`.
+Lebesgue measure, score `ℓ̇(x) = x`, and second derivative `ℓ̈(x) = −1`.
 
 * `GaussLoc.rootDens_ae`: on the ball, `√p_θ = √φ_{θ 0}` a.e.;
 * `GaussLoc.uniformDQM`, `GaussLoc.twiceDQM`: the two displays.
@@ -85,7 +85,7 @@ private theorem sqrt_pdf_add (c d x : ℝ) :
   have h : gaussianPDFReal (c + d) 1 x =
       gaussianPDFReal c 1 x * Real.exp (d * (x - c) / 2 - d ^ 2 / 4) ^ 2 := by
     simp only [gaussianPDFReal, NNReal.coe_one, mul_one]
-    rw [mul_assoc, ← Real.exp_nat_mul, ← Real.exp_add]
+    rw [mul_assoc, ← Real.exp_natCast_mul, ← Real.exp_add]
     congr 2
     push_cast
     ring

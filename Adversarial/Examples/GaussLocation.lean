@@ -14,7 +14,7 @@ import EmpiricalProcess.Literature.BernoulliSudakov
 /-!
 # The Gaussian location model
 
-A concrete `Setting` in which Theorems 1 and 2 apply, with the outside theorems E1, E2 and
+A concrete `Setting` in which Theorems 1 and 2 apply, with the outside theorems E1, E2, and
 E4. The actual data are i.i.d. `N(0, 1)`, the latent shocks are i.i.d. `N(0, 1)` and
 independent of them, and the structural map is the shift `T_θ z = z + θ` on `Θ = [−1, 1]`. So
 `P_θ = N(θ, 1)` and the model is correctly specified at `θ₀ = 0`. The sample space carries the

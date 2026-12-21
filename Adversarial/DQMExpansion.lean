@@ -10,11 +10,11 @@ import EmpiricalProcess.Weak.RandomProjectionMixture
 # The population expansion from Assumption 5
 
 With densities `p₀ = dP₀/dν` and `p_θ = dP_θ/dν` as in `popExpansion_of_smooth`, write
-`s_θ = log(p_θ/p_{θ₀})` (`logLR`), `s⁺ = max(s, 0)`, `L₀ = log(1 − D_{θ₀})` and `D = D_{θ₀}`.
+`s_θ = log(p_θ/p_{θ₀})` (`logLR`), `s⁺ = max(s, 0)`, `L₀ = log(1 − D_{θ₀})`, and `D = D_{θ₀}`.
 
 * `Setting.LogLRMoments`: `P_{θ₀}|s_θ|³e^{s_θ⁺} = o(‖θ − θ₀‖²)` and
   `P_{θ₀}L₀²s_θ²e^{s_θ⁺} = O(‖θ − θ₀‖²)`.
-* `Setting.expansion_of_dqm`: under Assumption 5, `L₀, L₀ℓ̇ ∈ L²(P_{θ₀})` and `LogLRMoments`,
+* `Setting.expansion_of_dqm`: under Assumption 5, `L₀, L₀ℓ̇ ∈ L²(P_{θ₀})`, and `LogLRMoments`,
   `M(θ₀ + g) − M(θ₀) = ⟪g, P_{θ₀}L₀ℓ̇⟫ + g'Ĩg/4 + o(‖g‖²)`. No derivative of `p_θ` in `θ`
   appears.
 * `eq_zero_of_isLocalMin_of_expansion`: an expansion with linear term `⟪g, c⟫` at a local
@@ -169,7 +169,7 @@ private theorem sq_sqrt_sub_sqrt_le {q₀ q : ℝ} (hq₀ : 0 < q₀) (hq : 0 < 
 `Q = g'ℓ̈g`, and `D = a/(a + q₀)` where `q₀ > 0`, the error of
 `φ(a, q) − φ(a, q₀) ≈ q₀(Ll + (Dl² + (Q + l²)L)/2)` is at most
 `|r₂ · 2u₀L| + |r₁ · (L + 2D)(Δ + A)| + ¾q₀|s|³e^{s⁺}`, where `T = l/2 + Q/4 + l²/8`,
-`r₂ = Δ − Tu₀`, `A = lu₀/2`, `r₁ = Δ − A` and `s = log(q/q₀)`. -/
+`r₂ = Δ − Tu₀`, `A = lu₀/2`, `r₁ = Δ − A`, and `s = log(q/q₀)`. -/
 private theorem abs_crossEnt_sub_le {a q₀ q D l Q : ℝ} (ha : 0 ≤ a) (hq₀ : 0 ≤ q₀)
     (hq : 0 ≤ q) (hsupp : 0 < q ↔ 0 < q₀) (hD : 0 < q₀ → D = a / (a + q₀)) :
     |crossEnt a q - crossEnt a q₀ -
@@ -276,7 +276,7 @@ private theorem pow_mul_exp_half_le {c H : ℝ} (hc : 0 < c) (hH : 0 ≤ H) (n :
         ring
     _ = _ := by rw [add_halves]
 
-/-- `|s|ⁿe^{s⁺} ≤ tⁿ(2ⁿn!/cⁿ)e^{cH}` when `|s| ≤ tH`, `0 ≤ t ≤ c/2` and `H ≥ 0`, since
+/-- `|s|ⁿe^{s⁺} ≤ tⁿ(2ⁿn!/cⁿ)e^{cH}` when `|s| ≤ tH`, `0 ≤ t ≤ c/2`, and `H ≥ 0`, since
 `s⁺ ≤ |s|`. -/
 private theorem abs_pow_mul_exp_le {s t c H : ℝ} (hc : 0 < c) (ht : 0 ≤ t) (htc : t ≤ c / 2)
     (hH : 0 ≤ H) (hs : |s| ≤ t * H) (n : ℕ) :
@@ -406,8 +406,15 @@ private theorem integral_mainTerm {θ₀ : E} {ℓ : 𝒳 → E} {ℓ₂ : 𝒳 
   obtain ⟨hQ, hQe⟩ := integral_quadForm (μ := S.model θ₀)
     (M := fun x => Matrix.of fun i j => S.tildeInfoIntegrand θ₀ ℓ ℓ₂ i j x) htilde g
   simp only [Matrix.of_apply] at hQe
-  refine ⟨(h1.const_inner g).add (hQ.div_const 2), ?_⟩
-  rw [integral_add (h1.const_inner g) (hQ.div_const 2), integral_inner h1, integral_div, hQe]
+  -- The two integrability facts carry explicit types: `integral_add` applied to the untyped
+  -- terms `h1.const_inner g` and `hQ.div_const 2` times out in `whnf`.
+  have hA : Integrable (fun x => ⟪g, Real.log (1 - S.oracle θ₀ x) • ℓ x⟫_ℝ) (S.model θ₀) :=
+    h1.const_inner g
+  have hB : Integrable (fun x =>
+      quadForm (Matrix.of fun i j => S.tildeInfoIntegrand θ₀ ℓ ℓ₂ i j x) g / 2) (S.model θ₀) :=
+    hQ.div_const 2
+  refine ⟨hA.add hB, ?_⟩
+  rw [integral_add hA hB, integral_inner h1, integral_div, hQe]
   have hI : S.tildeInfo θ₀ ℓ ℓ₂ =
       (2 : ℝ) • Matrix.of fun i j => ∫ x, S.tildeInfoIntegrand θ₀ ℓ ℓ₂ i j x ∂S.model θ₀ := by
     ext i j
@@ -554,7 +561,7 @@ theorem expansion_of_dqm {ν : Measure 𝒳} {θ₀ : E} {ℓ : 𝒳 → E}
             rw [lintegral_ofReal_mul_eq hq₀m hq₀, hmodel θ₀ h0]
         _ ≤ _ := lintegral_ofReal_const_mul_le (by norm_num) hK₁'
   -- the quadratic remainder, by uniform DQM and Young's inequality against `hmom.mixed`,
-  -- `L₀ℓ̇ ∈ L²` and `ℓ̇ ∈ L²`
+  -- `L₀ℓ̇ ∈ L²`, and `ℓ̇ ∈ L²`
   have hr₁b : ∫⁻ x, ENNReal.ofReal (r₁ x ^ 2) ∂ν ≤ ENNReal.ofReal (ε₁ * ‖g‖ ^ 2) := by
     have h := hun g 0 hg1 (by simpa using hδ₁)
     simp only [sub_zero, add_zero] at h
@@ -683,9 +690,9 @@ theorem popExpansion_of_dqm {ν : Measure 𝒳} {θ₀ : E} {ℓ : 𝒳 → E}
   exact ⟨η, hη, fun g hg => by simpa only [inner_zero_right, sub_zero] using h g hg⟩
 
 /-- **Theorem 3** (PDF p. 31) with the population expansion derived from Assumption 5, the
-log-likelihood-ratio moments and local minimality (`popExpansion_of_dqm`):
+log-likelihood-ratio moments, and local minimality (`popExpansion_of_dqm`):
 `normality_of_popExpansion` with `hpop` replaced. No derivative of `p_θ` in `θ` is assumed.
-Only the population part is primitive; `hX`, `hZ`, `hA3` and `hrate` stay high level. -/
+Only the population part is primitive; `hX`, `hZ`, `hA3`, and `hrate` stay high level. -/
 theorem normality_of_dqm {κ : ℝ}
     (hm : GrowingSynthetic S.m κ) (θ₀ : E) {D : E → 𝒳 → ℝ} (hDm : ∀ θ, Measurable (D θ))
     (hD : ∀ θ x, D θ x ∈ Set.Icc 0 1) (hDae : ∀ θ, D θ =ᵐ[S.P₀ + S.model θ] S.oracle θ)

@@ -38,7 +38,7 @@ open EmpiricalProcess.ConvexRegression (norm_eq_abs_apply_zero)
 local notation "E1" => EuclideanSpace ℝ (Fin 1)
 
 /-- The parameter ball `closedBall 0 1 ⊂ ℝ¹`. -/
-abbrev ParamE : Set E1 := Metric.closedBall 0 1
+noncomputable abbrev ParamE : Set E1 := Metric.closedBall 0 1
 
 /-! ### Vocabulary -/
 
@@ -48,7 +48,7 @@ theorem abs_apply_le_norm (θ : E1) : |θ 0| ≤ ‖θ‖ :=
 
 /-- `Yⁿ ≤ e^{nY}` for `Y ≥ 0`. -/
 theorem pow_le_exp_mul {Y : ℝ} (hY : 0 ≤ Y) (n : ℕ) : Y ^ n ≤ Real.exp (n * Y) := by
-  rw [Real.exp_nat_mul]
+  rw [Real.exp_natCast_mul]
   exact pow_le_pow_left₀ hY (by linarith [Real.add_one_le_exp Y]) n
 
 /-! ### The model on the ball -/

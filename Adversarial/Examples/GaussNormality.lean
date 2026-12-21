@@ -11,7 +11,7 @@ import Adversarial.Efficiency
 
 The hypotheses of Theorem 3 and Corollary 4 hold in the Gaussian location model of
 `GaussLocation.lean`, moved to the ball `closedBall 0 1 ⊂ ℝ¹` (`GaussEuclid.lean`), with
-`θ₀ = 0`, score `ℓ̇(x) = x`, `ℓ̈ = −1`, `τ = 0` and `m_n = n` (so `κ = 1`):
+`θ₀ = 0`, score `ℓ̇(x) = x`, `ℓ̈ = −1`, `τ = 0`, and `m_n = n` (so `κ = 1`):
 
 * `GaussLoc.normality`: **Theorem 3** for the model, by `Setting.normality_subset`;
 * `GaussLoc.normality_cov`: its limit covariance `Ĩ⁻¹ (4 • linVar) Ĩ⁻¹` is `2`;
@@ -19,7 +19,8 @@ The hypotheses of Theorem 3 and Corollary 4 hold in the Gaussian location model 
   extension `GaussLoc.ext`. Since `I_{θ₀} = 1` and `T_{θ₀} z = z`, it reads
   `√n θ̂_n = √n (X̄_n − Z̄_n) + o*_P(1) ⇝ N(0, 2)`.
 
-Both use the outside theorems E2, E4, E6, E8 and E9, proved in `lean-empirical-process`.
+Both use the outside theorems E2, E4, E6, E8, and E9 and, for Lemma S.1, the local
+linearization theorem, all proved in `lean-empirical-process`.
 -/
 
 namespace Adversarial.GaussLoc
@@ -30,9 +31,9 @@ open EmpiricalProcess (DistTendstoOuterProb WeakConv)
 
 local notation "E1" => EuclideanSpace ℝ (Fin 1)
 
-/-- **Theorem 3** in the Gaussian location model, by E2, E4, E6, E8 and E9. The statement is
+/-- **Theorem 3** in the Gaussian location model, by E2, E4, E6, E8, and E9. The statement is
 `normality_subset`'s conclusion with `GaussLoc.ext = settingE.extend θ₀E …`,
-`discX = discE ∘ extendPt`, `τ = 0` and `κ = 1`; `normality_cov` shows that the covariance is
+`discX = discE ∘ extendPt`, `τ = 0`, and `κ = 1`; `normality_cov` shows that the covariance is
 `2`. -/
 theorem normality :
     DistTendstoOuterProb (fun _ => settingE.μ)
@@ -59,7 +60,7 @@ theorem normality_cov : (GaussLoc.ext.tildeInfo (θ₀E : E1) score hess)⁻¹ *
     tildeInfo_eq, inv_one, one_mul, mul_one, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul]
   norm_num [two_smul]
 
-/-- **Corollary 4** in the Gaussian location model, by E2, E4, E6, E8 and E9:
+/-- **Corollary 4** in the Gaussian location model, by E2, E4, E6, E8, and E9:
 `√n θ̂_n = √n (X̄_n − Z̄_n) + o*_P(1) ⇝ N(0, 2)`. -/
 theorem efficiency :
     DistTendstoOuterProb (fun _ => settingE.μ)
@@ -84,7 +85,7 @@ theorem efficiency :
           (n : ℝ)⁻¹ • ∑ j ∈ Finset.range n, score (setting.Z j ω)) := by
     funext n ω
     simp only [fisherInfo_eq, inv_one, matVec, Matrix.one_mulVec, WithLp.toLp_ofLp, ext_T_θ₀E]
-    -- `GaussLoc.ext.X ≡ setting.X`, `GaussLoc.ext.Z ≡ setting.Z` and `GaussLoc.ext.m n ≡ n`.
+    -- `GaussLoc.ext.X ≡ setting.X`, `GaussLoc.ext.Z ≡ setting.Z`, and `GaussLoc.ext.m n ≡ n`.
     rfl
   have hcov : (1 + 1 : ℝ) • (GaussLoc.ext.fisherInfo (θ₀E : E1) score)⁻¹ = 2 := by
     rw [fisherInfo_eq, inv_one]

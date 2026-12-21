@@ -382,7 +382,7 @@ private theorem integral_rootDens_mul_self (ν : Measure 𝒳) [SigmaFinite ν]
   simp [rootDens, Real.mul_self_sqrt ENNReal.toReal_nonneg]
 
 /-- The heart of `integral_score_eq_zero`: `P_{θ₀}⟨u, ℓ̇⟩ = 0`. With `q = √p_{θ₀}`,
-`s = √p_{θ₀+tu}` and the DQM remainder `R = s − q − (t/2)⟨u, ℓ̇⟩q`,
+`s = √p_{θ₀+tu}`, and the DQM remainder `R = s − q − (t/2)⟨u, ℓ̇⟩q`,
 `h(P_{θ₀+tu}, P_{θ₀})² = 2 − 2ν(sq) = −t P_{θ₀}⟨u, ℓ̇⟩ − 2ν(Rq)`, so
 `|P_{θ₀}⟨u, ℓ̇⟩| ≤ t⁻¹h² + 2t⁻¹|ν(Rq)|`, which is small for small `t`. -/
 private theorem integral_inner_score_eq_zero {ν : Measure 𝒳} [SigmaFinite ν]

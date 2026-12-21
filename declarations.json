@@ -26,7 +26,7 @@
       "declaration": "Adversarial.Setting.generator_rate",
       "file": "Adversarial/GeneratorRate.lean",
       "relation": "Correction",
-      "deviation": "Of Assumption 4 only the curvature is used, and it is required on all of Θ (item 1); so is h̃ ≤ C h. Assumption 3 is `Adversarial.Setting.NearMinOrth`: one remainder o*_P(n⁻¹) serves both parts, and of the orthogonality condition only the lower half, the half the proof uses, is required. The conclusion √n h(θ̂, θ₀) = O*_P(1) is as printed. Econometrica states a narrower version (Theorem 2, p. 2057): its Assumptions 1, 2 and 4 are narrower (a smooth Euclidean model, n/m → 0, and no τ_n condition), and its proof derives the entropy bound and h̃ = O(h) from its Assumption 1 (pp. 2061–2062). By the paper's account it is a special case of the arXiv v2 statement. The library does not derive the hypotheses of the Lean statement from the Econometrica assumptions."
+      "deviation": "Of Assumption 4 only the curvature is used, and it is required on all of Θ (item 1); so is h̃ ≤ C h. Assumption 3 is `Adversarial.Setting.NearMinOrth`: one remainder o*_P(n⁻¹) serves both parts, and of the orthogonality condition only the lower half, the half the proof uses, is required. The conclusion √n h(θ̂, θ₀) = O*_P(1) is as printed. Econometrica states a narrower version (Theorem 2, p. 2057): its Assumptions 1, 2, and 4 are narrower (a smooth Euclidean model, n/m → 0, and no τ_n condition), and its proof derives the entropy bound and h̃ = O(h) from its Assumption 1 (pp. 2061–2062). By the paper's account it is a special case of the arXiv v2 statement. The library does not derive the hypotheses of the Lean statement from the Econometrica assumptions."
     },
     {
       "key": "lemma-s1",
@@ -53,7 +53,7 @@
       "declaration": "Adversarial.Setting.normality_of_popExpansion",
       "file": "Adversarial/LemmaS1.lean",
       "relation": "Correction",
-      "deviation": "Theorem 3 with the hypotheses of Lemma S.1 in place of its conclusion. The corrections are those of `Adversarial.Setting.normality`. Econometrica states a narrower version (Theorem 3, p. 2060), under Assumptions 2, 3 and 5 only: n/m → 0, so κ = 0, and Assumption 5 is pointwise twice differentiability. By the paper's account it is a special case of the arXiv v2 statement. The library does not derive the hypotheses of the Lean statement from the Econometrica assumptions."
+      "deviation": "Theorem 3 with the hypotheses of Lemma S.1 in place of its conclusion. The corrections are those of `Adversarial.Setting.normality`. Econometrica states a narrower version (Theorem 3, p. 2060), under Assumptions 2, 3, and 5 only: n/m → 0, so κ = 0, and Assumption 5 is pointwise twice differentiability. By the paper's account it is a special case of the arXiv v2 statement. The library does not derive the hypotheses of the Lean statement from the Econometrica assumptions."
     },
     {
       "key": "normality-smooth",
@@ -62,7 +62,7 @@
       "declaration": "Adversarial.Setting.normality_of_smooth",
       "file": "Adversarial/SmoothExpansion.lean",
       "relation": "Correction",
-      "deviation": "Theorem 3 under the low-level condition of p. 30, made quantitative (item 13). The corrections are those of `Adversarial.Setting.normality`. Econometrica states a narrower version (Theorem 3, p. 2060), under Assumptions 2, 3 and 5 only: n/m → 0, so κ = 0, and Assumption 5 is pointwise twice differentiability. By the paper's account it is a special case of the arXiv v2 statement. The library does not derive the hypotheses of the Lean statement from the Econometrica assumptions."
+      "deviation": "Theorem 3 under the low-level condition of p. 30, made quantitative (item 13). The corrections are those of `Adversarial.Setting.normality`. Econometrica states a narrower version (Theorem 3, p. 2060), under Assumptions 2, 3, and 5 only: n/m → 0, so κ = 0, and Assumption 5 is pointwise twice differentiability. By the paper's account it is a special case of the arXiv v2 statement. The library does not derive the hypotheses of the Lean statement from the Econometrica assumptions."
     },
     {
       "key": "pop-expansion-dqm",
@@ -89,7 +89,7 @@
       "declaration": "Adversarial.Setting.normality_of_dqm",
       "file": "Adversarial/DQMExpansion.lean",
       "relation": "Correction",
-      "deviation": "Theorem 3 with the population expansion derived from Assumption 5 and the integrability conditions of item 29. The corrections are those of `Adversarial.Setting.normality`. Econometrica states a narrower version (Theorem 3, p. 2060), under Assumptions 2, 3 and 5 only: n/m → 0, so κ = 0, and Assumption 5 is pointwise twice differentiability. By the paper's account it is a special case of the arXiv v2 statement. The library does not derive the hypotheses of the Lean statement from the Econometrica assumptions."
+      "deviation": "Theorem 3 with the population expansion derived from Assumption 5 and the integrability conditions of item 29. The corrections are those of `Adversarial.Setting.normality`. Econometrica states a narrower version (Theorem 3, p. 2060), under Assumptions 2, 3, and 5 only: n/m → 0, so κ = 0, and Assumption 5 is pointwise twice differentiability. By the paper's account it is a special case of the arXiv v2 statement. The library does not derive the hypotheses of the Lean statement from the Econometrica assumptions."
     },
     {
       "key": "gauss-pop-expansion-dqm",
@@ -125,7 +125,7 @@
       "declaration": "Adversarial.smm_var_eq",
       "file": "Adversarial/LogisticSMM.lean",
       "relation": "Variant",
-      "deviation": "The identity J′M⁻¹J = G̃′ Var(X̃)⁻¹ G̃ for the features X = (1, X̃), behind the second part of the proposition (item 34). That (1 + κ)(G̃′ Var(X̃)⁻¹ G̃)⁻¹ is the limit variance of optimally weighted SMM is cited from Gouriéroux, Monfort and Renault (1993), not proved."
+      "deviation": "The identity J′M⁻¹J = G̃′ Var(X̃)⁻¹ G̃ for the features X = (1, X̃), behind the second part of the proposition (item 34). That (1 + κ)(G̃′ Var(X̃)⁻¹ G̃)⁻¹ is the limit variance of optimally weighted SMM is cited from Gouriéroux, Monfort, and Renault (1993), not proved."
     },
     {
       "key": "smm-sandwich-identity",
@@ -323,7 +323,7 @@
       "declaration": "Adversarial.Setting.normality",
       "file": "Adversarial/Normality.lean",
       "relation": "Correction",
-      "deviation": "The variance V is built from covariances where the printed V uses second moments; the two agree when P_θ₀ D_θ₀ ℓ̇ = 0, for instance under correct specification (item 11). Θ = ℝᵏ (item 12); τ does not depend on n (item 4); the rate hypothesis is in the Euclidean norm (item 7); the limit is stated in `EmpiricalProcess.WeakConv` (item 9). The conclusion of Lemma S.1 is a hypothesis; `Adversarial.Setting.lemmaS1` proves it. Econometrica states a narrower version (Theorem 3, p. 2060), under Assumptions 2, 3 and 5 only: n/m → 0, so κ = 0, and Assumption 5 is pointwise twice differentiability. By the paper's account it is a special case of the arXiv v2 statement. The library does not derive the hypotheses of the Lean statement from the Econometrica assumptions."
+      "deviation": "The variance V is built from covariances where the printed V uses second moments; the two agree when P_θ₀ D_θ₀ ℓ̇ = 0, for instance under correct specification (item 11). Θ = ℝᵏ (item 12); τ does not depend on n (item 4); the rate hypothesis is in the Euclidean norm (item 7); the limit is stated in `EmpiricalProcess.WeakConv` (item 9). The conclusion of Lemma S.1 is a hypothesis; `Adversarial.Setting.lemmaS1` proves it. Econometrica states a narrower version (Theorem 3, p. 2060), under Assumptions 2, 3, and 5 only: n/m → 0, so κ = 0, and Assumption 5 is pointwise twice differentiability. By the paper's account it is a special case of the arXiv v2 statement. The library does not derive the hypotheses of the Lean statement from the Econometrica assumptions."
     },
     {
       "key": "normality-subset",
@@ -332,7 +332,7 @@
       "declaration": "Adversarial.Setting.normality_subset",
       "file": "Adversarial/NormalitySubset.lean",
       "relation": "Correction",
-      "deviation": "Θ ⊂ ℝᵏ with θ₀ interior. The model is extended to ℝᵏ by T_{ρ(θ)}, ρ the radial projection onto the ball (item 12). The other corrections are those of `Adversarial.Setting.normality`. Econometrica states a narrower version (Theorem 3, p. 2060), under Assumptions 2, 3 and 5 only: n/m → 0, so κ = 0, and Assumption 5 is pointwise twice differentiability. By the paper's account it is a special case of the arXiv v2 statement. The library does not derive the hypotheses of the Lean statement from the Econometrica assumptions."
+      "deviation": "Θ ⊂ ℝᵏ with θ₀ interior. The model is extended to ℝᵏ by T_{ρ(θ)}, ρ the radial projection onto the ball (item 12). The other corrections are those of `Adversarial.Setting.normality`. Econometrica states a narrower version (Theorem 3, p. 2060), under Assumptions 2, 3, and 5 only: n/m → 0, so κ = 0, and Assumption 5 is pointwise twice differentiability. By the paper's account it is a special case of the arXiv v2 statement. The library does not derive the hypotheses of the Lean statement from the Econometrica assumptions."
     },
     {
       "key": "efficiency",
@@ -440,7 +440,7 @@
       "declaration": "Adversarial.lemmaS6",
       "file": "Adversarial/NeuralNet.lean",
       "relation": "Variant",
-      "deviation": "Networks have a uniform hidden width, a sparsity mask and biases; the envelope is 1 + abs σ(0) + ‖x‖∞; the constants are explicit; the brackets are for the discriminator distance (item 16)."
+      "deviation": "Networks have a uniform hidden width, a sparsity mask, and biases; the envelope is 1 + abs σ(0) + ‖x‖∞; the constants are explicit; the brackets are for the discriminator distance (item 16)."
     },
     {
       "key": "nn-discriminator-rate",
@@ -449,7 +449,7 @@
       "declaration": "Adversarial.Setting.neuralNet_discriminator_rate",
       "file": "Adversarial/NeuralRate.lean",
       "relation": "Generalization",
-      "deviation": "The subexponential tails and the smoothness of log(p₀/p_θ) in Assumption S.4 are not needed: a finite first moment suffices. The sieve, M*, α and δₙ are as printed (items 10, 15)."
+      "deviation": "The subexponential tails and the smoothness of log(p₀/p_θ) in Assumption S.4 are not needed: a finite first moment suffices. The sieve, M*, α, and δₙ are as printed (items 10, 15)."
     },
     {
       "key": "nn-approx",
@@ -512,16 +512,16 @@
       "declaration": "Adversarial.bernsteinFunSq_log_disc_le",
       "file": "Adversarial/TailBernstein.lean",
       "relation": "Variant",
-      "deviation": "‖δ log(D/D_θ)‖²_{P₀,B} ≤ C_B(c, δ) h_θ(D, D_θ)² + 2P₀[(D_θ/D)^δ ; D_θ/D > c]. It replaces Lemma S.2, whose printed constants are not formalized (item 6). The Econometrica version (Lemma S.4) prints only the second bound of arXiv v2's Lemma S.2; the first bound is arXiv v2 only."
+      "deviation": "For δ in (0, 1], ‖δ log(D/D_θ)‖²_{P₀,B} ≤ 2δ²(1 + √c)² h_θ(D, D_θ)² + 2P₀[(D_θ/D)^δ ; D_θ/D > c]. It replaces Lemma S.2, whose printed constants are not formalized (item 6). The Econometrica version (Lemma S.4) prints only the second bound of arXiv v2's Lemma S.2; the first bound is arXiv v2 only."
     },
     {
       "key": "bernstein-lower",
       "source": "KMP (Econometrica) Lemma S.4 and the Remark after it, Supplement Section S.3; arXiv v2 Lemma S.2, p. 48",
       "title": "Lower Bernstein bound for the log discriminator ratio",
-      "declaration": "Adversarial.bernsteinLowerCoeff_mul_tailPower_le",
+      "declaration": "Adversarial.mul_tailPower_le_bernsteinFunSq_log_disc",
       "file": "Adversarial/TailBernstein.lean",
       "relation": "Variant",
-      "deviation": "(1 − c^{−δ})² P₀[(D_θ/D)^δ ; D_θ/D > c] ≤ ‖δ log(D/D_θ)‖²_{P₀,B}; with the upper bound it gives the equivalence of condition (T) with the Bernstein condition (item 6). The Econometrica version (Lemma S.4) prints only the second bound of arXiv v2's Lemma S.2; the first bound is arXiv v2 only."
+      "deviation": "For every δ > 0, 2(1 − c^{−δ}(1 + δ log c)) P₀[(D_θ/D)^δ ; D_θ/D > c] ≤ ‖δ log(D/D_θ)‖²_{P₀,B}; with the upper bound it gives the equivalence of condition (T) with the Bernstein condition (item 6). The Econometrica version (Lemma S.4) prints only the second bound of arXiv v2's Lemma S.2; the first bound is arXiv v2 only."
     },
     {
       "key": "tail-condition-iff",
@@ -605,13 +605,13 @@
       "deviation": "A sufficient condition for the uniformity hypothesis of Lemma S.1, by an entropy argument of the Assumption 1 type (items 8, 18)."
     },
     {
-      "key": "remainder-entropy-lipschitz",
+      "key": "remainder-lipschitz",
       "source": "KMP (Econometrica) Lemma S.3, Supplement Section S.3, uniformity of the remainder; arXiv v2 Lemma S.1, pp. 46–47",
-      "title": "Entropy condition from a Lipschitz envelope",
-      "declaration": "Adversarial.remEntropy_of_lipschitz",
+      "title": "Remainders under a square-integrable Lipschitz envelope",
+      "declaration": "Adversarial.tendsto_outerLIntegral_empProcSup_remFun_of_lipschitz",
       "file": "Adversarial/RemEntropy.lean",
       "relation": "Variant",
-      "deviation": "A primitive sufficient condition for the entropy condition (item 19)."
+      "deviation": "A primitive sufficient condition for the uniformity hypothesis of Lemma S.1 (items 8, 19): the outer mean of the supremum of the remainder process over a bounded set tends to 0."
     },
     {
       "key": "normality-entropy",
@@ -620,7 +620,7 @@
       "declaration": "Adversarial.Setting.normality_of_remEntropy",
       "file": "Adversarial/UniformRemainder.lean",
       "relation": "Correction",
-      "deviation": "Theorem 3 with the uniformity of item 8 derived from the entropy condition of item 18. The corrections are those of `Adversarial.Setting.normality`. Econometrica states a narrower version (Theorem 3, p. 2060), under Assumptions 2, 3 and 5 only: n/m → 0, so κ = 0, and Assumption 5 is pointwise twice differentiability. By the paper's account it is a special case of the arXiv v2 statement. The library does not derive the hypotheses of the Lean statement from the Econometrica assumptions."
+      "deviation": "Theorem 3 with the uniformity of item 8 derived from the entropy condition of item 18. The corrections are those of `Adversarial.Setting.normality`. Econometrica states a narrower version (Theorem 3, p. 2060), under Assumptions 2, 3, and 5 only: n/m → 0, so κ = 0, and Assumption 5 is pointwise twice differentiability. By the paper's account it is a special case of the arXiv v2 statement. The library does not derive the hypotheses of the Lean statement from the Econometrica assumptions."
     },
     {
       "key": "normality-lipschitz",
@@ -629,7 +629,7 @@
       "declaration": "Adversarial.Setting.normality_of_lipschitz",
       "file": "Adversarial/UniformRemainder.lean",
       "relation": "Correction",
-      "deviation": "Theorem 3 with the uniformity of item 8 derived from the primitive condition of item 19. The corrections are those of `Adversarial.Setting.normality`. Econometrica states a narrower version (Theorem 3, p. 2060), under Assumptions 2, 3 and 5 only: n/m → 0, so κ = 0, and Assumption 5 is pointwise twice differentiability. By the paper's account it is a special case of the arXiv v2 statement. The library does not derive the hypotheses of the Lean statement from the Econometrica assumptions."
+      "deviation": "Theorem 3 with the uniformity of item 8 derived from the primitive condition of item 19. The corrections are those of `Adversarial.Setting.normality`. Econometrica states a narrower version (Theorem 3, p. 2060), under Assumptions 2, 3, and 5 only: n/m → 0, so κ = 0, and Assumption 5 is pointwise twice differentiability. By the paper's account it is a special case of the arXiv v2 statement. The library does not derive the hypotheses of the Lean statement from the Econometrica assumptions."
     },
     {
       "key": "half-hellinger-js",
@@ -764,7 +764,7 @@
       "declaration": "Adversarial.GaussLoc.localExpansion",
       "file": "Adversarial/Examples/GaussLemmaS1.lean",
       "relation": "Variant",
-      "deviation": "The conclusion of Lemma S.1 with τ = 0; the remainders are handled by `Adversarial.remEntropy_of_lipschitz` (item 27)."
+      "deviation": "The conclusion of Lemma S.1 with τ = 0; the remainders are handled by `Adversarial.tendsto_outerLIntegral_empProcSup_remFun_of_lipschitz` (item 27)."
     },
     {
       "key": "gauss-normality",

@@ -161,7 +161,7 @@ private lemma monomial_mem_span_ridgePow {d N : ℕ} {μ : Fin d →₀ ℕ} (h�
   have hcoef := congrArg (fun q : MvPolynomial (Fin (d + 1)) ℝ =>
     q.coeff (Finsupp.equivFunOnFinite.symm k₀)) hQ
   simp only [hQdef, coeff_sum, AddMonoidAlgebra.coeff_zero] at hcoef
-  simp only [coeff_monomial, EmbeddingLike.apply_eq_iff_eq, Finset.sum_ite_eq', hk₀,
+  simp only [coeff_monomial, EmbeddingLike.apply_eq_iff_eq, Finset.sum_ite_eq, hk₀,
     ite_true] at hcoef
   have hmono : ∏ i, Z i ^ k₀ i = monomial μ (1 : ℝ) := by
     rw [Fin.prod_univ_succ, hZ0, one_pow, one_mul, monomial_eq, C_1, one_mul, Finsupp.prod_pow]

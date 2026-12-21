@@ -253,7 +253,7 @@ private lemma inv_floor_le {d : ℕ} {η : ℝ} (hd : 1 ≤ d) (hη : 0 < η) (h
   rw [div_le_div_iff₀ hK0 (by linarith)]
   linarith
 
-/-- `2Kδ ≤ h` for `K = ⌊2d/η⌋₊`, `δ = aη/(2dM)` and `h = 2a/M`. -/
+/-- `2Kδ ≤ h` for `K = ⌊2d/η⌋₊`, `δ = aη/(2dM)`, and `h = 2a/M`. -/
 private lemma two_floor_mul_le {d M : ℕ} {a η : ℝ} (hd : 1 ≤ d) (hM : 0 < (M : ℝ))
     (ha : 0 < a) (hη : 0 < η) :
     2 * (⌊2 * (d : ℝ) / η⌋₊ : ℝ) * (a * η / (2 * d * M)) ≤ 2 * a / M := by
@@ -297,14 +297,14 @@ private lemma exists_shift {d : ℕ} (ν : Measure (Fin d → ℝ)) [IsProbabili
 
 /-! ### The weight bounds -/
 
-/-- `M^e ≤ M^{e'}/η` for `e ≤ e'`, `M ≥ 1` and `0 < η ≤ 1`. -/
+/-- `M^e ≤ M^{e'}/η` for `e ≤ e'`, `M ≥ 1`, and `0 < η ≤ 1`. -/
 private lemma rpow_le_rpow_div {Mr η e e' : ℝ} (hM : 1 ≤ Mr) (hη : 0 < η) (hη1 : η ≤ 1)
     (he : e ≤ e') : Mr ^ e ≤ Mr ^ e' / η :=
   (Real.rpow_le_rpow_of_exponent_le hM he).trans
     (le_div_self (Real.rpow_nonneg (by linarith) _) hη hη1)
 
 /-- The `μ` bound: `c₂₀ S M^{Np} ≤ c₂₀ c κ^q M^{d+p(2N+3)+1}/η`, from `S ≤ c a^q`,
-`a ≤ κM` and `q ≤ p`. -/
+`a ≤ κM`, and `q ≤ p`. -/
 private lemma mu_le {d N q : ℕ} {p c₂₀ κ S cT a Mr η : ℝ} (hp : 0 < p) (hqp : (q : ℝ) ≤ p)
     (hκ : 1 ≤ κ) (hcT : 0 ≤ cT) (hS0 : 0 ≤ S) (hS : S ≤ cT * a ^ q) (ha : 1 ≤ a)
     (haM : a ≤ κ * Mr) (hM : 1 ≤ Mr) (hη : 0 < η) (hη1 : η ≤ 1) :
@@ -355,7 +355,7 @@ private lemma lam_le {d N : ℕ} {p c₂₅ Mr η : ℝ} (hp : 0 < p) (hM : 1 �
     (mul_le_mul_of_nonneg_left h1 (le_max_right _ _))
 
 /-- The `θ` bound: `(1 + ‖lo‖ + |h|)(1 + 1/δ) ≤ 6(κ + 2d) M/η` for `‖lo‖ ≤ 3a`, `|h| ≤ 2a`,
-`δ = aη/(2dM)` and `a ≤ κM`; the `a` cancels. -/
+`δ = aη/(2dM)`, and `a ≤ κM`; the `a` cancels. -/
 private lemma th_le {d N : ℕ} {p c₂₅ κ a Mr η δ h : ℝ} {lo : Fin d → ℝ} (hd : 1 ≤ d)
     (hκ : 1 ≤ κ) (ha : 1 ≤ a) (haM : a ≤ κ * Mr) (hM : 1 ≤ Mr) (hη : 0 < η) (hη1 : η ≤ 1)
     (hlo : ‖lo‖ ≤ 3 * a) (hh : |h| ≤ 2 * a) (hδ : δ = a * η / (2 * d * Mr)) :

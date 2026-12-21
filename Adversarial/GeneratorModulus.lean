@@ -20,7 +20,7 @@ Proof of Theorem 2′ (PDF pp. 41–42). `D` is a version of the oracle `D_θ`.
 * `Setting.sqrt_mul_modulus_eq`: `√n (W(θ) − W(θ₀))` is `𝔾ₙ` of the first log ratio plus
   `√(n/m) 𝔾̃ₘ` of the second, with `W(θ) = −𝕄_θ(D_θ) + M_θ(D_θ)`.
 * `Setting.outerLIntegral_modulus_le`: E4 on both classes bounds the outer expectation of the
-  modulus by a factor depending on `A`, `C` and `n/m` times `δ + n^{−1/2}`.
+  modulus by a factor depending on `A`, `C`, and `n/m` times `δ + n^{−1/2}`.
 -/
 
 universe u v w
@@ -54,7 +54,7 @@ private theorem e4_bound_le {J : ℝ≥0∞} {A r s : ℝ} (hA : 0 ≤ A) (hr : 
         field_simp
         ring
 
-/-- The two E4 bounds add up to the stated modulus, with `t = √(n/m)`, `u = n^{−1/2}` and
+/-- The two E4 bounds add up to the stated modulus, with `t = √(n/m)`, `u = n^{−1/2}`, and
 `t² = q = n/m`. -/
 private theorem modulus_scalar_le {A C δ t u q : ℝ} (hA : 0 ≤ A) (hC : 0 ≤ C) (hδ : 0 < δ)
     (ht : 0 ≤ t) (hu : 0 ≤ u) (hq : t ^ 2 = q) :
@@ -89,13 +89,13 @@ noncomputable def logRatioZ (D : Θ → 𝒳 → ℝ) (θ₀ θ : Θ) (z : 𝒵)
 
 /-- The class `𝓜¹_δ` of PDF p. 42 (printed `{log(D_{θ₀}/D_θ) : h(θ, θ₀) ≤ δ}`), here
 `{log D_{θ₀} − log D_θ : h(θ, θ₀) < δ}` at the version `D`. -/
-def paramClass (D : Θ → 𝒳 → ℝ) (θ₀ : Θ) (δ : ℝ) : Set (𝒳 → ℝ) :=
+noncomputable def paramClass (D : Θ → 𝒳 → ℝ) (θ₀ : Θ) (δ : ℝ) : Set (𝒳 → ℝ) :=
   S.logRatio D θ₀ '' {θ | hellDist (S.model θ) (S.model θ₀) < δ}
 
 /-- The class `𝓜²_δ` of PDF p. 42 (printed with `log((1 − D_{θ₀}) ∘ T_{θ₀}/(1 − D_θ) ∘ T_θ)`
 and `h̃(θ, θ₀) ≤ δ`), here the difference `logRatioZ` at the version `D` over
 `h̃(θ, θ₀) < δ`. -/
-def paramClassZ (D : Θ → 𝒳 → ℝ) (θ₀ : Θ) (δ : ℝ) : Set (𝒵 → ℝ) :=
+noncomputable def paramClassZ (D : Θ → 𝒳 → ℝ) (θ₀ : Θ) (δ : ℝ) : Set (𝒵 → ℝ) :=
   S.logRatioZ D θ₀ '' {θ | S.hTildeDist θ θ₀ < δ}
 
 /-- **Assumption 1**, in the form its proof of Theorem 2′ uses:
@@ -197,7 +197,7 @@ theorem sqrt_mul_modulus_eq {D : Θ → 𝒳 → ℝ} (hDm : ∀ θ, Measurable 
         Real.sqrt ((n : ℝ) / S.m n) *
           empProc S.Pz (S.logRatioZ D θ₀ θ) (fun j : Fin (S.m n) => S.Z j ω) := by
   -- The versions' log terms are integrable, by `integrable_log_oracle`,
-  -- `integrable_log_one_sub_oracle` and the a.e. agreement.
+  -- `integrable_log_one_sub_oracle`, and the a.e. agreement.
   have hi : ∀ θ', Integrable (fun x => Real.log (D θ' x)) S.P₀ := fun θ' =>
     (S.integrable_log_oracle θ').congr
       (((hDae θ').filter_mono (ae_mono (Measure.le_add_right le_rfl))).mono fun x hx => by

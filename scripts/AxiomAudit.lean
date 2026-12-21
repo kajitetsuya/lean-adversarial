@@ -15,7 +15,7 @@ follows every constant their types and values mention, through Mathlib and core 
 succeeds only if
 
 * none of these modules declares an axiom, and
-* the axioms reached are among `propext`, `Classical.choice` and `Quot.sound`.
+* the axioms reached are among `propext`, `Classical.choice`, and `Quot.sound`.
 
 A proof that uses `sorry` reaches `sorryAx`, and `native_decide` reaches `Lean.ofReduceBool`, so
 both are rejected. Set the environment variable `AUDIT_NAMES` to a file path to write the
@@ -63,7 +63,7 @@ def run (isLibraryModule : Name → Bool) : CommandElabM Unit := do
   let modules := env.header.moduleNames
   let mut roots : Array Name := #[]
   let mut declared : Array Name := #[]
-  for (c, info) in kernel.constants.map₁.toList do
+  for (c, info) in kernel.constants.map₁ do
     let some idx := env.getModuleIdxFor? c | continue
     if isLibraryModule modules[idx.toNat]! then
       roots := roots.push c

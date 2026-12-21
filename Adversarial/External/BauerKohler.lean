@@ -18,7 +18,7 @@ the paper, not copied from a Lean source. The class of networks in the conclusio
 project's `HIdx` and `hEval`, which encode B&K's (5)–(6) (pp. 2268–2269); see
 `HierNet.lean`.
 
-The definitions `PCSmooth`, `DerivBounded`, `HierModel` and `NAdmissible` are the vocabulary of
+The definitions `PCSmooth`, `DerivBounded`, `HierModel`, and `NAdmissible` are the vocabulary of
 Theorem 3. Each docstring says how it relates to the printed text.
 -/
 
@@ -90,7 +90,7 @@ is at most B&K's. In detail:
   `L`-Lipschitz for the sup norm.
 * `N`-admissibility (Definition 3, p. 2271) reads "all derivatives up to the order `N`" as the
   orders `0, …, N`.
-* The conditions on the sequences `a_n`, `M_n` and `η_n` are asked only from some `n₁` on. This is
+* The conditions on the sequences `a_n`, `M_n`, and `η_n` are asked only from some `n₁` on. This is
   equivalent to the printed all-`n` form, by changing finitely many terms of the sequences.
 * The constants `c₂₉` and `n₀` may depend on the sequences. The conclusion holds for `n ≥ n₀`.
 * The weights have the printed size: the number of coefficients is
@@ -125,11 +125,11 @@ theorem hierModel_zero {d : ℕ} (dstar K q : ℕ) {s C B : ℝ} (L : NNReal) (h
   have hs : ∀ {E : Type _} [NormedAddCommGroup E] [NormedSpace ℝ E],
       PCSmooth q s C (fun _ : E => (0 : ℝ)) := fun {E} _ _ => by
     refine ⟨contDiff_const, fun x z => ?_⟩
-    simp only [iteratedFDeriv_fun_zero, Pi.zero_apply, sub_self, norm_zero]
+    simp only [iteratedFDeriv_fun_zero, sub_self, norm_zero]
     exact mul_nonneg hC (Real.rpow_nonneg (norm_nonneg _) _)
   have hb : ∀ {E : Type _} [NormedAddCommGroup E] [NormedSpace ℝ E],
       DerivBounded q B (fun _ : E => (0 : ℝ)) := fun {E} _ _ j _ x => by
-    rw [iteratedFDeriv_fun_zero, Pi.zero_apply, norm_zero]
+    simp only [iteratedFDeriv_fun_zero, norm_zero]
     exact hB
   induction l with
   | zero =>

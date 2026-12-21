@@ -7,15 +7,22 @@ import Adversarial.RemEntropy
 import Adversarial.LemmaS1
 
 /-!
-# The remainders of Lemma S.1 under the entropy condition
+# The remainders of Lemma S.1 under the entropy condition or a Lipschitz condition
 
 The two sample remainders of Lemma S.1 are empirical processes of rescaled first-order
 remainders, so `RemEntropy` and E4 make them negligible uniformly over compacts.
+`Setting.normality_of_lipschitz` takes another route, without `RemEntropy` or E4: a
+square-integrable Lipschitz envelope gives the outer-mean limit directly, by
+`tendsto_outerLIntegral_empProcSup_remFun_of_lipschitz` (the library's local linearization
+theorem).
 
 * `Setting.remFunX`, `Setting.remFunZ`: the functions whose empirical processes are `remX` and
   `remZ`.
 * `Setting.remX_eq_empProc`, `Setting.remZ_eq_empProc`: `remX = 𝔾ₙ f` for every `n`, and
   `remZ = √(n/m) 𝔾̃ₘ f̃` whenever `0 < m n`, for every `ω`.
+* `Setting.uniformNegligible_remX_of_tendsto`, `Setting.uniformNegligible_remZ_of_tendsto`:
+  `UniformNegligible` once the outer mean of the supremum of the empirical process over each
+  compact tends to `0`.
 * `Setting.uniformNegligible_remX`, `Setting.uniformNegligible_remZ`: `UniformNegligible` from
   `RemEntropy` and E4.
 * `Setting.normality_of_remEntropy`, `Setting.normality_of_lipschitz`: Theorem 3 with the entropy
@@ -28,7 +35,7 @@ namespace Adversarial
 
 open MeasureTheory ProbabilityTheory Set Filter Topology Matrix
 open scoped ENNReal NNReal InnerProductSpace
-open EmpiricalProcess (empProc empProcSup DistTendstoOuterProb WeakConv
+open EmpiricalProcess (empProc empProcSup outerLIntegral DistTendstoOuterProb WeakConv
     measure_lt_le_outerLIntegral_div)
 open EmpiricalProcess.MEstimators (BoundedOuterProb)
 
@@ -141,20 +148,17 @@ theorem remZ_eq_empProc {θ₀ : E} {D : E → 𝒳 → ℝ} (hDm : ∀ θ, Meas
   field_simp
   ring
 
-/-- By E4, the entropy condition makes `remX` negligible uniformly over compacts. -/
-theorem uniformNegligible_remX {θ₀ : E}
+/-- `remX` is negligible uniformly over compacts once, for every compact `K`, the outer mean of
+`sup_{h ∈ K} |𝔾ₙ (remFunX n h)|` tends to `0`. -/
+theorem uniformNegligible_remX_of_tendsto {θ₀ : E}
     {D : E → 𝒳 → ℝ} (hDm : ∀ θ, Measurable (D θ)) (hD : ∀ θ x, D θ x ∈ Set.Icc 0 1)
     (hDae : ∀ θ, D θ =ᵐ[S.P₀ + S.model θ] S.oracle θ) {ℓ : 𝒳 → E} (hℓm : Measurable ℓ)
-    (hℓ : MemLp ℓ 2 (S.model θ₀)) (hent : RemEntropy S.P₀ (S.remFunX D θ₀ ℓ)) :
+    (hℓ : MemLp ℓ 2 (S.model θ₀))
+    (hlim : ∀ K : Set E, IsCompact K → Tendsto (fun n => outerLIntegral S.μ fun ω =>
+      empProcSup S.P₀ (S.remFunX D θ₀ ℓ n '' K) fun i : Fin n => S.X i ω) atTop (𝓝 0)) :
     S.UniformNegligible (S.remX D θ₀ ℓ) := by
   intro K hK ε hε
-  have hfm : ∀ n h, Measurable (S.remFunX D θ₀ ℓ n h) := fun n h =>
-    (measurable_const.mul ((hDm _).log.sub (hDm _).log)).sub
-      ((innerSL ℝ h).continuous.measurable.comp (S.measurable_scoreX hDm hℓm).neg)
-  -- E4 on the actual sample, at sample size `n`
-  have hlim := tendsto_outerLIntegral_empProcSup S.measurable_X S.indep_X S.law_X hfm hent
-    hK (m := fun n => n) tendsto_id
-  have hdiv := ENNReal.Tendsto.div_const hlim (Or.inr (ENNReal.ofReal_pos.2 hε).ne')
+  have hdiv := ENNReal.Tendsto.div_const (hlim K hK) (Or.inr (ENNReal.ofReal_pos.2 hε).ne')
   rw [ENNReal.zero_div] at hdiv
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hdiv
     (fun _ => zero_le) fun n => ?_
@@ -170,27 +174,36 @@ theorem uniformNegligible_remX {θ₀ : E}
       ENNReal.ofReal |empProc S.P₀ f fun i : Fin n => S.X i ω|) _
       (mem_image_of_mem _ hh) le_rfl)
 
-/-- Under Assumption 2, E4 and the entropy condition make `remZ` negligible uniformly over
-compacts. -/
-theorem uniformNegligible_remZ {κ : ℝ}
+/-- By E4, the entropy condition makes `remX` negligible uniformly over compacts. -/
+theorem uniformNegligible_remX {θ₀ : E}
+    {D : E → 𝒳 → ℝ} (hDm : ∀ θ, Measurable (D θ)) (hD : ∀ θ x, D θ x ∈ Set.Icc 0 1)
+    (hDae : ∀ θ, D θ =ᵐ[S.P₀ + S.model θ] S.oracle θ) {ℓ : 𝒳 → E} (hℓm : Measurable ℓ)
+    (hℓ : MemLp ℓ 2 (S.model θ₀)) (hent : RemEntropy S.P₀ (S.remFunX D θ₀ ℓ)) :
+    S.UniformNegligible (S.remX D θ₀ ℓ) := by
+  have hfm : ∀ n h, Measurable (S.remFunX D θ₀ ℓ n h) := fun n h =>
+    (measurable_const.mul ((hDm _).log.sub (hDm _).log)).sub
+      ((innerSL ℝ h).continuous.measurable.comp (S.measurable_scoreX hDm hℓm).neg)
+  -- E4 on the actual sample, at sample size `n`
+  exact S.uniformNegligible_remX_of_tendsto hDm hD hDae hℓm hℓ fun K hK =>
+    tendsto_outerLIntegral_empProcSup S.measurable_X S.indep_X S.law_X hfm hent
+      hK (m := fun n => n) tendsto_id
+
+/-- Under Assumption 2, `remZ` is negligible uniformly over compacts once, for every compact
+`K`, the outer mean of `sup_{h ∈ K} |𝔾̃_{m n} (remFunZ n h)|` tends to `0`. -/
+theorem uniformNegligible_remZ_of_tendsto {κ : ℝ}
     (hm : GrowingSynthetic S.m κ) {θ₀ : E} {D : E → 𝒳 → ℝ} (hDm : ∀ θ, Measurable (D θ))
     (hD : ∀ θ x, D θ x ∈ Set.Icc 0 1) (hDae : ∀ θ, D θ =ᵐ[S.P₀ + S.model θ] S.oracle θ)
     {ℓ : 𝒳 → E} (hℓm : Measurable ℓ) (hℓ : MemLp ℓ 2 (S.model θ₀)) {τ : 𝒵 → E}
-    (hτm : Measurable τ) (hτ : MemLp τ 2 S.Pz)
-    (hent : RemEntropy S.Pz (S.remFunZ D θ₀ ℓ τ)) :
+    (hτ : MemLp τ 2 S.Pz)
+    (hlim : ∀ K : Set E, IsCompact K → Tendsto (fun n => outerLIntegral S.μ fun ω =>
+      empProcSup S.Pz (S.remFunZ D θ₀ ℓ τ n '' K) fun j : Fin (S.m n) => S.Z j ω)
+      atTop (𝓝 0)) :
     S.UniformNegligible (S.remZ D θ₀ ℓ τ) := by
   intro K hK ε hε
-  have hfm : ∀ n h, Measurable (S.remFunZ D θ₀ ℓ τ n h) := fun n h =>
-    (measurable_const.mul ((measurable_const.sub ((hDm _).comp (S.measurable_T _))).log.sub
-      (measurable_const.sub ((hDm _).comp (S.measurable_T _))).log)).sub
-      ((innerSL ℝ h).continuous.measurable.comp (S.measurable_scoreZ hDm hℓm hτm))
-  -- E4 on the latent sample, at sample size `m n → ∞`
-  have hlim := tendsto_outerLIntegral_empProcSup S.measurable_Z S.indep_Z S.law_Z hfm hent
-    hK hm.tendsto_atTop
   obtain ⟨hκ, hpos, hratio⟩ := hm
   have hc : 0 < Real.sqrt (κ + 1) := Real.sqrt_pos.2 (by linarith)
   have hε' : 0 < ε / Real.sqrt (κ + 1) := div_pos hε hc
-  have hdiv := ENNReal.Tendsto.div_const hlim (Or.inr (ENNReal.ofReal_pos.2 hε').ne')
+  have hdiv := ENNReal.Tendsto.div_const (hlim K hK) (Or.inr (ENNReal.ofReal_pos.2 hε').ne')
   rw [ENNReal.zero_div] at hdiv
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hdiv
     (Eventually.of_forall fun _ => zero_le) ?_
@@ -213,6 +226,24 @@ theorem uniformNegligible_remZ {κ : ℝ}
     (le_iSup₂_of_le (f := fun f (_ : f ∈ S.remFunZ D θ₀ ℓ τ n '' K) =>
       ENNReal.ofReal |empProc S.Pz f fun j : Fin (S.m n) => S.Z j ω|) _
       (mem_image_of_mem _ hh) le_rfl)
+
+/-- Under Assumption 2, E4 and the entropy condition make `remZ` negligible uniformly over
+compacts. -/
+theorem uniformNegligible_remZ {κ : ℝ}
+    (hm : GrowingSynthetic S.m κ) {θ₀ : E} {D : E → 𝒳 → ℝ} (hDm : ∀ θ, Measurable (D θ))
+    (hD : ∀ θ x, D θ x ∈ Set.Icc 0 1) (hDae : ∀ θ, D θ =ᵐ[S.P₀ + S.model θ] S.oracle θ)
+    {ℓ : 𝒳 → E} (hℓm : Measurable ℓ) (hℓ : MemLp ℓ 2 (S.model θ₀)) {τ : 𝒵 → E}
+    (hτm : Measurable τ) (hτ : MemLp τ 2 S.Pz)
+    (hent : RemEntropy S.Pz (S.remFunZ D θ₀ ℓ τ)) :
+    S.UniformNegligible (S.remZ D θ₀ ℓ τ) := by
+  have hfm : ∀ n h, Measurable (S.remFunZ D θ₀ ℓ τ n h) := fun n h =>
+    (measurable_const.mul ((measurable_const.sub ((hDm _).comp (S.measurable_T _))).log.sub
+      (measurable_const.sub ((hDm _).comp (S.measurable_T _))).log)).sub
+      ((innerSL ℝ h).continuous.measurable.comp (S.measurable_scoreZ hDm hℓm hτm))
+  -- E4 on the latent sample, at sample size `m n → ∞`
+  exact S.uniformNegligible_remZ_of_tendsto hm hDm hD hDae hℓm hℓ hτ fun K hK =>
+    tendsto_outerLIntegral_empProcSup S.measurable_Z S.indep_Z S.law_Z hfm hent
+      hK hm.tendsto_atTop
 
 /-- **Theorem 3** (PDF p. 31) with the entropy condition `RemEntropy` on the remainder classes
 in place of `hX` and `hZ`. -/
@@ -238,24 +269,22 @@ theorem normality_of_remEntropy {κ : ℝ}
     (S.uniformNegligible_remZ hm hDm hD hDae hA5.measurable_score hA5.memLp_score hτm hτ
       hentZ) hDhat hA3 hrate
 
-/-- **Theorem 3** (PDF p. 31) with the primitive condition (Lipschitz envelopes with
-exponential moments near `θ₀`, and differentiability at `θ₀` almost everywhere) on both log
-terms in place of `hX` and `hZ`. -/
+/-- **Theorem 3** (PDF p. 31) with the primitive condition (square-integrable Lipschitz
+envelopes near `θ₀`, and differentiability at `θ₀`, both almost everywhere) on both log terms in
+place of `hX` and `hZ`. -/
 theorem normality_of_lipschitz {κ : ℝ}
     (hm : GrowingSynthetic S.m κ) (θ₀ : E) {D : E → 𝒳 → ℝ} (hDm : ∀ θ, Measurable (D θ))
     (hD : ∀ θ x, D θ x ∈ Set.Icc 0 1) (hDae : ∀ θ, D θ =ᵐ[S.P₀ + S.model θ] S.oracle θ)
     {ν : Measure 𝒳} {ℓ : 𝒳 → E} {ℓ₂ : 𝒳 → Matrix (Fin k) (Fin k) ℝ}
     (hA5 : S.Assumption5 ν θ₀ ℓ ℓ₂) {τ : 𝒵 → E} (hτm : Measurable τ) (hτ : MemLp τ 2 S.Pz)
     (hτ0 : ∫ z, τ z ∂S.Pz = 0) (hpop : S.PopExpansion θ₀ (S.tildeInfo θ₀ ℓ ℓ₂))
-    {ρ : ℝ} (hρ : 0 < ρ) {MX : 𝒳 → ℝ} (hMXm : Measurable MX) (hMX : ∀ x, 0 ≤ MX x)
-    (hMXexp : ∀ c : ℝ, Integrable (fun x => Real.exp (c * MX x)) S.P₀)
-    (hlipX : ∀ θ ∈ Metric.ball θ₀ ρ, ∀ θ' ∈ Metric.ball θ₀ ρ, ∀ x,
+    {ρ : ℝ} (hρ : 0 < ρ) {MX : 𝒳 → ℝ} (hMXm : Measurable MX) (hMX2 : MemLp MX 2 S.P₀)
+    (hlipX : ∀ᵐ x ∂S.P₀, ∀ θ ∈ Metric.ball θ₀ ρ, ∀ θ' ∈ Metric.ball θ₀ ρ,
       |Real.log (D θ x) - Real.log (D θ' x)| ≤ MX x * ‖θ - θ'‖)
     (hdiffX : ∀ᵐ x ∂S.P₀,
       HasGradientAt (fun θ => Real.log (D θ x)) (-S.scoreX D θ₀ ℓ x) θ₀)
-    {MZ : 𝒵 → ℝ} (hMZm : Measurable MZ) (hMZ : ∀ z, 0 ≤ MZ z)
-    (hMZexp : ∀ c : ℝ, Integrable (fun z => Real.exp (c * MZ z)) S.Pz)
-    (hlipZ : ∀ θ ∈ Metric.ball θ₀ ρ, ∀ θ' ∈ Metric.ball θ₀ ρ, ∀ z,
+    {MZ : 𝒵 → ℝ} (hMZm : Measurable MZ) (hMZ2 : MemLp MZ 2 S.Pz)
+    (hlipZ : ∀ᵐ z ∂S.Pz, ∀ θ ∈ Metric.ball θ₀ ρ, ∀ θ' ∈ Metric.ball θ₀ ρ,
       |Real.log (1 - D θ (S.T θ z)) - Real.log (1 - D θ' (S.T θ' z))| ≤ MZ z * ‖θ - θ'‖)
     (hdiffZ : ∀ᵐ z ∂S.Pz,
       HasGradientAt (fun θ => Real.log (1 - D θ (S.T θ z))) (S.scoreZ D θ₀ ℓ τ z) θ₀)
@@ -268,13 +297,18 @@ theorem normality_of_lipschitz {κ : ℝ}
       WeakConv (fun _ => S.μ) (fun (n : ℕ) ω => Real.sqrt n • (θhat n ω - θ₀)) atTop
         (multivariateGaussian 0 ((S.tildeInfo θ₀ ℓ ℓ₂)⁻¹ * (4 • S.linVar D θ₀ ℓ τ κ) *
           (S.tildeInfo θ₀ ℓ ℓ₂)⁻¹)) :=
-  S.normality_of_remEntropy hm θ₀ hDm hD hDae hA5 hτm hτ hτ0 hpop
-    (remEntropy_of_lipschitz S.P₀ (g := fun θ x => Real.log (D θ x))
-      (ġ := fun x => -S.scoreX D θ₀ ℓ x) (fun θ => (hDm θ).log)
-      (S.measurable_scoreX hDm hA5.measurable_score).neg hρ hMXm hMX hMXexp hlipX hdiffX)
-    (remEntropy_of_lipschitz S.Pz (g := fun θ z => Real.log (1 - D θ (S.T θ z)))
-      (fun θ => (measurable_const.sub ((hDm θ).comp (S.measurable_T θ))).log)
-      (S.measurable_scoreZ hDm hA5.measurable_score hτm) hρ hMZm hMZ hMZexp hlipZ hdiffZ)
+  S.normality_of_popExpansion hm θ₀ hDm hD hDae hA5 hτm hτ hτ0 hpop
+    (S.uniformNegligible_remX_of_tendsto hDm hD hDae hA5.measurable_score hA5.memLp_score
+      fun _ hK => tendsto_outerLIntegral_empProcSup_remFun_of_lipschitz S.measurable_X S.indep_X
+        S.law_X (g := fun θ x => Real.log (D θ x)) (ġ := fun x => -S.scoreX D θ₀ ℓ x)
+        (fun θ => (hDm θ).log) (S.measurable_scoreX hDm hA5.measurable_score).neg hρ hMXm hMX2
+        hlipX hdiffX hK.isBounded (m := fun n => n) tendsto_id)
+    (S.uniformNegligible_remZ_of_tendsto hm hDm hD hDae hA5.measurable_score hA5.memLp_score hτ
+      fun _ hK => tendsto_outerLIntegral_empProcSup_remFun_of_lipschitz S.measurable_Z S.indep_Z
+        S.law_Z (g := fun θ z => Real.log (1 - D θ (S.T θ z)))
+        (fun θ => (measurable_const.sub ((hDm θ).comp (S.measurable_T θ))).log)
+        (S.measurable_scoreZ hDm hA5.measurable_score hτm) hρ hMZm hMZ2 hlipZ hdiffZ
+        hK.isBounded hm.tendsto_atTop)
     hDhat hA3 hrate
 
 end Setting

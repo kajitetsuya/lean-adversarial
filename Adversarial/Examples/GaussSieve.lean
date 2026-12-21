@@ -18,7 +18,7 @@ maximizer `logitHat`.
 * `GaussLoc.disc_mem_logitSieve`: the oracle version `disc θ = Λ(θ²/2 − θx)` lies in the sieve;
 * `GaussLoc.sieveEntropy_logitSieve`: Assumption S.1 at `δ_n = √(log n / n)`, from
   `bracketingNumber_logitCube_le` and `sieveEntropy_of_bracketingNumber_le` with `s = 2`;
-* `GaussLoc.logitSieve_discriminator_rate`: `d_θ(D̂_θ, D_θ) = O*_P(√(log n / n))` by E3, E4
+* `GaussLoc.logitSieve_discriminator_rate`: `d_θ(D̂_θ, D_θ) = O*_P(√(log n / n))` by E3, E4,
   and E5.
 -/
 
@@ -167,7 +167,7 @@ theorem sieveEntropy_logitSieve (θ : Param) :
       _ = (Real.sqrt K + 2) * (δ * Real.sqrt L) := by ring
       _ = (Real.sqrt K + 2) * δ ^ 2 * Real.sqrt n := by rw [h6]; ring
 
-/-- **Theorem S.1 for the logit sieve in the Gaussian location model.** By E3, E4 and E5, the
+/-- **Theorem S.1 for the logit sieve in the Gaussian location model.** By E3, E4, and E5, the
 sample maximizer `D̂_θ` over `logitSieve` converges to the oracle at the rate
 `δ_n = √(log n / n)`: `d_θ(D̂_θ, D_θ) / δ_n = O*_P(1)`. The claim is for each `θ`, with no
 uniformity in `θ`. The factor `√log n` comes from the entropy majorant `J̄`, through the

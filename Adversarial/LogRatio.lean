@@ -5,6 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 import Adversarial.Distance
 import EmpiricalProcess.Bracketing.Defs
+import EmpiricalProcess.Statistics.MaximumLikelihood.LogBracketing
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 
@@ -16,8 +17,10 @@ Lemma S.3 of the paper (Online Appendix), first display: for the oracle discrimi
 `‖log(D_{θ₁}/D_{θ₂})‖²_{P₀,B} ≤ 4 h(θ₁, θ₂)²`.
 
 The proof works with densities `p₀, p₁, p₂` against `P₀ + P₁ + P₂`, where
-`D_{θᵢ} = p₀ / (p₀ + pᵢ)`, and uses the elementary bound
-`2 (e^{|l|} − 1 − |l|) ≤ 4 (e^{|l|/2} − 1)²` (`bernsteinKernel_one_le`).
+`D_{θᵢ} = p₀ / (p₀ + pᵢ)`. The pointwise bound `mul_bernsteinKernel_log_le` is the library's
+`EmpiricalProcess.MaximumLikelihood.mul_bernsteinKernel_log_ratio_le`, which has coefficient `2`;
+the statement keeps the paper's `4`. The elementary bound
+`2 (e^{|l|} − 1 − |l|) ≤ 4 (e^{|l|/2} − 1)²` (`bernsteinKernel_one_le`) is used elsewhere.
 -/
 
 namespace Adversarial
@@ -25,6 +28,7 @@ namespace Adversarial
 open MeasureTheory
 open scoped ENNReal
 open EmpiricalProcess (bernsteinKernel bernsteinFunSq)
+open EmpiricalProcess.MaximumLikelihood (mul_bernsteinKernel_log_ratio_le)
 
 variable {𝒳 : Type*} [MeasurableSpace 𝒳]
 
@@ -52,48 +56,6 @@ theorem bernsteinKernel_one_le (l : ℝ) :
   simp only [bernsteinKernel, one_mul, hexp]
   linarith
 
-/-- `|√(a + c) − √(a + b)| ≤ |√c − √b|`, in squared form. -/
-private theorem sq_sqrt_add_sub_le {a b c : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) :
-    (Real.sqrt (a + c) - Real.sqrt (a + b)) ^ 2 ≤ (Real.sqrt c - Real.sqrt b) ^ 2 := by
-  have hx := Real.sq_sqrt (show 0 ≤ a + b by linarith)
-  have hy := Real.sq_sqrt (show 0 ≤ a + c by linarith)
-  have hs := Real.sq_sqrt hc
-  have ht := Real.sq_sqrt hb
-  set x := Real.sqrt (a + b)
-  set y := Real.sqrt (a + c)
-  set s := Real.sqrt c
-  set t := Real.sqrt b
-  have hx0 : 0 ≤ x := Real.sqrt_nonneg _
-  have hy0 : 0 ≤ y := Real.sqrt_nonneg _
-  have hs0 : 0 ≤ s := Real.sqrt_nonneg _
-  have ht0 : 0 ≤ t := Real.sqrt_nonneg _
-  have hprod : (y * x) ^ 2 = (a + s ^ 2) * (a + t ^ 2) := by rw [mul_pow, hy, hx, hs, ht]
-  have hsq : (a + s * t) ^ 2 ≤ (y * x) ^ 2 := by
-    rw [hprod]
-    nlinarith [mul_nonneg ha (sq_nonneg (s - t))]
-  have hxy : a + s * t ≤ y * x :=
-    (pow_le_pow_iff_left₀ (by positivity) (by positivity) two_ne_zero).1 hsq
-  nlinarith
-
-/-- `a (√(a + c)/√(a + b) − 1)² ≤ (√c − √b)²`, since `a ≤ a + b`. The pointwise bound uses it
-when `b ≤ c`, and with `b` and `c` swapped otherwise. -/
-private theorem mul_sq_sqrt_div_sub_one_le {a b c : ℝ} (ha : 0 < a) (hb : 0 ≤ b) (hc : 0 ≤ c) :
-    a * (Real.sqrt (a + c) / Real.sqrt (a + b) - 1) ^ 2 ≤ (Real.sqrt c - Real.sqrt b) ^ 2 := by
-  have hab : 0 < a + b := by linarith
-  have hx := Real.sq_sqrt hab.le
-  have hx0 : 0 < Real.sqrt (a + b) := Real.sqrt_pos.2 hab
-  calc a * (Real.sqrt (a + c) / Real.sqrt (a + b) - 1) ^ 2
-      = a / (a + b) * (Real.sqrt (a + c) - Real.sqrt (a + b)) ^ 2 := by
-        rw [div_sub_one hx0.ne', div_pow, hx]
-        ring
-    _ ≤ 1 * (Real.sqrt (a + c) - Real.sqrt (a + b)) ^ 2 := by
-        refine mul_le_mul_of_nonneg_right ?_ (sq_nonneg _)
-        rw [div_le_one hab]
-        linarith
-    _ ≤ (Real.sqrt c - Real.sqrt b) ^ 2 := by
-        rw [one_mul]
-        exact sq_sqrt_add_sub_le ha.le hb hc
-
 /-- The pointwise bound behind Lemma S.3: with `D₁ = a/(a + b)` and `D₂ = a/(a + c)`,
 `a · 2 (e^{|log(D₁/D₂)|} − 1 − |log(D₁/D₂)|) ≤ 4 (√b − √c)²`. -/
 theorem mul_bernsteinKernel_log_le {a b c : ℝ} (ha : 0 < a) (hb : 0 ≤ b) (hc : 0 ≤ c) :
@@ -101,33 +63,15 @@ theorem mul_bernsteinKernel_log_le {a b c : ℝ} (ha : 0 < a) (hb : 0 ≤ b) (hc
       ≤ 4 * (Real.sqrt b - Real.sqrt c) ^ 2 := by
   have hab : 0 < a + b := by linarith
   have hac : 0 < a + c := by linarith
-  have hq : a / (a + b) / (a / (a + c)) = (a + c) / (a + b) := by
+  -- `log(D₁/D₂) = log((a + c)/(2a)) − log((a + b)/(2a))`; the library bound has coefficient `2`.
+  have e : Real.log (a / (a + b) / (a / (a + c))) =
+      Real.log ((a + c) / (2 * a)) - Real.log ((a + b) / (2 * a)) := by
+    rw [← Real.log_div (by positivity) (by positivity)]
+    congr 1
     field_simp
-  -- `|log(D₁/D₂)| / 2 = |log r|` with `r = √(a + c)/√(a + b)`.
-  have hhalf : |Real.log (a / (a + b) / (a / (a + c)))| / 2
-      = |Real.log (Real.sqrt (a + c) / Real.sqrt (a + b))| := by
-    rw [hq, ← Real.sqrt_div' _ hab.le, Real.log_sqrt (div_pos hac hab).le, abs_div,
-      abs_two]
-  have hr : 0 < Real.sqrt (a + c) / Real.sqrt (a + b) :=
-    div_pos (Real.sqrt_pos.2 hac) (Real.sqrt_pos.2 hab)
-  have hmain : a * (Real.exp |Real.log (Real.sqrt (a + c) / Real.sqrt (a + b))| - 1) ^ 2
-      ≤ (Real.sqrt b - Real.sqrt c) ^ 2 := by
-    rcases le_total b c with hbc | hcb
-    · have h1 : 1 ≤ Real.sqrt (a + c) / Real.sqrt (a + b) :=
-        (one_le_div (Real.sqrt_pos.2 hab)).2 (Real.sqrt_le_sqrt (by linarith))
-      rw [abs_of_nonneg (Real.log_nonneg h1), Real.exp_log hr, sub_sq_comm (Real.sqrt b)]
-      exact mul_sq_sqrt_div_sub_one_le ha hb hc
-    · have h1 : Real.sqrt (a + c) / Real.sqrt (a + b) ≤ 1 :=
-        (div_le_one (Real.sqrt_pos.2 hab)).2 (Real.sqrt_le_sqrt (by linarith))
-      rw [abs_of_nonpos (Real.log_nonpos hr.le h1), Real.exp_neg, Real.exp_log hr, inv_div]
-      exact mul_sq_sqrt_div_sub_one_le ha hc hb
-  calc a * bernsteinKernel 1 (Real.log (a / (a + b) / (a / (a + c))))
-      ≤ a * (4 * (Real.exp (|Real.log (a / (a + b) / (a / (a + c)))| / 2) - 1) ^ 2) :=
-        mul_le_mul_of_nonneg_left (bernsteinKernel_one_le _) ha.le
-    _ = 4 * (a * (Real.exp |Real.log (Real.sqrt (a + c) / Real.sqrt (a + b))| - 1) ^ 2) := by
-        rw [hhalf]
-        ring
-    _ ≤ 4 * (Real.sqrt b - Real.sqrt c) ^ 2 := by linarith
+  rw [e]
+  exact (mul_bernsteinKernel_log_ratio_le ha hb hc).trans
+    (mul_le_mul_of_nonneg_right (by norm_num) (sq_nonneg _))
 
 /-- If `p₀` and `p` are densities of `P₀` and `P` against `lam`, then `(p₀ + p) D_θ = p₀`,
 `lam`-a.e. -/

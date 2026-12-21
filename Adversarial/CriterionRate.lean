@@ -18,7 +18,7 @@ Online Appendix, proof of Theorem S.2 (PDF pp. 53–54). `𝒞` is a class of di
   some `D₀ ∈ 𝒞` gives the Bernstein bracket `[g − w, g + w]` with `g = (η/2) log(D₀/Dθ)` and
   `w = (η/2) log(u/ℓ)`, of size `‖η log(u/ℓ)‖_B ≤ 2√C ε`. Its endpoints have finite Bernstein
   "norm" by convexity of the kernel; the endpoints `(η/2) log(ℓ/Dθ)` need not. Other brackets go
-  to `[0, 0]`. The `P_θ` side uses `1 − D`, `1 − Dθ` and `[1 − u, 1 − ℓ]`.
+  to `[0, 0]`. The `P_θ` side uses `1 − D`, `1 − Dθ`, and `[1 − u, 1 − ℓ]`.
 * `Setting.outerLIntegral_sup_logRatio_le`: E4 at radius `A δ`, `A = 1 + √B + 2√C`, on
   `{(η/2) log(D/Dθ)}` under `P₀` and `{(η/2) log((1 − D)/(1 − Dθ))}` under `P_θ`, times `2/η`.
 * `Setting.sampleCrit_sub_le_logRatio`: `𝕄_θ(D) − 𝕄_θ(D_θ)` is at most the sample means of the
@@ -41,9 +41,9 @@ open scoped ENNReal NNReal
 open EmpiricalProcess (outerLIntegral bracketingNumber bernsteinKernel bernsteinFunSq bernsteinFun
     BernsteinAdmissible bernsteinBracketSize bBracketingIntegral empProc empProcSup
     bernsteinKernel_nonneg outerLIntegral_mono outerLIntegral_add_le outerLIntegral_const_mul_le
-    measure_lt_le_outerLIntegral_div)
+    measure_lt_le_outerLIntegral_div integrable_of_bernsteinFunSq_lt_top)
 open EmpiricalProcess.MEstimators (BoundedOuterProb)
-open EmpiricalProcess.MaximumLikelihood (bracketingIntegral_le_of_bracketingNumber_le)
+open EmpiricalProcess (bracketingIntegral_le_of_bracketingNumber_le bracketingNumber_le_of_map)
 open EmpiricalProcess.SievedMEstimators (bernsteinKernel_one_le_of_abs_le)
 
 variable {𝒳 : Type v} [MeasurableSpace 𝒳]
@@ -68,7 +68,7 @@ private theorem bernsteinKernel_le_add {a b c : ℝ} (h : |c| ≤ |a / 2| + |b /
   have hpq := mul_le_mul hp hq (by positivity) (Real.exp_pos s).le
   nlinarith [sq_nonneg (Real.exp s - Real.exp t)]
 
-/-- `|log(d/q) − log(d₀/q)| ≤ log(b/a)` for `d, d₀ ∈ [a, b]`, `0 < a` and `0 ≤ q`. At `q = 0` both
+/-- `|log(d/q) − log(d₀/q)| ≤ log(b/a)` for `d, d₀ ∈ [a, b]`, `0 < a`, and `0 ≤ q`. At `q = 0` both
 logarithms are `log 0 = 0`. -/
 private theorem abs_log_div_sub_log_div_le {q a b d d₀ : ℝ} (hq : 0 ≤ q) (ha : 0 < a)
     (had : a ≤ d) (hdb : d ≤ b) (had₀ : a ≤ d₀) (hd₀b : d₀ ≤ b) :
@@ -87,7 +87,7 @@ private theorem abs_log_div_sub_log_div_le {q a b d d₀ : ℝ} (hq : 0 ≤ q) (
   have h4 := Real.log_le_log hd₀ hd₀b
   constructor <;> linarith
 
-/-- `p · K(η log(b/a)) ≤ 4 (p/a)(√b − √a)²` for `0 < a ≤ b`, `0 < η ≤ 1` and `p ≥ 0`. -/
+/-- `p · K(η log(b/a)) ≤ 4 (p/a)(√b − √a)²` for `0 < a ≤ b`, `0 < η ≤ 1`, and `p ≥ 0`. -/
 private theorem mul_bernsteinKernel_log_div_le {p a b η : ℝ} (ha : 0 < a) (hab : a ≤ b)
     (hη : 0 < η) (hη1 : η ≤ 1) (hp : 0 ≤ p) :
     p * bernsteinKernel 1 (η * Real.log (b / a)) ≤
@@ -119,7 +119,7 @@ private theorem rpow_half_le_of_le_sq {x : ℝ≥0∞} {r : ℝ} (hr : 0 ≤ r)
         rw [ENNReal.ofReal_rpow_of_nonneg (sq_nonneg r) (by norm_num), ← Real.sqrt_eq_rpow,
           Real.sqrt_sq hr]
 
-/-- `x ≤ 4 C s`, `s^{1/2} < ε` and `2√C < A` give `x^{1/2} < A ε`. -/
+/-- `x ≤ 4 C s`, `s^{1/2} < ε`, and `2√C < A` give `x^{1/2} < A ε`. -/
 private theorem rpow_half_lt_of_le_mul {x s : ℝ≥0∞} {C : ℝ≥0} {A ε : ℝ} (hε : 0 < ε)
     (hA : 2 * Real.sqrt C < A) (hx : x ≤ 4 * (C * s)) (hs : s ^ (1 / 2 : ℝ) < ENNReal.ofReal ε) :
     x ^ (1 / 2 : ℝ) < ENNReal.ofReal (A * ε) := by
@@ -142,7 +142,7 @@ private theorem rpow_half_lt_of_le_mul {x s : ℝ≥0∞} {C : ℝ≥0} {A ε : 
 
 /-! ### Bernstein "norms" -/
 
-/-- `‖η log(b/a)‖²_{P,B} ≤ 4 Q((p/a)(√b − √a)²)` when `P = p · Q`, `0 < a ≤ b` and `0 < η ≤ 1`.
+/-- `‖η log(b/a)‖²_{P,B} ≤ 4 Q((p/a)(√b − √a)²)` when `P = p · Q`, `0 < a ≤ b`, and `0 < η ≤ 1`.
 Where `p < 0` the density `ofReal p` is `0`. -/
 private theorem bernsteinFunSq_log_div_le {P Q : Measure 𝒳} {p a b : 𝒳 → ℝ} {η : ℝ}
     (hp : Measurable p) (e : Q.withDensity (fun x => ENNReal.ofReal (p x)) = P)
@@ -361,32 +361,6 @@ private theorem log_sub_log_le_log_div {d q : ℝ} (hd : 0 < d) (hd1 : d ≤ 1) 
   · simpa using Real.log_nonpos hd.le hd1
   · rw [Real.log_div hd.ne' hq.ne']
 
-/-- A finite Bernstein "norm" of `η f` makes `f` integrable, since `|t| ≤ K(t) + 1`. -/
-private theorem integrable_of_bernsteinFunSq_ne_top {P : Measure 𝒳} [IsFiniteMeasure P]
-    {f : 𝒳 → ℝ} {η : ℝ} (hη : 0 < η) (hf : Measurable f)
-    (h : bernsteinFunSq P (fun x => η * f x) ≠ ⊤) : Integrable f P := by
-  have hpt : ∀ t : ℝ, |t| ≤ bernsteinKernel 1 t + 1 := by
-    intro t
-    have h1 := Real.quadratic_le_exp_of_nonneg (abs_nonneg t)
-    simp only [bernsteinKernel, one_mul]
-    nlinarith [sq_nonneg (|t| - 1 / 2)]
-  have hfi : HasFiniteIntegral (fun x => η * f x) P := by
-    show ∫⁻ x, ‖η * f x‖ₑ ∂P < ⊤
-    calc ∫⁻ x, ‖η * f x‖ₑ ∂P
-        ≤ ∫⁻ x, ENNReal.ofReal (bernsteinKernel 1 (η * f x)) + 1 ∂P := by
-          refine lintegral_mono fun x => ?_
-          rw [Real.enorm_eq_ofReal_abs, ← ENNReal.ofReal_one,
-            ← ENNReal.ofReal_add (bernsteinKernel_nonneg _ _) zero_le_one]
-          exact ENNReal.ofReal_le_ofReal (hpt _)
-      _ = bernsteinFunSq P (fun x => η * f x) + P univ := by
-          rw [lintegral_add_right _ measurable_const, lintegral_one]
-          rfl
-      _ < ⊤ := ENNReal.add_lt_top.2 ⟨h.lt_top, measure_lt_top _ _⟩
-  have hI : Integrable (fun x => η * f x) P :=
-    ⟨(measurable_const.mul hf).aestronglyMeasurable, hfi⟩
-  exact (hI.const_mul η⁻¹).congr
-    (Filter.Eventually.of_forall fun x => inv_mul_cancel_left₀ hη.ne' (f x))
-
 /-- `P₀ log(D/D_θ) + P_θ log((1 − D)/(1 − D_θ)) ≤ 0` when both log ratios are integrable: it is
 `M_θ(D) − M_θ(D_θ)`, and the oracle minimizes the loss. -/
 private theorem integral_logRatio_add_le {P₀ P : Measure 𝒳} [IsProbabilityMeasure P₀]
@@ -472,7 +446,7 @@ namespace Setting
 variable {Ω : Type u} {𝒵 Θ : Type*} [MeasurableSpace Ω] [MeasurableSpace 𝒵]
   (S : Setting Ω 𝒳 𝒵 Θ)
 
-/-- The second part of **Assumption S.3**: brackets with `0 < ℓ`, `u < 1` and
+/-- The second part of **Assumption S.3**: brackets with `0 < ℓ`, `u < 1`, and
 `(P₀ + P_θ)((D_θ/ℓ)(√u − √ℓ)²)`, `(P₀ + P_θ)(((1 − D_θ)/(1 − u))(√(1 − ℓ) − √(1 − u))²)` at most
 `C d_θ(u, ℓ)²`. -/
 def DiscBracketAdmS3 (θ : Θ) (C : ℝ≥0) (ℓ u : 𝒳 → ℝ) : Prop :=
@@ -738,7 +712,7 @@ theorem criterion_rate {κ : ℝ} (hm : GrowingSynthetic S.m κ) (θ : Θ)
   have hK0 : 0 < K := by linarith
   -- (T) on `𝒟_{θ,Kδ_n}` gives the Bernstein bounds.
   obtain ⟨η, ⟨hη, hη1⟩, C', hC'⟩ :=
-    (tailCond_iff_bernsteinCond (fun n D hD => h𝒟 n D hD.1)).1 (hT K hK0)
+    (tailCond_iff_bernsteinCond (by intro n D hD; exact h𝒟 n D hD.1)).1 (hT K hK0)
   set c₁ : ℝ := K ^ α * max C₀ 0 with hc₁
   set c₂ : ℝ := 160 * (1 + Real.sqrt C' + 2 * Real.sqrt C) / η * c₁ *
     (1 + Real.sqrt (κ + 1) + (1 + (κ + 1)) * c₁ / ((1 + Real.sqrt C' + 2 * Real.sqrt C) * K ^ 2))
@@ -786,13 +760,16 @@ theorem criterion_rate {κ : ℝ} (hm : GrowingSynthetic S.m κ) (θ : Θ)
         (hae₀.mono fun x hx => by simp only [hx]),
       integral_congr_ae (g := fun x => Real.log ((1 - D x) / (1 - S.oracle θ x)))
         (hae₁.mono fun x hx => by simp only [hx])]
+    -- `η log(·)` is integrable (finite Bernstein "norm"), hence so is `log(·)`.
+    have hηu : IsUnit η := isUnit_iff_ne_zero.2 hη.ne'
     exact integral_logRatio_add_le hDd
-      (integrable_of_bernsteinFunSq_ne_top (f := fun x => Real.log (D x / S.oracle θ x)) hη
-        (hDd.1.div measurable_oracleDisc).log (ne_top_of_le_ne_top ENNReal.ofReal_ne_top hb₁))
-      (integrable_of_bernsteinFunSq_ne_top
-        (f := fun x => Real.log ((1 - D x) / (1 - S.oracle θ x))) hη
-        ((measurable_const.sub hDd.1).div (measurable_const.sub measurable_oracleDisc)).log
-        (ne_top_of_le_ne_top ENNReal.ofReal_ne_top hb₂))
+      ((integrable_const_mul_iff hηu _).1 (integrable_of_bernsteinFunSq_lt_top _
+        (measurable_const.mul (hDd.1.div measurable_oracleDisc).log)
+        (hb₁.trans_lt ENNReal.ofReal_lt_top)))
+      ((integrable_const_mul_iff hηu _).1 (integrable_of_bernsteinFunSq_lt_top _
+        (measurable_const.mul
+          ((measurable_const.sub hDd.1).div (measurable_const.sub measurable_oracleDisc)).log)
+        (hb₂.trans_lt ENNReal.ofReal_lt_top)))
   -- Assumption S.1: the outer expectation of the supremum is `O(δ_n² √n)`.
   have hJle : Jbar n (K * δn n) ≤ c₁ * (δn n ^ 2 * Real.sqrt n) := by
     calc Jbar n (K * δn n) ≤ K ^ α * Jbar n (δn n) := le_rpow_mul_of_ratio hJr hK1 hδ

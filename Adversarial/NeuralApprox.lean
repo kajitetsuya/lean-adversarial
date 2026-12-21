@@ -27,7 +27,7 @@ enough for the rate (item 5 of `docs/Deviations.md`: explicit constants are chos
   Neither `t` nor `m` needs to be measurable.
 * `SubexpTails`: the subexponential tails of Assumption S.4.
 * `exists_mem_nnSieve_discDistSq_le`: the approximation bound for `P₀ + P`. L1 is applied with
-  `ν = (P₀ + P) / 2`, `a_n = (log δ_n)²`, `M_n = nnMesh` and `η_n = δ_n²`; the good set is the
+  `ν = (P₀ + P) / 2`, `a_n = (log δ_n)²`, `M_n = nnMesh`, and `η_n = δ_n²`; the good set is the
   closed cube `[-a_n, a_n]^d` minus a measurable hull of B&K's exceptional set, and the tails bound
   the mass outside the cube by `δ_n²`.
 * `Setting.neuralNet_approx`: Proposition S.3.b.
@@ -48,9 +48,9 @@ private theorem hasDerivAt_sqrt_sigmoid (u : ℝ) :
 
 /-- `u ↦ √Λ(u)` is `1/2`-Lipschitz: its derivative is `√Λ (1 − Λ) / 2 ∈ [0, 1/2]`. -/
 theorem lipschitzWith_sqrt_sigmoid : LipschitzWith (1 / 2) fun u => Real.sqrt (Real.sigmoid u) := by
-  refine lipschitzWith_of_nnnorm_deriv_le (fun u => (hasDerivAt_sqrt_sigmoid u).differentiableAt)
+  refine lipschitzWith_of_nnNorm_deriv_le (fun u => (hasDerivAt_sqrt_sigmoid u).differentiableAt)
     fun u => ?_
-  rw [(hasDerivAt_sqrt_sigmoid u).deriv, ← NNReal.coe_le_coe, coe_nnnorm, Real.norm_eq_abs]
+  rw [(hasDerivAt_sqrt_sigmoid u).deriv, ← NNReal.coe_le_coe, coe_nnNorm, Real.norm_eq_abs]
   have hp := Real.sigmoid_pos u
   have h1 := Real.sigmoid_le_one u
   set s := Real.sqrt (Real.sigmoid u) with hs
@@ -158,14 +158,14 @@ theorem exists_mem_nnSieve_discDistSq_le (hL1 : External.BauerKohlerApprox) {d :
   -- `ν = (P₀ + P) / 2` is a probability measure, and `P₀ + P = 2ν` has mass `2`.
   set ν : Measure (Fin d → ℝ) := (2 : ℝ≥0∞)⁻¹ • (P₀ + P) with hνdef
   have hQ : ∀ A, (P₀ + P) A = 2 * ν A := fun A => by
-    rw [hνdef, Measure.smul_apply, smul_eq_mul, ← mul_assoc,
+    rw [hνdef, smul_apply, smul_eq_mul, ← mul_assoc,
       ENNReal.mul_inv_cancel two_ne_zero ENNReal.ofNat_ne_top, one_mul]
   have hQuniv : (P₀ + P) Set.univ = 2 := by
-    rw [Measure.add_apply, measure_univ, measure_univ, one_add_one_eq_two]
+    rw [add_apply, measure_univ, measure_univ, one_add_one_eq_two]
   have hν : IsProbabilityMeasure ν := ⟨by
-    rw [hνdef, Measure.smul_apply, hQuniv, smul_eq_mul,
+    rw [hνdef, smul_apply, hQuniv, smul_eq_mul,
       ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top]⟩
-  -- L1 with `N = q`, `c = 1`, `a_n = (log δ_n)²`, `M_n = nnMesh` and `η_n = δ_n²`.
+  -- L1 with `N = q`, `c = 1`, `a_n = (log δ_n)²`, `M_n = nnMesh`, and `η_n = δ_n²`.
   obtain ⟨n₁, hma, hmM, hseq⟩ := nnCalibration (q := q) hs0 hs1 dstar
   obtain ⟨c₂₉, n₀, hBK⟩ := hL1 d dstar K l q q s C B L σ ν m (nnCube (q + s) q dstar)
     (nnMesh (q + s) q dstar) (fun n => nnRate (q + s) q dstar n ^ 2) hd1 hd hK hs0 hs1 hC hL
@@ -216,7 +216,7 @@ theorem exists_mem_nnSieve_discDistSq_le (hL1 : External.BauerKohlerApprox) {d :
     · left
       simp only [Set.mem_compl_iff, Set.mem_ofPred_eq, not_forall, not_le] at hx
       obtain ⟨v, hv⟩ := hx
-      exact hv.trans_le (by simpa [Real.norm_eq_abs] using norm_le_pi_norm x v)
+      exact hv.trans_le (by rw [← Real.norm_eq_abs]; exact norm_le_pi_norm x v)
     · exact Or.inr hx
   have hmass : (P₀ + P) Gᶜ ≤ ENNReal.ofReal (3 * δ ^ 2) := by
     have hT2 : (P₀ + P) T ≤ 2 * ENNReal.ofReal (δ ^ 2) := by

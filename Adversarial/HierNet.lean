@@ -12,7 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.Sigmoid
 Proposition S.3.a (Online Appendix, PDF p. 58; the classes below are on PDF p. 57).
 The class `F_{M*,d*,e,α}` of one-hidden-level
 networks `f(y) = ∑ᵢ μᵢ σ(∑ⱼ λᵢⱼ σ(∑ᵥ θᵢⱼᵥ yᵥ + θᵢⱼ₀) + λᵢ₀) + μ₀` (`fEval`), with `M*` outer nodes,
-`4d*` inner nodes per outer node and all coefficients bounded by `α`, and the hierarchical
+`4d*` inner nodes per outer node, and all coefficients bounded by `α`, and the hierarchical
 networks `H^(0) = F_{M*,d*,d,α}`, `H^(l+1) = {∑ₖ g_k(f_{1,k}, …, f_{d*,k}) : g_k ∈ F_{M*,d*,d*,α},
 f_{j,k} ∈ H^(l)}` (`hEval`), of Bauer and Kohler.
 
@@ -104,8 +104,8 @@ private theorem card_fIdx (M dstar e : ℕ) :
 
 /-- The logistic function is `1`-Lipschitz. -/
 theorem lipschitzWith_sigmoid : LipschitzWith 1 Real.sigmoid := by
-  refine lipschitzWith_of_nnnorm_deriv_le differentiable_sigmoid fun x => ?_
-  rw [Real.deriv_sigmoid, ← NNReal.coe_le_coe, coe_nnnorm, Real.norm_eq_abs, NNReal.coe_one,
+  refine lipschitzWith_of_nnNorm_deriv_le differentiable_sigmoid fun x => ?_
+  rw [Real.deriv_sigmoid, ← NNReal.coe_le_coe, coe_nnNorm, Real.norm_eq_abs, NNReal.coe_one,
     abs_le]
   have h0 := Real.sigmoid_pos x
   have h1 := Real.sigmoid_lt_one x
@@ -156,7 +156,7 @@ private theorem abs_le_of_lipschitz {f : ℝ → ℝ} (hf : LipschitzWith 1 f) (
   linarith
 
 /-- An affine map with coefficients bounded by `α` on inputs bounded by `SG`:
-`s + |a·z + b| ≤ ZSG` if `(n + 1)(1 + α) ≤ Z`, `S ≥ 1` and `G ≥ 1 + s`. -/
+`s + |a·z + b| ≤ ZSG` if `(n + 1)(1 + α) ≤ Z`, `S ≥ 1`, and `G ≥ 1 + s`. -/
 private theorem layer_le {n : ℕ} {a z : Fin n → ℝ} {b α s S G Z : ℝ} (hα : 0 ≤ α)
     (hs : 0 ≤ s) (hS : 1 ≤ S) (hG : 1 + s ≤ G) (hZ : ((n : ℝ) + 1) * (1 + α) ≤ Z)
     (ha : ∀ j, |a j| ≤ α) (hb : |b| ≤ α) (hz : ∀ j, |z j| ≤ S * G) :
@@ -176,7 +176,7 @@ private theorem layer_le {n : ℕ} {a z : Fin n → ℝ} {b α s S G Z : ℝ} (h
 
 /-- The difference of two affine maps with coefficients bounded by `α`:
 `|(a·z + b) − (a'·z' + b')| ≤ ZS(δG + D)` if the inputs are bounded by `SG`, the coefficients
-differ by at most `δ` and the inputs by at most `S(δG + D)`. -/
+differ by at most `δ`, and the inputs by at most `S(δG + D)`. -/
 private theorem layer_sub_le {n : ℕ} {a a' z z' : Fin n → ℝ} {b b' α S G Z δ D : ℝ}
     (hα : 0 ≤ α) (hS : 1 ≤ S) (hG : 1 ≤ G) (hZ : ((n : ℝ) + 1) * (1 + α) ≤ Z) (hδ : 0 ≤ δ)
     (hD : 0 ≤ D) (ha' : ∀ j, |a' j| ≤ α) (hda : ∀ j, |a j - a' j| ≤ δ) (hdb : |b - b'| ≤ δ)
@@ -208,7 +208,7 @@ section OneLevel
 
 variable {M dstar e : ℕ} {σ : ℝ → ℝ} {α Z G : ℝ}
 
-/-- `|f_w(y)| ≤ Z³ G` if `|y| ≤ G`, `G ≥ 1 + σ₀` and `Z` exceeds each layer's
+/-- `|f_w(y)| ≤ Z³ G` if `|y| ≤ G`, `G ≥ 1 + σ₀`, and `Z` exceeds each layer's
 `(fan-in + 1)(1 + α)`. -/
 private theorem abs_fEval_le (hσ : LipschitzWith 1 σ) (hα : 0 ≤ α)
     (hZe : ((e : ℝ) + 1) * (1 + α) ≤ Z) (hZd : (((4 * dstar : ℕ) : ℝ) + 1) * (1 + α) ≤ Z)
@@ -229,7 +229,7 @@ private theorem abs_fEval_le (hσ : LipschitzWith 1 σ) (hα : 0 ≤ α)
     _ ≤ Z * (Z * (Z * 1)) * G := h3
     _ = Z ^ 3 * G := by ring
 
-/-- `|f_w(y) − f_{w'}(y')| ≤ Z³(δG + D)` if `|y| ≤ G`, `|w − w'| ≤ δ` and `|y − y'| ≤ D`. -/
+/-- `|f_w(y) − f_{w'}(y')| ≤ Z³(δG + D)` if `|y| ≤ G`, `|w − w'| ≤ δ`, and `|y − y'| ≤ D`. -/
 private theorem abs_fEval_sub_le (hσ : LipschitzWith 1 σ) (hα : 0 ≤ α)
     (hZe : ((e : ℝ) + 1) * (1 + α) ≤ Z) (hZd : (((4 * dstar : ℕ) : ℝ) + 1) * (1 + α) ≤ Z)
     (hZM : ((M : ℝ) + 1) * (1 + α) ≤ Z) (hG : 1 + |σ 0| ≤ G) {w w' : FIdx M dstar e → ℝ}
@@ -274,7 +274,7 @@ private theorem le_hierBase {M dstar d K : ℕ} {α : ℝ} (hα : 0 ≤ α) {n :
   exact mul_le_mul_of_nonneg_left h (by linarith)
 
 /-- What the induction uses of `Z = hierBase M dstar d K α`: it exceeds the
-`(fan-in + 1)(1 + α)` of every layer of `F_{M*,d*,d,α}` and `F_{M*,d*,d*,α}`, `1` and `K`. -/
+`(fan-in + 1)(1 + α)` of every layer of `F_{M*,d*,d,α}` and `F_{M*,d*,d*,α}`, `1`, and `K`. -/
 private theorem hierBase_facts {M dstar d K : ℕ} {α : ℝ} (hα : 0 ≤ α) :
     ((d : ℝ) + 1) * (1 + α) ≤ hierBase M dstar d K α ∧
       ((dstar : ℝ) + 1) * (1 + α) ≤ hierBase M dstar d K α ∧
