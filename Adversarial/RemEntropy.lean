@@ -5,7 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 import Adversarial.ParamBracketing
 import EmpiricalProcess.Bracketing.Maximal
-import EmpiricalProcess.Donsker.UniformMore
+import EmpiricalProcess.Donsker.UniformEmpirical
 import EmpiricalProcess.Statistics.LocalLinearError
 import Mathlib.Analysis.Calculus.Gradient.Basic
 import Mathlib.Analysis.Normed.Lp.MeasurableSpace
@@ -16,15 +16,15 @@ import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 A class `{f h : h ∈ K}` with `K` in the ball of radius `R` of `ℝᵏ`, `|f h| ≤ R G`, and
 `|f h − f h'| ≤ ‖h − h'‖ G`, where the envelope `G` has exponential moments of every order, has
 at most `(⌈a/η²⌉₊ + 1)^k` Bernstein brackets of size `η`
-(`bracketingNumber_le_of_lipschitz_bernstein`). The constant `a` depends only on `P`, `R`, and
-`G`; `bracketingNumber_le_of_lipschitz_bernstein_explicit` gives it as
+(`exists_bracketingNumber_le_of_lipschitz_envelope`). The constant `a` depends only on `P`, `R`, and
+`G`; `bracketingNumber_le_of_lipschitz_envelope` gives it as
 `a = 32 k R² ∫ G² e^{4√k R G} dP`. Such a `G` also bounds the Bernstein "norm" of every function
-below `R G` (`bernsteinFun_le_of_abs_le`). The file also contains:
+below `R G` (`exists_bernsteinFun_le_of_abs_le`). The file also contains:
 
 * `remFun`: the rescaled first-order remainder `√n (g_{θ₀ + h/√n} − g_{θ₀}) − h'ġ`.
 * `RemEntropy`: the entropy condition on the remainder classes `{f n h : h ∈ K}`.
-* `tendsto_outerLIntegral_empProcSup`: by E4, `RemEntropy` makes the outer expectation of
-  `sup_{h ∈ K} |𝔾_{m n} (f n h)|` tend to `0`.
+* `tendsto_outerLIntegral_empProcSup_of_remEntropy`: by E4, `RemEntropy` makes the outer expectation
+  of `sup_{h ∈ K} |𝔾_{m n} (f n h)|` tend to `0`.
 * `remFun_eq_localLinearError`: `remFun` is the library's local linear error at scale `(√n)⁻¹`.
 * `tendsto_outerLIntegral_empProcSup_remFun_of_lipschitz`: the primitive condition (a.e.
   differentiability at `θ₀`, a square-integrable Lipschitz envelope `M` near `θ₀`, both almost
@@ -124,7 +124,7 @@ private theorem bernsteinFun_lt_top {α : Type*} [MeasurableSpace α] {P : Measu
 
 /-- A function bounded by `R G` has Bernstein "norm" at most a constant that depends only on
 `P`, `R`, and `G` (namely `B` with `B² = 2R² ∫ G² e^{RG} dP`). -/
-theorem bernsteinFun_le_of_abs_le {α : Type*} [MeasurableSpace α] (P : Measure α)
+theorem exists_bernsteinFun_le_of_abs_le {α : Type*} [MeasurableSpace α] (P : Measure α)
     {G : α → ℝ} (hGm : Measurable G) (hG : ∀ x, 0 ≤ G x)
     (hGexp : ∀ c : ℝ, Integrable (fun x => Real.exp (c * G x)) P) (R : ℝ) :
     ∃ B : ℝ, ∀ f : α → ℝ, (∀ x, |f x| ≤ R * G x) →
@@ -159,10 +159,10 @@ private theorem norm_sub_le_of_inCell {N : ℕ} {R r : ℝ} (hr : 0 ≤ r) {κ :
 
 /-! ### The bracketing bound -/
 
-/-- The bracketing bound of `bracketingNumber_le_of_lipschitz_bernstein` with its constant
+/-- The bracketing bound of `exists_bracketingNumber_le_of_lipschitz_envelope` with its constant
 written out: `a = W² B²` with `W = 4√k R` and `B² = 2∫ G² e^{WG} dP`, that is
 `a = 32 k R² ∫ G² e^{4√k R G} dP`. -/
-theorem bracketingNumber_le_of_lipschitz_bernstein_explicit {α : Type*} [MeasurableSpace α]
+theorem bracketingNumber_le_of_lipschitz_envelope {α : Type*} [MeasurableSpace α]
     (P : Measure α) {K : Set E} {R : ℝ} (hR : 0 ≤ R) (hK : K ⊆ Metric.closedBall 0 R)
     {G : α → ℝ} (hGm : Measurable G) (hG : ∀ x, 0 ≤ G x)
     (hGexp : ∀ c : ℝ, Integrable (fun x => Real.exp (c * G x)) P) (f : E → α → ℝ)
@@ -261,7 +261,7 @@ theorem bracketingNumber_le_of_lipschitz_bernstein_explicit {α : Type*} [Measur
     have hcoord : ∀ i, |h i| ≤ R := fun i =>
       (Real.norm_eq_abs (h i) ▸ PiLp.norm_apply_le h i).trans
         (mem_closedBall_zero_iff.1 (hK hh))
-    choose κ hκ using fun i => exists_cell hNpos hr0 hCr (hcoord i)
+    choose κ hκ using fun i => exists_abs_sub_center_le hNpos hr0 hCr (hcoord i)
     have hhc : InCell R r (e.symm (e κ)) h := by rw [Equiv.symm_apply_apply]; exact hκ
     have hc : ∃ h' ∈ K, InCell R r (e.symm (e κ)) h' := ⟨h, hh, hhc⟩
     obtain ⟨hcK, hcc⟩ := hc.choose_spec
@@ -276,8 +276,8 @@ theorem bracketingNumber_le_of_lipschitz_bernstein_explicit {α : Type*} [Measur
 exponential moments of every order, has at most `(⌈a/η²⌉₊ + 1)^k` Bernstein brackets of size
 `η`. The class is bounded by `|f h| ≤ R G` and Lipschitz with constant `G`. The constant `a`
 depends only on `P`, `R`, and `G`, not on the class, so one constant serves a sequence of classes;
-`bracketingNumber_le_of_lipschitz_bernstein_explicit` gives it. -/
-theorem bracketingNumber_le_of_lipschitz_bernstein {α : Type*} [MeasurableSpace α]
+`bracketingNumber_le_of_lipschitz_envelope` gives it. -/
+theorem exists_bracketingNumber_le_of_lipschitz_envelope {α : Type*} [MeasurableSpace α]
     (P : Measure α) {K : Set E} {R : ℝ} (hR : 0 ≤ R) (hK : K ⊆ Metric.closedBall 0 R)
     {G : α → ℝ} (hGm : Measurable G) (hG : ∀ x, 0 ≤ G x)
     (hGexp : ∀ c : ℝ, Integrable (fun x => Real.exp (c * G x)) P) :
@@ -291,7 +291,7 @@ theorem bracketingNumber_le_of_lipschitz_bernstein {α : Type*} [MeasurableSpace
   have hI : 0 ≤ ∫ x, G x ^ 2 * Real.exp (4 * Real.sqrt k * R * G x) ∂P :=
     integral_nonneg fun x => by have := hG x; positivity
   exact ⟨_, by positivity,
-    bracketingNumber_le_of_lipschitz_bernstein_explicit P hR hK hGm hG hGexp⟩
+    bracketingNumber_le_of_lipschitz_envelope P hR hK hGm hG hGexp⟩
 
 /-! ### The remainder classes and the entropy condition -/
 
@@ -315,7 +315,7 @@ def RemEntropy {α : Type*} [MeasurableSpace α] (P : Measure α) (f : ℕ → E
 /-! ### E4 and the entropy condition -/
 
 /-- E4's bound with `J ≤ a`: `80 J (1 + J/(δ²s)) ≤ 80 a + 80 a²/(δ²s)`. -/
-private theorem e4_bound_le_of_le {J : ℝ≥0∞} {a δ s : ℝ} (ha : 0 ≤ a) (hδ : 0 < δ)
+private theorem maximal_bound_le_of_le {J : ℝ≥0∞} {a δ s : ℝ} (ha : 0 ≤ a) (hδ : 0 < δ)
     (hs : 0 < s) (hJ : J ≤ ENNReal.ofReal a) :
     ((80 : ℝ≥0) : ℝ≥0∞) * J * (1 + J / ENNReal.ofReal (δ ^ 2 * s)) ≤
       ENNReal.ofReal (80 * a + 80 * a ^ 2 / (δ ^ 2 * s)) := by
@@ -332,7 +332,7 @@ private theorem e4_bound_le_of_le {J : ℝ≥0∞} {a δ s : ℝ} (ha : 0 ≤ a)
 
 /-- E4 turns `RemEntropy` into `E* sup_{h ∈ K} |𝔾_{m n} (f n h)| → 0`, for any sample sizes
 `m n → ∞`. -/
-theorem tendsto_outerLIntegral_empProcSup
+theorem tendsto_outerLIntegral_empProcSup_of_remEntropy
     {Ω : Type u} [MeasurableSpace Ω] {Pr : Measure Ω} [IsProbabilityMeasure Pr]
     {α : Type v} [MeasurableSpace α] {P : Measure α} [IsProbabilityMeasure P]
     {X : ℕ → Ω → α} (hXm : ∀ i, Measurable (X i)) (hXi : ProbabilityTheory.iIndepFun X Pr)
@@ -369,7 +369,7 @@ theorem tendsto_outerLIntegral_empProcSup
     (hJn δ₀ hδ₀).trans (ENNReal.ofReal_le_ofReal (le_abs_self _))
   refine (EmpiricalProcess.outerLIntegral_sample_empProcSup_le hXm hXi hXl (f n '' K) hmn hδ₀
     hBall).trans
-    ((e4_bound_le_of_le ha hδ₀ hs hJ).trans (le_trans (ENNReal.ofReal_le_ofReal ?_) htε.le))
+    ((maximal_bound_le_of_le ha hδ₀ hs hJ).trans (le_trans (ENNReal.ofReal_le_ofReal ?_) htε.le))
   -- `80 a + 80 a²/(δ₀² √(m n)) ≤ t`, since `√(m n) ≥ 160 a²/(δ₀² t)`
   have hq : 80 * a ^ 2 / (δ₀ ^ 2 * Real.sqrt (m n : ℝ)) ≤ t / 2 := by
     rw [div_le_iff₀ (by positivity)]

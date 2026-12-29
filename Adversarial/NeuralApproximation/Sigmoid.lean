@@ -3,7 +3,7 @@ Copyright 2026 Tetsuya Kaji
 SPDX-License-Identifier: Apache-2.0
 -/
 
-import Adversarial.BauerKohler.Theorem3
+import Adversarial.NeuralApproximation.HierarchicalModel
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Tactic.ComputeDegree
@@ -12,15 +12,15 @@ import Mathlib.Topology.Algebra.Polynomial
 /-!
 # The logistic function is `N`-admissible
 
-`nAdmissible_sigmoid`: the logistic function `Λ` is `N`-admissible (B&K Definition 3, p. 2271)
-for every `N`. Its derivatives are polynomials in `Λ`: `Λ^{(j)} = P_j ∘ Λ` with `P_0 = X` and
+`admissibleActivation_sigmoid`: the logistic function `Λ` is `N`-admissible (B&K Definition 3, p.
+2271) for every `N`. Its derivatives are polynomials in `Λ`: `Λ^{(j)} = P_j ∘ Λ` with `P_0 = X` and
 `P_{j+1} = P_j' · X(1 − X)`. Since `Λ` takes values in `[0, 1]`, every derivative is bounded by
 the maximum of `|P_j|` on `[0, 1]`. `P_j` has degree `j + 1`, so it is not zero and has finitely
 many roots; a point `u ∈ (0, 1)` outside the roots of `P_0, …, P_N` is `Λ t` for some `t`, and
 all derivatives of orders `0, …, N` are nonzero at that `t`.
 
-`Setting.neuralNet_approx_sigmoid`: Proposition S.3.b for the logistic activation, with no
-admissibility hypothesis.
+`Setting.exists_mem_nnSieve_sigmoid_discDistSq_oracle_le`: Proposition S.3.b for the logistic
+activation, with no admissibility hypothesis.
 -/
 
 namespace Adversarial
@@ -91,8 +91,8 @@ private lemma exists_iteratedDeriv_sigmoid_ne_zero (N : ℕ) :
     Multiset.mem_toFinset.mpr ((mem_roots (sigPoly_ne_zero j)).mpr h)⟩
 
 /-- The logistic function is `N`-admissible for every `N`. -/
-theorem nAdmissible_sigmoid (N : ℕ) : External.NAdmissible N Real.sigmoid := by
-  obtain ⟨h1, h2, h3, -, -, -, h7, h8⟩ := External.nAdmissible_sigmoid_zero
+theorem admissibleActivation_sigmoid (N : ℕ) : AdmissibleActivation N Real.sigmoid := by
+  obtain ⟨h1, h2, h3, -, -, -, h7, h8⟩ := admissibleActivation_sigmoid_zero
   exact ⟨h1, h2, h3, contDiff_sigmoid.of_le le_top,
     fun j _ => exists_bound_iteratedDeriv_sigmoid j, exists_iteratedDeriv_sigmoid_ne_zero N,
     h7, h8⟩
@@ -105,20 +105,21 @@ variable {Ω : Type u} {𝒵 Θ : Type*} [MeasurableSpace Ω] [MeasurableSpace �
 
 open Filter
 
-/-- **Proposition S.3.b for the logistic activation**: `neuralNet_approx_unconditional` with
-`σ = Λ`, whose admissibility is `nAdmissible_sigmoid`. -/
-theorem neuralNet_approx_sigmoid
+/-- **Proposition S.3.b for the logistic activation**: `exists_mem_nnSieve_discDistSq_oracle_le`
+with `σ = Λ`, whose admissibility is `admissibleActivation_sigmoid`. -/
+theorem exists_mem_nnSieve_sigmoid_discDistSq_oracle_le
     (S : Setting Ω (Fin d → ℝ) 𝒵 Θ) (θ : Θ) (htail : SubexpTails (S.P₀ + S.model θ))
     {q dstar K l : ℕ} {s C B : ℝ} {L : NNReal}
     (hd1 : 1 ≤ dstar) (hd : dstar ≤ d) (hK : 1 ≤ K) (hs0 : 0 < s) (hs1 : s ≤ 1) (hC : 0 < C)
     (hL : 0 < L) {m : (Fin d → ℝ) → ℝ}
-    (hm : External.HierModel dstar K q s C B L l m)
+    (hm : HierModel dstar K q s C B L l m)
     (hDm : S.oracle θ =ᵐ[S.P₀ + S.model θ] fun x => Real.sigmoid (m x)) :
     ∃ c : ℝ, ∀ᶠ n in atTop, ∃ D ∈ nnSieve Real.sigmoid (nnWidth (q + s) q dstar n) dstar d K l
         (nnWeightBound (q + s) q dstar n),
       discDistSq (S.P₀ + S.model θ) D (S.oracle θ) ≤
         ENNReal.ofReal ((c * nnRate (q + s) q dstar n) ^ 2) :=
-  neuralNet_approx_unconditional S θ htail hd1 hd hK hs0 hs1 hC hL (nAdmissible_sigmoid q) hm
+  exists_mem_nnSieve_discDistSq_oracle_le S θ htail hd1 hd hK hs0 hs1 hC hL
+    (admissibleActivation_sigmoid q) hm
     hDm
 
 end Setting

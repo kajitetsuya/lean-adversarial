@@ -19,7 +19,8 @@ import Mathlib.Analysis.CStarAlgebra.Matrix
   direct argument: compare `ĥ = √n(θ̂ − θ₀)` with the minimizer `h̆ = 2Ĩ⁻¹Zₙ` of the quadratic
   `q(h) = −h'Zₙ + h'Ĩh/4`.
 * `map_matVec_multivariateGaussian`: `A·N(0, V) = N(0, AVA')` for a square `A`, from the
-  library's rectangular `map_multivariateGaussian_mulVec`; `posSemidef_limitCov`: `AVA` is PSD.
+  library's rectangular `map_multivariateGaussian_mulVec`; `posSemidef_mul_mul_of_isHermitian`:
+  `AVA` is PSD.
 * `boundedOuterProb_norm_of_tendstoInDistribution`: convergence in distribution gives `O*_P(1)`.
 * `Setting.normality_of_oracleNearMin`, `Setting.normality`: **Theorem 3**, the limit law
   `√n(θ̂ − θ₀) ⇝ N(0, Ĩ⁻¹(4 linVar)Ĩ⁻¹)`, carried to the possibly nonmeasurable `θ̂` by E9 and E8.
@@ -45,7 +46,7 @@ theorem map_matVec_multivariateGaussian {V : Matrix (Fin k) (Fin k) ℝ} (hV : V
     (multivariateGaussian 0 V).map (matVec A) = multivariateGaussian 0 (A * V * Aᵀ) :=
   map_multivariateGaussian_mulVec hV A
 
-theorem posSemidef_limitCov {V : Matrix (Fin k) (Fin k) ℝ} (hV : V.PosSemidef)
+theorem posSemidef_mul_mul_of_isHermitian {V : Matrix (Fin k) (Fin k) ℝ} (hV : V.PosSemidef)
     {A : Matrix (Fin k) (Fin k) ℝ} (hA : A.IsHermitian) : (A * V * A).PosSemidef := by
   have h := hV.mul_mul_conjTranspose_same A
   rwa [hA.eq] at h
@@ -93,8 +94,8 @@ variable {Ω : Type u} {𝒳 𝒵 : Type v} [MeasurableSpace Ω] [MeasurableSpac
 /-- **The conclusion of Lemma S.1** (PDF pp. 46–47, second form, with `o*_P(1 + n/m) = o*_P(1)`
 under Assumption 2): uniformly in `h` in each compact `K`,
 `n[𝕄_{θ₀+h/√n}(D_{θ₀+h/√n}) − 𝕄_{θ₀}(D_{θ₀})] = −h'Zₙ + h'Ĩh/4 + o*_P(1)`, at the version `D`.
-`Setting.lemmaS1` derives it from `PopExpansion` and the uniform negligibility of `remX`, `remZ`
-(items 8, 13–14 of `docs/Deviations.md`). -/
+`Setting.localExpansion_of_popExpansion` derives it from `PopExpansion` and the uniform
+negligibility of `remX`, `remZ` (items 8, 13–14 of `docs/Deviations.md`). -/
 def LocalExpansion (D : E → 𝒳 → ℝ) (θ₀ : E) (ℓ : 𝒳 → E) (τ : 𝒵 → E)
     (Itilde : Matrix (Fin k) (Fin k) ℝ) : Prop :=
   ∀ K : Set E, IsCompact K → ∀ ε : ℝ, 0 < ε → Tendsto (fun n : ℕ => S.μ {ω | ∃ h ∈ K, ε <
@@ -171,7 +172,7 @@ theorem normality_expansion {θ₀ : E} {D : E → 𝒳 → ℝ} {ℓ : 𝒳 →
     DistTendstoOuterProb (fun _ => S.μ) (fun (n : ℕ) ω => Real.sqrt n • (θhat n ω - θ₀))
       (fun n ω => matVec (2 • Itilde⁻¹) (S.linTerm D θ₀ ℓ τ n ω)) atTop := by
   obtain ⟨η, hη, R, hR, hall⟩ := hA3
-  obtain ⟨c, hc, hcq⟩ := posDef_exists_mul_norm_sq_le hI
+  obtain ⟨c, hc, hcq⟩ := exists_mul_norm_sq_le_quadForm hI
   -- `h̆ = 2Ĩ⁻¹Zₙ = O*_P(1)`.
   have hZb : BoundedOuterProb (fun _ => S.μ) fun n ω =>
       ‖matVec (2 • Itilde⁻¹) (S.linTerm D θ₀ ℓ τ n ω)‖ := by
@@ -293,20 +294,20 @@ theorem normality_of_oracleNearMin {κ : ℝ}
     (hm : GrowingSynthetic S.m κ) (θ₀ : E) {D : E → 𝒳 → ℝ} (hDm : ∀ θ, Measurable (D θ))
     (hD : ∀ θ x, D θ x ∈ Set.Icc 0 1) (hDae : ∀ θ, D θ =ᵐ[S.P₀ + S.model θ] S.oracle θ)
     {ν : Measure 𝒳} {ℓ : 𝒳 → E} {ℓ₂ : 𝒳 → Matrix (Fin k) (Fin k) ℝ}
-    (hA5 : S.Assumption5 ν θ₀ ℓ ℓ₂) {τ : 𝒵 → E} (hτm : Measurable τ) (hτ : MemLp τ 2 S.Pz)
-    (hτ0 : ∫ z, τ z ∂S.Pz = 0) (hS1 : S.LocalExpansion D θ₀ ℓ τ (S.tildeInfo θ₀ ℓ ℓ₂))
+    (hA5 : S.LocalRegularity ν θ₀ ℓ ℓ₂) {τ : 𝒵 → E} (hτm : Measurable τ) (hτ : MemLp τ 2 S.Pz)
+    (hτ0 : ∫ z, τ z ∂S.Pz = 0) (hS1 : S.LocalExpansion D θ₀ ℓ τ (S.adversarialInfo θ₀ ℓ ℓ₂))
     {θhat : ℕ → Ω → E} (hA3 : S.OracleNearMin θ₀ D θhat)
     (hrate : BoundedOuterProb (fun _ => S.μ) fun n ω =>
       Real.sqrt n * ‖θhat n ω - θ₀‖) :
     DistTendstoOuterProb (fun _ => S.μ) (fun (n : ℕ) ω => Real.sqrt n • (θhat n ω - θ₀))
-        (fun n ω => matVec (2 • (S.tildeInfo θ₀ ℓ ℓ₂)⁻¹) (S.linTerm D θ₀ ℓ τ n ω)) atTop ∧
+        (fun n ω => matVec (2 • (S.adversarialInfo θ₀ ℓ ℓ₂)⁻¹) (S.linTerm D θ₀ ℓ τ n ω)) atTop ∧
       WeakConv (fun _ => S.μ) (fun (n : ℕ) ω => Real.sqrt n • (θhat n ω - θ₀)) atTop
-        (multivariateGaussian 0 ((S.tildeInfo θ₀ ℓ ℓ₂)⁻¹ * (4 • S.linVar D θ₀ ℓ τ κ) *
-          (S.tildeInfo θ₀ ℓ ℓ₂)⁻¹)) := by
+        (multivariateGaussian 0 ((S.adversarialInfo θ₀ ℓ ℓ₂)⁻¹ * (4 • S.linVar D θ₀ ℓ τ κ) *
+          (S.adversarialInfo θ₀ ℓ ℓ₂)⁻¹)) := by
   have := hA5.sigmaFinite
   have hI := hA5.posDef
   obtain ⟨C, η₀, hη₀, hlip⟩ :=
-    S.hellDist_le_of_uniformDQM hA5.ac hA5.memLp_score hA5.uniformDQM
+    S.exists_hellDist_le_of_uniformDQM hA5.ac hA5.memLp_score hA5.uniformDQM
   have hCLT := S.tendstoInDistribution_linTerm hm hDm hD hDae hA5.measurable_score
     hA5.memLp_score hτm hτ hτ0
   have hZm := S.measurable_linTerm (θ₀ := θ₀) hDm hA5.measurable_score hτm
@@ -315,7 +316,7 @@ theorem normality_of_oracleNearMin {κ : ℝ}
     (boundedOuterProb_norm_of_tendstoInDistribution hCLT hZm) hη₀ hlip hA3 hrate
   refine ⟨h1, ?_⟩
   -- `h̆ₙ = 2Ĩ⁻¹Zₙ ⇝ N(0, 2Ĩ⁻¹ linVar 2Ĩ⁻¹)`.
-  set Itl := S.tildeInfo θ₀ ℓ ℓ₂ with hItl
+  set Itl := S.adversarialInfo θ₀ ℓ ℓ₂ with hItl
   set V := S.linVar D θ₀ ℓ τ κ with hVdef
   set A : Matrix (Fin k) (Fin k) ℝ := 2 • Itl⁻¹ with hAdef
   have hAc : Continuous (matVec A) :=
@@ -353,17 +354,17 @@ theorem normality {κ : ℝ}
     (hm : GrowingSynthetic S.m κ) (θ₀ : E) {D : E → 𝒳 → ℝ} (hDm : ∀ θ, Measurable (D θ))
     (hD : ∀ θ x, D θ x ∈ Set.Icc 0 1) (hDae : ∀ θ, D θ =ᵐ[S.P₀ + S.model θ] S.oracle θ)
     {ν : Measure 𝒳} {ℓ : 𝒳 → E} {ℓ₂ : 𝒳 → Matrix (Fin k) (Fin k) ℝ}
-    (hA5 : S.Assumption5 ν θ₀ ℓ ℓ₂) {τ : 𝒵 → E} (hτm : Measurable τ) (hτ : MemLp τ 2 S.Pz)
-    (hτ0 : ∫ z, τ z ∂S.Pz = 0) (hS1 : S.LocalExpansion D θ₀ ℓ τ (S.tildeInfo θ₀ ℓ ℓ₂))
+    (hA5 : S.LocalRegularity ν θ₀ ℓ ℓ₂) {τ : 𝒵 → E} (hτm : Measurable τ) (hτ : MemLp τ 2 S.Pz)
+    (hτ0 : ∫ z, τ z ∂S.Pz = 0) (hS1 : S.LocalExpansion D θ₀ ℓ τ (S.adversarialInfo θ₀ ℓ ℓ₂))
     {Dhat : ℕ → Ω → E → 𝒳 → ℝ} (hDhat : ∀ n ω θ, IsDisc (Dhat n ω θ))
     {θhat : ℕ → Ω → E} (hA3 : S.NearMinOrth θ₀ D Dhat θhat)
     (hrate : BoundedOuterProb (fun _ => S.μ) fun n ω =>
       Real.sqrt n * ‖θhat n ω - θ₀‖) :
     DistTendstoOuterProb (fun _ => S.μ) (fun (n : ℕ) ω => Real.sqrt n • (θhat n ω - θ₀))
-        (fun n ω => matVec (2 • (S.tildeInfo θ₀ ℓ ℓ₂)⁻¹) (S.linTerm D θ₀ ℓ τ n ω)) atTop ∧
+        (fun n ω => matVec (2 • (S.adversarialInfo θ₀ ℓ ℓ₂)⁻¹) (S.linTerm D θ₀ ℓ τ n ω)) atTop ∧
       WeakConv (fun _ => S.μ) (fun (n : ℕ) ω => Real.sqrt n • (θhat n ω - θ₀)) atTop
-        (multivariateGaussian 0 ((S.tildeInfo θ₀ ℓ ℓ₂)⁻¹ * (4 • S.linVar D θ₀ ℓ τ κ) *
-          (S.tildeInfo θ₀ ℓ ℓ₂)⁻¹)) :=
+        (multivariateGaussian 0 ((S.adversarialInfo θ₀ ℓ ℓ₂)⁻¹ * (4 • S.linVar D θ₀ ℓ τ κ) *
+          (S.adversarialInfo θ₀ ℓ ℓ₂)⁻¹)) :=
   S.normality_of_oracleNearMin hm θ₀ hDm hD hDae hA5 hτm hτ hτ0 hS1
     hA3.oracleNearMin hrate
 

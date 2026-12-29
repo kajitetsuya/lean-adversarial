@@ -4,7 +4,7 @@ SPDX-License-Identifier: Apache-2.0
 -/
 
 import Adversarial.Distance
-import Adversarial.External.BauerKohler
+import Adversarial.NeuralApproximation.Defs
 import Adversarial.NeuralRate
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 
@@ -15,7 +15,7 @@ Online Appendix, Assumption S.4 and Proposition S.3 with its proof (PDF pp. 57�
 arXiv:2007.06169v2). The printed neural network sieve `Λ(H^(l)_{M*,d*,d,α})` contains, for
 all large `n`, a discriminator within `c δ_n` of the oracle `D_θ` in `d_θ`. The oracle is the
 logistic function `Λ(m)` of the log density ratio `m`, and the approximant is `Λ(t)` for a network
-`t` given by Bauer and Kohler's Theorem 3 (hypothesis L1, `External.BauerKohlerApprox`).
+`t` given by Bauer and Kohler's Theorem 3 (hypothesis L1, `HierModelApproximation`).
 
 The paper bounds `d_θ(Λ ∘ t, Λ ∘ m)²` through the Lipschitz continuity of `√Λ`; it uses the
 constant `1 / (3√3)` there. This file uses the constant `1 / 2`, which is easier to prove and
@@ -26,11 +26,11 @@ enough for the rate (item 5 of `docs/Deviations.md`: explicit constants are chos
   `d(Λ ∘ t, D₀)² ≤ 2 Q(Gᶜ) + (ε² / 2) Q(univ)` for any `D₀` equal almost everywhere to `Λ ∘ m`.
   Neither `t` nor `m` needs to be measurable.
 * `SubexpTails`: the subexponential tails of Assumption S.4.
-* `exists_mem_nnSieve_discDistSq_le`: the approximation bound for `P₀ + P`. L1 is applied with
-  `ν = (P₀ + P) / 2`, `a_n = (log δ_n)²`, `M_n = nnMesh`, and `η_n = δ_n²`; the good set is the
-  closed cube `[-a_n, a_n]^d` minus a measurable hull of B&K's exceptional set, and the tails bound
-  the mass outside the cube by `δ_n²`.
-* `Setting.neuralNet_approx`: Proposition S.3.b.
+* `exists_mem_nnSieve_discDistSq_le_of_hierModelApproximation`: the approximation bound for
+  `P₀ + P`. L1 is applied with `ν = (P₀ + P) / 2`, `a_n = (log δ_n)²`, `M_n = nnMesh`, and
+  `η_n = δ_n²`; the good set is the closed cube `[-a_n, a_n]^d` minus a measurable hull of B&K's
+  exceptional set, and the tails bound the mass outside the cube by `δ_n²`.
+* `Setting.exists_mem_nnSieve_discDistSq_oracle_le_of_hierModelApproximation`: Proposition S.3.b.
 -/
 
 universe u
@@ -144,12 +144,13 @@ def SubexpTails {d : ℕ} (Q : Measure (Fin d → ℝ)) : Prop :=
 /-- The approximation bound of Proposition S.3.b for `P₀ + P`: the sieve contains, for all
 large `n`, a discriminator within `c δ_n` in `d` of any `D₀` that is `Λ ∘ m` almost everywhere,
 for a hierarchical interaction model `m`. -/
-theorem exists_mem_nnSieve_discDistSq_le (hL1 : External.BauerKohlerApprox) {d : ℕ}
+theorem exists_mem_nnSieve_discDistSq_le_of_hierModelApproximation
+    (hL1 : HierModelApproximation) {d : ℕ}
     (P₀ P : Measure (Fin d → ℝ)) [IsProbabilityMeasure P₀] [IsProbabilityMeasure P]
     (htail : SubexpTails (P₀ + P)) {σ : ℝ → ℝ} {q dstar K l : ℕ} {s C B : ℝ} {L : NNReal}
     (hd1 : 1 ≤ dstar) (hd : dstar ≤ d) (hK : 1 ≤ K) (hs0 : 0 < s) (hs1 : s ≤ 1) (hC : 0 < C)
-    (hL : 0 < L) (hσ : External.NAdmissible q σ) {m : (Fin d → ℝ) → ℝ}
-    (hm : External.HierModel dstar K q s C B L l m) {D₀ : (Fin d → ℝ) → ℝ}
+    (hL : 0 < L) (hσ : AdmissibleActivation q σ) {m : (Fin d → ℝ) → ℝ}
+    (hm : HierModel dstar K q s C B L l m) {D₀ : (Fin d → ℝ) → ℝ}
     (hD₀ : D₀ =ᵐ[P₀ + P] fun x => Real.sigmoid (m x)) :
     ∃ c : ℝ, ∀ᶠ n in atTop, ∃ D ∈ nnSieve σ (nnWidth (q + s) q dstar n) dstar d K l
         (nnWeightBound (q + s) q dstar n),
@@ -166,14 +167,14 @@ theorem exists_mem_nnSieve_discDistSq_le (hL1 : External.BauerKohlerApprox) {d :
     rw [hνdef, smul_apply, hQuniv, smul_eq_mul,
       ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top]⟩
   -- L1 with `N = q`, `c = 1`, `a_n = (log δ_n)²`, `M_n = nnMesh`, and `η_n = δ_n²`.
-  obtain ⟨n₁, hma, hmM, hseq⟩ := nnCalibration (q := q) hs0 hs1 dstar
+  obtain ⟨n₁, hma, hmM, hseq⟩ := nnMesh_calibration (q := q) hs0 hs1 dstar
   obtain ⟨c₂₉, n₀, hBK⟩ := hL1 d dstar K l q q s C B L σ ν m (nnCube (q + s) q dstar)
     (nnMesh (q + s) q dstar) (fun n => nnRate (q + s) q dstar n ^ 2) hd1 hd hK hs0 hs1 hC hL
     le_rfl hν hσ hm ⟨n₁, hma, hmM, hseq⟩ 1 one_pos
   obtain ⟨ct, hct, htl⟩ := htail
   set κ : ℝ := |c₂₉| * 2 ^ ((q : ℝ) + s) with hκ
   refine ⟨Real.sqrt (6 + κ ^ 2), ?_⟩
-  filter_upwards [eventually_ge_atTop n₀, eventually_nnMesh (q := q) hs0 dstar,
+  filter_upwards [eventually_ge_atTop n₀, eventually_nnMesh_bounds (q := q) hs0 dstar,
     (tendsto_nnCube hp q dstar).eventually htl, eventually_exp_neg_nnCube_le hp q dstar hct]
     with n hn₀ hmesh htn hexp
   obtain ⟨hwidth, hweight, herr⟩ := hmesh
@@ -185,7 +186,7 @@ theorem exists_mem_nnSieve_discDistSq_le (hL1 : External.BauerKohlerApprox) {d :
       ((dstar : ℝ) + ((q : ℝ) + s) * (2 * q + 3) + 1) / δ ^ 2 := by
     have := Real.log_natCast_nonneg n
     positivity
-  refine ⟨fun x => Real.sigmoid (hEval σ l w x), nnSieve_mono hwidth hα0 hweight ⟨w, hw, rfl⟩,
+  refine ⟨fun x => Real.sigmoid (hierNetEval σ l w x), nnSieve_mono hwidth hα0 hweight ⟨w, hw, rfl⟩,
     ?_⟩
   -- The good set: the closed cube `[-a_n, a_n]^d` minus a measurable hull of `E`.
   set T := toMeasurable ν E with hT
@@ -195,12 +196,12 @@ theorem exists_mem_nnSieve_discDistSq_le (hL1 : External.BauerKohlerApprox) {d :
     simp only [Set.ofPred_forall]
     exact MeasurableSet.iInter fun v => measurableSet_le (by fun_prop) measurable_const
   have ha0 : 0 ≤ a := sq_nonneg _
-  have hε : ∀ x ∈ G, |hEval σ l w x - m x| ≤ κ * δ := by
+  have hε : ∀ x ∈ G, |hierNetEval σ l w x - m x| ≤ κ * δ := by
     rintro x ⟨hx1, hx2⟩
     have hxE : x ∉ E := fun h => hx2 (subset_toMeasurable ν E h)
     have h0 : 0 ≤ a ^ (q + q + 3) * (nnMesh (q + s) q dstar n : ℝ) ^ (-((q : ℝ) + s)) :=
       mul_nonneg (pow_nonneg ha0 _) (Real.rpow_nonneg (Nat.cast_nonneg _) _)
-    calc |hEval σ l w x - m x| ≤
+    calc |hierNetEval σ l w x - m x| ≤
         c₂₉ * a ^ (q + q + 3) * (nnMesh (q + s) q dstar n : ℝ) ^ (-((q : ℝ) + s)) :=
           happ x hx1 hxE
       _ ≤ |c₂₉| * (a ^ (q + q + 3) * (nnMesh (q + s) q dstar n : ℝ) ^ (-((q : ℝ) + s))) := by
@@ -231,7 +232,7 @@ theorem exists_mem_nnSieve_discDistSq_le (hL1 : External.BauerKohlerApprox) {d :
           rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat]
           ring
   -- `d² ≤ 2 · 3δ_n² + (κ δ_n)²`.
-  have hmain := discDistSq_sigmoid_le (P₀ + P) (hEval σ l w) m D₀ hD₀ hG hε
+  have hmain := discDistSq_sigmoid_le (P₀ + P) (hierNetEval σ l w) m D₀ hD₀ hG hε
   rw [hQuniv] at hmain
   refine hmain.trans ?_
   have hsq : (Real.sqrt (6 + κ ^ 2) * δ) ^ 2 = 6 * δ ^ 2 + (κ * δ) ^ 2 := by
@@ -274,18 +275,20 @@ Assumption S.2 is nonempty for some `c`, as the paper's `inf_{D ∈ 𝒟_n} d_θ
 Constants: the Lipschitz constant of `√Λ` is `1/2` here (the paper has `1/(3√3)`;
 item 5 of `docs/Deviations.md`). B&K's integer `M_n` is `⌊R_n^{1/p}⌋` (`nnMesh`), and
 `nnSieve_mono` pads its sieve into the printed one. -/
-theorem neuralNet_approx (hL1 : External.BauerKohlerApprox)
+theorem exists_mem_nnSieve_discDistSq_oracle_le_of_hierModelApproximation
+    (hL1 : HierModelApproximation)
     (S : Setting Ω (Fin d → ℝ) 𝒵 Θ) (θ : Θ) (htail : SubexpTails (S.P₀ + S.model θ))
     {σ : ℝ → ℝ} {q dstar K l : ℕ} {s C B : ℝ} {L : NNReal}
     (hd1 : 1 ≤ dstar) (hd : dstar ≤ d) (hK : 1 ≤ K) (hs0 : 0 < s) (hs1 : s ≤ 1) (hC : 0 < C)
-    (hL : 0 < L) (hσ : External.NAdmissible q σ) {m : (Fin d → ℝ) → ℝ}
-    (hm : External.HierModel dstar K q s C B L l m)
+    (hL : 0 < L) (hσ : AdmissibleActivation q σ) {m : (Fin d → ℝ) → ℝ}
+    (hm : HierModel dstar K q s C B L l m)
     (hDm : S.oracle θ =ᵐ[S.P₀ + S.model θ] fun x => Real.sigmoid (m x)) :
     ∃ c : ℝ, ∀ᶠ n in atTop, ∃ D ∈ nnSieve σ (nnWidth (q + s) q dstar n) dstar d K l
         (nnWeightBound (q + s) q dstar n),
       discDistSq (S.P₀ + S.model θ) D (S.oracle θ) ≤
         ENNReal.ofReal ((c * nnRate (q + s) q dstar n) ^ 2) :=
-  exists_mem_nnSieve_discDistSq_le hL1 S.P₀ (S.model θ) htail hd1 hd hK hs0 hs1 hC hL hσ hm hDm
+  exists_mem_nnSieve_discDistSq_le_of_hierModelApproximation hL1 S.P₀ (S.model θ) htail hd1 hd hK
+    hs0 hs1 hC hL hσ hm hDm
 
 end Setting
 

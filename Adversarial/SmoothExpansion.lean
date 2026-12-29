@@ -3,7 +3,7 @@ Copyright 2026 Tetsuya Kaji
 SPDX-License-Identifier: Apache-2.0
 -/
 
-import Adversarial.LemmaS1
+import Adversarial.LocalExpansion
 import Adversarial.IntegralTaylor
 
 /-!
@@ -23,8 +23,8 @@ dominated entrywise on the ball by a `ν`-integrable `G`. So the support of `p_�
 with `θ` near `θ₀`; `P₀` may put mass where `p_θ` vanishes. There `∇p_θ` and `∇²p_θ` vanish too,
 and `ψ(·, x) = φ(p₀(x), 0) = 0` on the ball. Then:
 
-* `Setting.integrable_tildeInfoIntegrand_of_smooth`: the integrand of `Ĩ` is `P_{θ₀}`-integrable,
-  as `Assumption5.integrable_tilde` requires.
+* `Setting.integrable_adversarialInfoIntegrand_of_smooth`: the integrand of `Ĩ` is
+  `P_{θ₀}`-integrable, as `LocalRegularity.integrable_adversarialInfoIntegrand` requires.
 * `Setting.popExpansion_of_smooth`: if `θ₀` is a local minimizer of `M(θ) = M_θ(D_θ)`, then
   `M(θ₀ + g) − M(θ₀) = g'Ĩg/4 + o(‖g‖²)` (`PopExpansion`). The first-order term vanishes by
   local minimality; no first-order condition is assumed.
@@ -69,7 +69,7 @@ theorem hasDerivAt_crossEnt {a b : ℝ} (ha : 0 ≤ a) (hb : 0 < b) :
       ring
 
 /-- `∂_b log(b/(a + b)) = a/(b(a + b))` for `a ≥ 0`, `b > 0`. -/
-theorem hasDerivAt_log_div {a b : ℝ} (ha : 0 ≤ a) (hb : 0 < b) :
+theorem hasDerivAt_log_div_add {a b : ℝ} (ha : 0 ≤ a) (hb : 0 < b) :
     HasDerivAt (fun y => Real.log (y / (a + y))) (a / (b * (a + b))) b := by
   have hab : 0 < a + b := by linarith
   refine (((hasDerivAt_id' b).div ((hasDerivAt_id' b).const_add a) hab.ne').log
@@ -98,7 +98,7 @@ private theorem hasFDerivAt_crossEntGrad {a : ℝ} (ha : 0 ≤ a) {b : E → ℝ
     (hd2 : HasFDerivAt b' (Matrix.toEuclideanCLM (𝕜 := ℝ) b'') θ) :
     HasFDerivAt (fun θ' => Real.log (b θ' / (a + b θ')) • b' θ')
       (Matrix.toEuclideanCLM (𝕜 := ℝ) (crossEntHess a (b θ) (b' θ) b'')) θ := by
-  refine (((hasDerivAt_log_div ha hb).comp_hasFDerivAt θ hd1.hasFDerivAt).smul
+  refine (((hasDerivAt_log_div_add ha hb).comp_hasFDerivAt θ hd1.hasFDerivAt).smul
     hd2).congr_fderiv ?_
   ext v i
   simp only [add_apply, ContinuousLinearMap.smulRight_apply, smul_apply, Pi.smul_apply,
@@ -266,7 +266,7 @@ private theorem crossEntHess_ae_eq {ν : Measure 𝒳} [SigmaFinite ν] {p₀ q 
     (hℓ₂ : ∀ᵐ x ∂ν, ∀ i j, q'' x i j = q x * (ℓ₂ x i j + (ℓ x).ofLp i * (ℓ x).ofLp j))
     (i j : Fin k) :
     (fun x => crossEntHess (p₀ x) (q x) (q' x) (q'' x) i j) =ᵐ[ν]
-      fun x => q x * S.tildeInfoIntegrand θ₀ ℓ ℓ₂ i j x := by
+      fun x => q x * S.adversarialInfoIntegrand θ₀ ℓ ℓ₂ i j x := by
   -- `D_{θ₀} = p₀/(p₀ + q)` `P_{θ₀}`-a.e., so `ν`-a.e. where `q > 0`; where `q = 0`, both sides
   -- vanish, since `q' = q ℓ̇` and `q'' = q(ℓ̈ + ℓ̇ℓ̇')` vanish there
   have hD : ∀ᵐ x ∂ν, q x ≠ 0 → S.oracle θ₀ x = p₀ x / (p₀ x + q x) := by
@@ -281,13 +281,13 @@ private theorem crossEntHess_ae_eq {ν : Measure 𝒳} [SigmaFinite ν] {p₀ q 
   rcases (hq x).eq_or_lt with h0 | h0
   · simp [← h0]
   have hab : 0 < p₀ x + q x := by linarith [hp₀ x]
-  rw [tildeInfoIntegrand, hx h0.ne', one_sub_div hab.ne', add_sub_cancel_left]
+  rw [adversarialInfoIntegrand, hx h0.ne', one_sub_div hab.ne', add_sub_cancel_left]
   simp only [WithLp.ofLp_smul, Pi.smul_apply, smul_eq_mul]
   field_simp
 
 /-- `Ĩ`'s integrand is integrable (this discharges
-`Assumption5.integrable_tilde`). -/
-theorem integrable_tildeInfoIntegrand_of_smooth
+`LocalRegularity.integrable_adversarialInfoIntegrand`). -/
+theorem integrable_adversarialInfoIntegrand_of_smooth
     {ν : Measure 𝒳} [SigmaFinite ν] {p₀ : 𝒳 → ℝ} (hp₀m : Measurable p₀) (hp₀ : ∀ x, 0 ≤ p₀ x)
     (hP₀ : S.P₀ = ν.withDensity fun x => ENNReal.ofReal (p₀ x))
     {θ₀ : E} {δ : ℝ} (hδ : 0 < δ) {p : E → 𝒳 → ℝ} {p' : E → 𝒳 → E}
@@ -304,7 +304,7 @@ theorem integrable_tildeInfoIntegrand_of_smooth
     (hℓ : ∀ᵐ x ∂ν, p' θ₀ x = p θ₀ x • ℓ x)
     (hℓ₂ : ∀ᵐ x ∂ν, ∀ i j, p'' θ₀ x i j = p θ₀ x * (ℓ₂ x i j + (ℓ x).ofLp i * (ℓ x).ofLp j))
     (i j : Fin k) :
-    Integrable (S.tildeInfoIntegrand θ₀ ℓ ℓ₂ i j) (S.model θ₀) := by
+    Integrable (S.adversarialInfoIntegrand θ₀ ℓ ℓ₂ i j) (S.model θ₀) := by
   have h0 : θ₀ ∈ Metric.ball θ₀ δ := Metric.mem_ball_self hδ
   have hψ : Integrable (fun x => crossEntHess (p₀ x) (p θ₀ x) (p' θ₀ x) (p'' θ₀ x) i j) ν :=
     hG.mono' (measurable_crossEntHess hp₀m (hpm θ₀ h0) hp'm hp''m i j).aestronglyMeasurable
@@ -345,7 +345,7 @@ theorem popExpansion_of_smooth
     (hℓ : ∀ᵐ x ∂ν, p' θ₀ x = p θ₀ x • ℓ x)
     (hℓ₂ : ∀ᵐ x ∂ν, ∀ i j, p'' θ₀ x i j = p θ₀ x * (ℓ₂ x i j + (ℓ x).ofLp i * (ℓ x).ofLp j))
     (hmin : IsLocalMin S.oracleCrit θ₀) :
-    S.PopExpansion θ₀ (S.tildeInfo θ₀ ℓ ℓ₂) := by
+    S.PopExpansion θ₀ (S.adversarialInfo θ₀ ℓ ℓ₂) := by
   have h0 : θ₀ ∈ Metric.ball θ₀ δ := Metric.mem_ball_self hδ
   -- `M(θ) = ∫ ψ(θ, ·) dν` on the ball, with `ψ(θ, x) = φ(p₀(x), p_θ(x))`
   have hcrit : ∀ θ ∈ Metric.ball θ₀ δ, Integrable (fun x => crossEnt (p₀ x) (p θ x)) ν ∧
@@ -368,9 +368,9 @@ theorem popExpansion_of_smooth
     hG hbound
     (hmin.congr (eventually_of_mem (Metric.ball_mem_nhds θ₀ hδ) fun θ hθ => (hcrit θ hθ).2))
   -- `Ĩ = 2M`
-  have hI : S.tildeInfo θ₀ ℓ ℓ₂ = (2 : ℝ) • M := by
+  have hI : S.adversarialInfo θ₀ ℓ ℓ₂ = (2 : ℝ) • M := by
     ext i j
-    rw [tildeInfo, Matrix.of_apply, Matrix.smul_apply, hM, Matrix.of_apply, smul_eq_mul,
+    rw [adversarialInfo, Matrix.of_apply, Matrix.smul_apply, hM, Matrix.of_apply, smul_eq_mul,
       hmodel θ₀ h0]
     change 2 * ∫ x, _ ∂(ν.withDensity fun x => ((p θ₀ x).toNNReal : ℝ≥0∞)) = _
     rw [integral_withDensity_eq_integral_smul (hpm θ₀ h0).real_toNNReal]
@@ -385,7 +385,7 @@ theorem popExpansion_of_smooth
   have hgδ : θ₀ + g ∈ Metric.ball θ₀ δ := by
     rw [mem_ball_iff_norm, add_sub_cancel_left]
     exact hg.trans_le (min_le_right _ _)
-  have hq : quadForm (S.tildeInfo θ₀ ℓ ℓ₂) g / 4 = quadForm M g / 2 := by
+  have hq : quadForm (S.adversarialInfo θ₀ ℓ ℓ₂) g / 4 = quadForm M g / 2 := by
     simp only [hI, quadForm, Matrix.smul_mulVec, dotProduct_smul, smul_eq_mul]
     ring
   rw [(hcrit _ hgδ).2, (hcrit _ h0).2, hq]
@@ -399,7 +399,7 @@ theorem normality_of_smooth {κ : ℝ}
     (hm : GrowingSynthetic S.m κ) (θ₀ : E) {D : E → 𝒳 → ℝ} (hDm : ∀ θ, Measurable (D θ))
     (hD : ∀ θ x, D θ x ∈ Set.Icc 0 1) (hDae : ∀ θ, D θ =ᵐ[S.P₀ + S.model θ] S.oracle θ)
     {ν : Measure 𝒳} {ℓ : 𝒳 → E} {ℓ₂ : 𝒳 → Matrix (Fin k) (Fin k) ℝ}
-    (hA5 : S.Assumption5 ν θ₀ ℓ ℓ₂) {τ : 𝒵 → E} (hτm : Measurable τ) (hτ : MemLp τ 2 S.Pz)
+    (hA5 : S.LocalRegularity ν θ₀ ℓ ℓ₂) {τ : 𝒵 → E} (hτm : Measurable τ) (hτ : MemLp τ 2 S.Pz)
     (hτ0 : ∫ z, τ z ∂S.Pz = 0)
     {p₀ : 𝒳 → ℝ} (hp₀m : Measurable p₀) (hp₀ : ∀ x, 0 ≤ p₀ x)
     (hP₀ : S.P₀ = ν.withDensity fun x => ENNReal.ofReal (p₀ x))
@@ -427,10 +427,10 @@ theorem normality_of_smooth {κ : ℝ}
     (hrate : BoundedOuterProb (fun _ => S.μ) fun n ω =>
       Real.sqrt n * ‖θhat n ω - θ₀‖) :
     DistTendstoOuterProb (fun _ => S.μ) (fun (n : ℕ) ω => Real.sqrt n • (θhat n ω - θ₀))
-        (fun n ω => matVec (2 • (S.tildeInfo θ₀ ℓ ℓ₂)⁻¹) (S.linTerm D θ₀ ℓ τ n ω)) atTop ∧
+        (fun n ω => matVec (2 • (S.adversarialInfo θ₀ ℓ ℓ₂)⁻¹) (S.linTerm D θ₀ ℓ τ n ω)) atTop ∧
       WeakConv (fun _ => S.μ) (fun (n : ℕ) ω => Real.sqrt n • (θhat n ω - θ₀)) atTop
-        (multivariateGaussian 0 ((S.tildeInfo θ₀ ℓ ℓ₂)⁻¹ * (4 • S.linVar D θ₀ ℓ τ κ) *
-          (S.tildeInfo θ₀ ℓ ℓ₂)⁻¹)) := by
+        (multivariateGaussian 0 ((S.adversarialInfo θ₀ ℓ ℓ₂)⁻¹ * (4 • S.linVar D θ₀ ℓ τ κ) *
+          (S.adversarialInfo θ₀ ℓ ℓ₂)⁻¹)) := by
   have := hA5.sigmaFinite
   exact S.normality_of_popExpansion hm θ₀ hDm hD hDae hA5 hτm hτ hτ0
     (S.popExpansion_of_smooth hp₀m hp₀ hP₀ hδ hpm hnn hsupp hmodel hd1 hd2 hcont hp'm hp''m hG

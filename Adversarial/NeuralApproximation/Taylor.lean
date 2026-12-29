@@ -3,7 +3,7 @@ Copyright 2026 Tetsuya Kaji
 SPDX-License-Identifier: Apache-2.0
 -/
 
-import Adversarial.External.BauerKohler
+import Adversarial.NeuralApproximation.Defs
 import Mathlib.Analysis.Calculus.Taylor
 import Mathlib.RingTheory.MvPolynomial.Basic
 import Mathlib.Algebra.MvPolynomial.CommRing
@@ -169,7 +169,7 @@ private lemma iteratedDeriv_line {q : ℕ} {f : (Fin d → ℝ) → ℝ} (hf : C
 
 /-- B&K Lemma 8: Taylor's theorem with a Hölder remainder. -/
 theorem abs_sub_eval_taylorPoly_le {q : ℕ} {s C : ℝ} {f : (Fin d → ℝ) → ℝ} (hs : 0 ≤ s)
-    (hf : External.PCSmooth q s C f) (x₀ x : Fin d → ℝ) :
+    (hf : HolderSmooth q s C f) (x₀ x : Fin d → ℝ) :
     |f x - MvPolynomial.eval x (taylorPoly q f x₀)| ≤
       C / (q ! : ℝ) * ‖x - x₀‖ ^ ((q : ℝ) + s) := by
   cases q with
@@ -232,7 +232,7 @@ theorem abs_sub_eval_taylorPoly_le {q : ℕ} {s C : ℝ} {f : (Fin d → ℝ) �
 
 /-- B&K (39): the coefficient size of the Taylor polynomial at a point of the cube `[-a, a]^d`. -/
 theorem absCoeffSum_taylorPoly_le {q : ℕ} {B a : ℝ} {f : (Fin d → ℝ) → ℝ}
-    (hfb : External.DerivBounded q B f) (ha : 1 ≤ a) {x₀ : Fin d → ℝ}
+    (hfb : DerivBounded q B f) (ha : 1 ≤ a) {x₀ : Fin d → ℝ}
     (hx₀ : ∀ v, |x₀ v| ≤ a) :
     absCoeffSum (taylorPoly q f x₀) ≤ (q + 1) * (2 * (d + 1)) ^ q * B * a ^ q := by
   have hB : 0 ≤ B := (norm_nonneg _).trans (hfb 0 (Nat.zero_le q) x₀)

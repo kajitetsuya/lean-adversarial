@@ -17,11 +17,11 @@ remainders (items 8, 13–14 of `docs/Deviations.md`):
   `M(θ₀ + g) − M(θ₀) = g'Ĩg/4 + o(‖g‖²)`.
 * `Setting.remX`, `Setting.remZ`, `Setting.UniformNegligible`: the actual- and synthetic-sample
   remainders at `θ = θ₀ + h/√n`, and their negligibility uniformly over compacts.
-* `Setting.integrable_log_version`, `Setting.integrable_log_one_sub_version`: the log terms of
-  every version are integrable, so the centrings in `remX`, `remZ` are genuine.
+* `Setting.integrable_log_of_ae_eq_oracle`, `Setting.integrable_log_one_sub_of_ae_eq_oracle`: the
+  log terms of every version are integrable, so the centerings in `remX`, `remZ` are genuine.
 * `Setting.sampleCrit_sub_eq`: the exact decomposition, for every `n` (also `n = 0`).
-* `Setting.lemmaS1`: **Lemma S.1**, and `Setting.normality_of_popExpansion`: Theorem 3 with
-  Lemma S.1's hypotheses in place of `LocalExpansion`.
+* `Setting.localExpansion_of_popExpansion`: **Lemma S.1**, and `Setting.normality_of_popExpansion`:
+  Theorem 3 with Lemma S.1's hypotheses in place of `LocalExpansion`.
 -/
 
 universe u v
@@ -82,7 +82,7 @@ noncomputable def remZ (D : E → 𝒳 → ℝ) (θ₀ : E) (ℓ : 𝒳 → E) (
       ∫ z, S.scoreZ D θ₀ ℓ τ z ∂S.Pz)⟫_ℝ
 
 /-- `log D_θ ∈ L¹(P₀)` for every version `D` of the oracle. -/
-theorem integrable_log_version {D : E → 𝒳 → ℝ} (hDm : ∀ θ, Measurable (D θ))
+theorem integrable_log_of_ae_eq_oracle {D : E → 𝒳 → ℝ} (hDm : ∀ θ, Measurable (D θ))
     (hDae : ∀ θ, D θ =ᵐ[S.P₀ + S.model θ] S.oracle θ) (θ : E) :
     Integrable (fun x => Real.log (D θ x)) S.P₀ :=
   ⟨(hDm θ).log.aestronglyMeasurable, (S.integrable_log_oracle θ).2.congr
@@ -90,7 +90,7 @@ theorem integrable_log_version {D : E → 𝒳 → ℝ} (hDm : ∀ θ, Measurabl
       simp only [hx])⟩
 
 /-- `log(1 − D_θ) ∈ L¹(P_θ)` for every version `D` of the oracle. -/
-theorem integrable_log_one_sub_version {D : E → 𝒳 → ℝ} (hDm : ∀ θ, Measurable (D θ))
+theorem integrable_log_one_sub_of_ae_eq_oracle {D : E → 𝒳 → ℝ} (hDm : ∀ θ, Measurable (D θ))
     (hDae : ∀ θ, D θ =ᵐ[S.P₀ + S.model θ] S.oracle θ) (θ : E) :
     Integrable (fun x => Real.log (1 - D θ x)) (S.model θ) :=
   ⟨(measurable_const.sub (hDm θ)).log.aestronglyMeasurable,
@@ -126,7 +126,7 @@ theorem sampleCrit_sub_eq {θ₀ : E} {D : E → 𝒳 → ℝ} (hDm : ∀ θ, Me
   ring
 
 /-- **Lemma S.1** (PDF pp. 46–47; items 8, 13–14 of `docs/Deviations.md`). -/
-theorem lemmaS1 {θ₀ : E} {D : E → 𝒳 → ℝ} (hDm : ∀ θ, Measurable (D θ))
+theorem localExpansion_of_popExpansion {θ₀ : E} {D : E → 𝒳 → ℝ} (hDm : ∀ θ, Measurable (D θ))
     (hD : ∀ θ x, D θ x ∈ Set.Icc 0 1) (hDae : ∀ θ, D θ =ᵐ[S.P₀ + S.model θ] S.oracle θ)
     {ℓ : 𝒳 → E} (hℓm : Measurable ℓ) (hℓ : MemLp ℓ 2 (S.model θ₀)) {τ : 𝒵 → E}
     (hτ : MemLp τ 2 S.Pz) (hτ0 : ∫ z, τ z ∂S.Pz = 0) {Itilde : Matrix (Fin k) (Fin k) ℝ}
@@ -197,20 +197,21 @@ theorem normality_of_popExpansion {κ : ℝ}
     (hm : GrowingSynthetic S.m κ) (θ₀ : E) {D : E → 𝒳 → ℝ} (hDm : ∀ θ, Measurable (D θ))
     (hD : ∀ θ x, D θ x ∈ Set.Icc 0 1) (hDae : ∀ θ, D θ =ᵐ[S.P₀ + S.model θ] S.oracle θ)
     {ν : Measure 𝒳} {ℓ : 𝒳 → E} {ℓ₂ : 𝒳 → Matrix (Fin k) (Fin k) ℝ}
-    (hA5 : S.Assumption5 ν θ₀ ℓ ℓ₂) {τ : 𝒵 → E} (hτm : Measurable τ) (hτ : MemLp τ 2 S.Pz)
-    (hτ0 : ∫ z, τ z ∂S.Pz = 0) (hpop : S.PopExpansion θ₀ (S.tildeInfo θ₀ ℓ ℓ₂))
+    (hA5 : S.LocalRegularity ν θ₀ ℓ ℓ₂) {τ : 𝒵 → E} (hτm : Measurable τ) (hτ : MemLp τ 2 S.Pz)
+    (hτ0 : ∫ z, τ z ∂S.Pz = 0) (hpop : S.PopExpansion θ₀ (S.adversarialInfo θ₀ ℓ ℓ₂))
     (hX : S.UniformNegligible (S.remX D θ₀ ℓ)) (hZ : S.UniformNegligible (S.remZ D θ₀ ℓ τ))
     {Dhat : ℕ → Ω → E → 𝒳 → ℝ} (hDhat : ∀ n ω θ, IsDisc (Dhat n ω θ))
     {θhat : ℕ → Ω → E} (hA3 : S.NearMinOrth θ₀ D Dhat θhat)
     (hrate : BoundedOuterProb (fun _ => S.μ) fun n ω =>
       Real.sqrt n * ‖θhat n ω - θ₀‖) :
     DistTendstoOuterProb (fun _ => S.μ) (fun (n : ℕ) ω => Real.sqrt n • (θhat n ω - θ₀))
-        (fun n ω => matVec (2 • (S.tildeInfo θ₀ ℓ ℓ₂)⁻¹) (S.linTerm D θ₀ ℓ τ n ω)) atTop ∧
+        (fun n ω => matVec (2 • (S.adversarialInfo θ₀ ℓ ℓ₂)⁻¹) (S.linTerm D θ₀ ℓ τ n ω)) atTop ∧
       WeakConv (fun _ => S.μ) (fun (n : ℕ) ω => Real.sqrt n • (θhat n ω - θ₀)) atTop
-        (multivariateGaussian 0 ((S.tildeInfo θ₀ ℓ ℓ₂)⁻¹ * (4 • S.linVar D θ₀ ℓ τ κ) *
-          (S.tildeInfo θ₀ ℓ ℓ₂)⁻¹)) := by
+        (multivariateGaussian 0 ((S.adversarialInfo θ₀ ℓ ℓ₂)⁻¹ * (4 • S.linVar D θ₀ ℓ τ κ) *
+          (S.adversarialInfo θ₀ ℓ ℓ₂)⁻¹)) := by
   exact S.normality hm θ₀ hDm hD hDae hA5 hτm hτ hτ0
-    (S.lemmaS1 hDm hD hDae hA5.measurable_score hA5.memLp_score hτ hτ0 hpop hX hZ) hDhat hA3
+    (S.localExpansion_of_popExpansion hDm hD hDae hA5.measurable_score hA5.memLp_score hτ hτ0 hpop
+    hX hZ) hDhat hA3
     hrate
 
 end Setting

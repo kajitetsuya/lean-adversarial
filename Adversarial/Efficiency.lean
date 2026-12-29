@@ -10,8 +10,8 @@ import Adversarial.Normality
 
 Under Assumption 7 (`P₀ = P_{θ₀}`), with the version `D_{θ₀} ≡ 1/2` and `τ = 0`:
 
-* `Setting.tildeInfo_eq_fisherInfo`: `Ĩ_{θ₀} = I_{θ₀}`.
-* `Setting.linVar_eq_of_correct`: `linVar = ((1 + κ)/4) I_{θ₀}`.
+* `Setting.adversarialInfo_eq_fisherInfo`: `Ĩ_{θ₀} = I_{θ₀}`.
+* `Setting.linVar_eq_smul_fisherInfo`: `linVar = ((1 + κ)/4) I_{θ₀}`.
 * `Setting.efficiency`: **Corollary 4** (PDF p. 31),
   `√n(θ̂ − θ₀) = I⁻¹√n(ℙ₀ − ℙ_{θ₀})ℓ̇ + o*_P(1) ⇝ N(0, (1 + κ) I⁻¹)`.
 -/
@@ -54,9 +54,9 @@ variable {Ω : Type u} {𝒳 𝒵 : Type v} [MeasurableSpace Ω] [MeasurableSpac
   [MeasurableSpace 𝒵] (S : Setting Ω 𝒳 𝒵 (EuclideanSpace ℝ (Fin k)))
 
 /-- Under Assumption 7, `Ĩ_{θ₀} = I_{θ₀}`. -/
-theorem tildeInfo_eq_fisherInfo {θ₀ : E} (hA7 : S.P₀ = S.model θ₀) {ν : Measure 𝒳}
-    {ℓ : 𝒳 → E} {ℓ₂ : 𝒳 → Matrix (Fin k) (Fin k) ℝ} (hA5 : S.Assumption5 ν θ₀ ℓ ℓ₂) :
-    S.tildeInfo θ₀ ℓ ℓ₂ = S.fisherInfo θ₀ ℓ := by
+theorem adversarialInfo_eq_fisherInfo {θ₀ : E} (hA7 : S.P₀ = S.model θ₀) {ν : Measure 𝒳}
+    {ℓ : 𝒳 → E} {ℓ₂ : 𝒳 → Matrix (Fin k) (Fin k) ℝ} (hA5 : S.LocalRegularity ν θ₀ ℓ ℓ₂) :
+    S.adversarialInfo θ₀ ℓ ℓ₂ = S.fisherInfo θ₀ ℓ := by
   have hc : ∀ i, MemLp (fun x => (ℓ x).ofLp i) 2 (S.model θ₀) :=
     fun i => memLp_ofLp hA5.memLp_score i
   -- `D_{θ₀} = 1/2` `P_{θ₀}`-a.e.
@@ -68,7 +68,7 @@ theorem tildeInfo_eq_fisherInfo {θ₀ : E} (hA7 : S.P₀ = S.model θ₀) {ν :
   have hh := hA5.integrable_hess i j
   have hinfo := congrFun (congrFun hA5.info_eq i) j
   simp only [fisherInfo, secondMoment, of_apply, Matrix.neg_apply] at hinfo
-  simp only [tildeInfo, fisherInfo, secondMoment, of_apply]
+  simp only [adversarialInfo, fisherInfo, secondMoment, of_apply]
   rw [integral_congr_ae (g := fun x => 1 / 2 * ((ℓ x).ofLp i * (ℓ x).ofLp j) +
       (ℓ₂ x i j + (ℓ x).ofLp i * (ℓ x).ofLp j) * Real.log (1 - 1 / 2)) ?_]
   · have hsum : Integrable (fun x => ℓ₂ x i j + (ℓ x).ofLp i * (ℓ x).ofLp j) (S.model θ₀) :=
@@ -77,12 +77,12 @@ theorem tildeInfo_eq_fisherInfo {θ₀ : E} (hA7 : S.P₀ = S.model θ₀) {ν :
       integral_mul_const, integral_add hh hii, hinfo]
     ring
   · filter_upwards [hhalf] with x hx
-    simp only [tildeInfoIntegrand, hx]
+    simp only [adversarialInfoIntegrand, hx]
 
 /-- Under Assumption 7 with `D θ₀ ≡ 1/2` and `τ = 0`, `linVar = ((1 + κ)/4) • I_{θ₀}`. -/
-theorem linVar_eq_of_correct {θ₀ : E} (hA7 : S.P₀ = S.model θ₀) {D : E → 𝒳 → ℝ}
+theorem linVar_eq_smul_fisherInfo {θ₀ : E} (hA7 : S.P₀ = S.model θ₀) {D : E → 𝒳 → ℝ}
     (hhalf : D θ₀ = fun _ => 1 / 2) {ν : Measure 𝒳} {ℓ : 𝒳 → E}
-    {ℓ₂ : 𝒳 → Matrix (Fin k) (Fin k) ℝ} (hA5 : S.Assumption5 ν θ₀ ℓ ℓ₂) (κ : ℝ) :
+    {ℓ₂ : 𝒳 → Matrix (Fin k) (Fin k) ℝ} (hA5 : S.LocalRegularity ν θ₀ ℓ ℓ₂) (κ : ℝ) :
     S.linVar D θ₀ ℓ 0 κ = ((1 + κ) / 4) • S.fisherInfo θ₀ ℓ := by
   have := hA5.sigmaFinite
   have hℓ := hA5.memLp_score
@@ -118,7 +118,8 @@ theorem efficiency {κ : ℝ}
     (hD : ∀ θ x, D θ x ∈ Set.Icc 0 1) (hDae : ∀ θ, D θ =ᵐ[S.P₀ + S.model θ] S.oracle θ)
     (hA7 : S.P₀ = S.model θ₀) (hhalf : D θ₀ = fun _ => 1 / 2)
     {ν : Measure 𝒳} {ℓ : 𝒳 → E} {ℓ₂ : 𝒳 → Matrix (Fin k) (Fin k) ℝ}
-    (hA5 : S.Assumption5 ν θ₀ ℓ ℓ₂) (hS1 : S.LocalExpansion D θ₀ ℓ 0 (S.tildeInfo θ₀ ℓ ℓ₂))
+    (hA5 : S.LocalRegularity ν θ₀ ℓ ℓ₂)
+    (hS1 : S.LocalExpansion D θ₀ ℓ 0 (S.adversarialInfo θ₀ ℓ ℓ₂))
     {Dhat : ℕ → Ω → E → 𝒳 → ℝ} (hDhat : ∀ n ω θ, IsDisc (Dhat n ω θ))
     {θhat : ℕ → Ω → E} (hA3 : S.NearMinOrth θ₀ D Dhat θhat)
     (hrate : BoundedOuterProb (fun _ => S.μ) fun n ω =>
@@ -129,11 +130,11 @@ theorem efficiency {κ : ℝ}
             (S.m n : ℝ)⁻¹ • ∑ j ∈ Finset.range (S.m n), ℓ (S.T θ₀ (S.Z j ω))))) atTop ∧
       WeakConv (fun _ => S.μ) (fun (n : ℕ) ω => Real.sqrt n • (θhat n ω - θ₀)) atTop
         (multivariateGaussian 0 ((1 + κ) • (S.fisherInfo θ₀ ℓ)⁻¹)) := by
-  have hItI := S.tildeInfo_eq_fisherInfo hA7 hA5
+  have hItI := S.adversarialInfo_eq_fisherInfo hA7 hA5
   have hI : (S.fisherInfo θ₀ ℓ).PosDef := hItI ▸ hA5.posDef
   obtain ⟨h1, h2⟩ := S.normality hm θ₀ hDm hD hDae hA5 (τ := 0) measurable_const
     (memLp_const 0) (by simp) hS1 hDhat hA3 hrate
-  rw [S.linVar_eq_of_correct hA7 hhalf hA5 κ, hItI] at h2
+  rw [S.linVar_eq_smul_fisherInfo hA7 hhalf hA5 κ, hItI] at h2
   rw [hItI] at h1
   set I := S.fisherInfo θ₀ ℓ with hIdef
   -- `2Ĩ⁻¹Zₙ = I⁻¹√n(ℙ₀ − ℙ_{θ₀})ℓ̇`, pointwise.

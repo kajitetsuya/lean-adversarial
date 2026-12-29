@@ -4,8 +4,8 @@ SPDX-License-Identifier: Apache-2.0
 -/
 
 import Adversarial.HierNet
-import Adversarial.External.BauerKohler
-import Adversarial.BauerKohler.PowerNet
+import Adversarial.NeuralApproximation.Defs
+import Adversarial.NeuralApproximation.PolynomialNetwork
 
 /-!
 # Networks on cubes (Bauer and Kohler, Lemmas 6 and 7)
@@ -16,25 +16,25 @@ Bauer and Kohler, Supplement A, pp. 14-19.
   `∏ᵥ [loᵥ, loᵥ + h]`, `cubeInner lo h δ` is the cube shrunk by `δ` and `cubeOuter lo h δ` is
   the complement of the cube enlarged by `δ`; points in the strip between them get no claim.
 - Lemma 7 (`exists_localPolyNet`): for a polynomial `P`, a network in
-  `F_{C(d+N,d)(N+1), d, d}` with `μ₀ = 0` and weights bounded by type (`FBounded`). Its error is
-  `c₂₂ · absCoeffSum P · a^(N+3) · M^(−p)` on `cubeInner` ∩ [−a,a]^d, and its size is
+  `F_{C(d+N,d)(N+1), d, d}` with `μ₀ = 0` and weights bounded by type (`TwoLayerBounded`). Its error
+  is `c₂₂ · absCoeffSum P · a^(N+3) · M^(−p)` on `cubeInner` ∩ [−a,a]^d, and its size is
   `c₂₃ · absCoeffSum P · M^(−d−2p)` on `cubeOuter`.
 
-`FBounded` bounds the coefficients of `F_{M*,d*,e,α}` by type (`μ`, `λ`, `θ`).
+`TwoLayerBounded` bounds the coefficients of `F_{M*,d*,e,α}` by type (`μ`, `λ`, `θ`).
 -/
 
 namespace Adversarial
 
 /-- The coefficients of `F_{M*,d*,e,α}` bounded by type: `μ` by `bμ`, `λ` by `bl`, `θ` by
 `bθ`. -/
-def FBounded {M dstar e : ℕ} (w : FIdx M dstar e → ℝ) (bμ bl bθ : ℝ) : Prop :=
+def TwoLayerBounded {M dstar e : ℕ} (w : TwoLayerIdx M dstar e → ℝ) (bμ bl bθ : ℝ) : Prop :=
   (∀ i, |w (.mu i)| ≤ bμ) ∧ |w .mu0| ≤ bμ ∧ (∀ i j, |w (.lam i j)| ≤ bl) ∧
     (∀ i, |w (.lam0 i)| ≤ bl) ∧ (∀ i j v, |w (.th i j v)| ≤ bθ) ∧
     ∀ i j, |w (.th0 i j)| ≤ bθ
 
 /-- Bounds by type give the bound `max bμ (max bl bθ)` on every coefficient. -/
-theorem abs_le_of_fBounded {M dstar e : ℕ} {w : FIdx M dstar e → ℝ} {bμ bl bθ : ℝ}
-    (h : FBounded w bμ bl bθ) (i : FIdx M dstar e) : |w i| ≤ max bμ (max bl bθ) := by
+theorem TwoLayerBounded.abs_le {M dstar e : ℕ} {w : TwoLayerIdx M dstar e → ℝ} {bμ bl bθ : ℝ}
+    (h : TwoLayerBounded w bμ bl bθ) (i : TwoLayerIdx M dstar e) : |w i| ≤ max bμ (max bl bθ) := by
   obtain ⟨h1, h2, h3, h4, h5, h6⟩ := h
   have hμ : bμ ≤ max bμ (max bl bθ) := le_max_left _ _
   have hl : bl ≤ max bμ (max bl bθ) := (le_max_left _ _).trans (le_max_right _ _)
@@ -56,7 +56,7 @@ def cubeOuter {d : ℕ} (lo : Fin d → ℝ) (h δ : ℝ) : Set (Fin d → ℝ) 
   {x | ∃ v, x v ≤ lo v - δ ∨ lo v + h + δ ≤ x v}
 
 /-- Lower tail of an admissible `σ`: `σ y ≤ ε` for `y ≤ -1/ε`. -/
-private lemma sigma_le_of_le_neg {N : ℕ} {σ : ℝ → ℝ} (hσ : External.NAdmissible N σ) {ε y : ℝ}
+private lemma sigma_le_of_le_neg {N : ℕ} {σ : ℝ → ℝ} (hσ : AdmissibleActivation N σ) {ε y : ℝ}
     (hε : 0 < ε) (hy : y ≤ -(1 / ε)) : σ y ≤ ε := by
   have hε' : 0 < 1 / ε := one_div_pos.2 hε
   have hy0 : y < 0 := by linarith
@@ -69,7 +69,7 @@ private lemma sigma_le_of_le_neg {N : ℕ} {σ : ℝ → ℝ} (hσ : External.NA
   linarith [le_abs_self (σ y)]
 
 /-- Upper tail of an admissible `σ`: `1 - ε ≤ σ y` for `1/ε ≤ y`. -/
-private lemma one_sub_le_sigma {N : ℕ} {σ : ℝ → ℝ} (hσ : External.NAdmissible N σ) {ε y : ℝ}
+private lemma one_sub_le_sigma {N : ℕ} {σ : ℝ → ℝ} (hσ : AdmissibleActivation N σ) {ε y : ℝ}
     (hε : 0 < ε) (hy : 1 / ε ≤ y) : 1 - ε ≤ σ y := by
   have hε' : 0 < 1 / ε := one_div_pos.2 hε
   have hy0 : 0 < y := by linarith
@@ -84,7 +84,7 @@ private lemma one_sub_le_sigma {N : ℕ} {σ : ℝ → ℝ} (hσ : External.NAdm
 /-- **B&K Lemma 6, cubes.** For an `N`-admissible `σ`, the `2d`-node network
 `∑ₗ σ(⟨uₗ, x⟩ + u₀ₗ)` is at most `2dε` on `cubeInner lo h δ` and at least `1 - ε` on
 `cubeOuter lo h δ`, with weights at most `1/(εδ)` and biases at most `(‖lo‖ + |h|)/(εδ)`. -/
-theorem exists_cubeIndNet {d N : ℕ} {σ : ℝ → ℝ} (hσ : External.NAdmissible N σ)
+theorem exists_cubeIndNet {d N : ℕ} {σ : ℝ → ℝ} (hσ : AdmissibleActivation N σ)
     (lo : Fin d → ℝ) (h : ℝ) {δ ε : ℝ} (hδ : 0 < δ) (hε : 0 < ε) :
     ∃ (u : Fin (2 * d) → Fin d → ℝ) (u₀ : Fin (2 * d) → ℝ),
       (∀ l v, |u l v| ≤ 1 / (ε * δ)) ∧ (∀ l, |u₀ l| ≤ (‖lo‖ + |h|) / (ε * δ)) ∧
@@ -179,7 +179,7 @@ theorem exists_cubeIndNet {d N : ℕ} {σ : ℝ → ℝ} (hσ : External.NAdmiss
 /-- The identity sub-network: B&K Lemma 4 with `N = 1`, two neurons with outer weights at most
 `c₁₅ R` and inner weights at most `1 / R`. The error is multiplied by `N`: for `N = 0` the weights
 are zero and no approximation is claimed (item 48 of `docs/Deviations.md`). -/
-private lemma exists_idNet {N : ℕ} {σ : ℝ → ℝ} (hσ : External.NAdmissible N σ) {t : ℝ}
+private lemma exists_idNet {N : ℕ} {σ : ℝ → ℝ} (hσ : AdmissibleActivation N σ) {t : ℝ}
     (ht : ∀ j ≤ N, iteratedDeriv j σ t ≠ 0) :
     ∃ c₁₅ c₁₆ : ℝ, 0 ≤ c₁₅ ∧ 0 ≤ c₁₆ ∧ ∀ R : ℝ, 0 < R → ∃ β γ : Fin 2 → ℝ,
       (∀ k, |β k| ≤ c₁₅ * R) ∧ (∀ k, |γ k| ≤ 1 / R) ∧
@@ -189,7 +189,7 @@ private lemma exists_idNet {N : ℕ} {σ : ℝ → ℝ} (hσ : External.NAdmissi
       fun y => by simp⟩⟩
     simp only [Pi.zero_apply, abs_zero]
     exact (one_div_pos.2 hR).le
-  · obtain ⟨c₁₅, c₁₆, h⟩ := exists_powNet (nAdmissible_mono hσ hN) (ht 1 hN)
+  · obtain ⟨c₁₅, c₁₆, h⟩ := exists_powNet (AdmissibleActivation.mono hσ hN) (ht 1 hN)
     refine ⟨max c₁₅ 0, max c₁₆ 0, le_max_right _ _, le_max_right _ _, fun R hR => ?_⟩
     obtain ⟨β, γ, hβ, hγ, herr⟩ := h R hR
     refine ⟨β, γ, fun k => ?_, fun k => ?_, fun y => ?_⟩
@@ -217,7 +217,7 @@ identity neuron `(k, v)`, `-B` for each cube neuron, `λᵢ₀ = A₀ᵢ`; inner
 with bias `t` for the identity neuron `(k, v)`, and `u`, `u₀` for the cube neurons. -/
 private noncomputable def locW {K d : ℕ} (b A₀ : Fin K → ℝ) (A : Fin K → Fin d → ℝ)
     (β γ : Fin 2 → ℝ) (t B : ℝ) (u : Fin (2 * d) → Fin d → ℝ) (u₀ : Fin (2 * d) → ℝ) :
-    FIdx K d d → ℝ
+    TwoLayerIdx K d d → ℝ
   | .mu i => b i
   | .mu0 => 0
   | .lam i j => Sum.elim (fun l => A i ((idxI d).symm l).2 * β ((idxI d).symm l).1)
@@ -229,13 +229,13 @@ private noncomputable def locW {K d : ℕ} (b A₀ : Fin K → ℝ) (A : Fin K �
   | .th0 _ j => Sum.elim (fun _ => t) u₀ ((idxJ d).symm j)
 
 /-- The localized network in closed form. -/
-private lemma fEval_locW {K d : ℕ} (σ : ℝ → ℝ) (b A₀ : Fin K → ℝ) (A : Fin K → Fin d → ℝ)
+private lemma twoLayerEval_locW {K d : ℕ} (σ : ℝ → ℝ) (b A₀ : Fin K → ℝ) (A : Fin K → Fin d → ℝ)
     (β γ : Fin 2 → ℝ) (t B : ℝ) (u : Fin (2 * d) → Fin d → ℝ) (u₀ : Fin (2 * d) → ℝ)
     (x : Fin d → ℝ) :
-    fEval σ (locW b A₀ A β γ t B u u₀) x =
+    twoLayerEval σ (locW b A₀ A β γ t B u u₀) x =
       ∑ i, b i * σ (∑ v, A i v * ∑ k, β k * σ (γ k * x v + t) + A₀ i -
         B * ∑ l, σ (∑ v, u l v * x v + u₀ l)) := by
-  simp only [fEval, locW, add_zero]
+  simp only [twoLayerEval, locW, add_zero]
   refine Finset.sum_congr rfl fun i _ => ?_
   have hid : ∑ l : Fin (2 * d), A i ((idxI d).symm l).2 * β ((idxI d).symm l).1 *
       σ (∑ w, (if w = ((idxI d).symm l).2 then γ ((idxI d).symm l).1 else 0) * x w + t) =
@@ -258,7 +258,7 @@ private lemma fEval_locW {K d : ℕ} (σ : ℝ → ℝ) (b A₀ : Fin K → ℝ)
   ring
 
 /-- Bounds by type for `locW`, with `B = Md R^(N+2)` and the cube neurons' `ε = 1/(Md R^(2N+3))`. -/
-private lemma locW_fBounded {K d N : ℕ} {c₁₅ c₂₀ S R Md t h δ : ℝ} {lo : Fin d → ℝ}
+private lemma locW_twoLayerBounded {K d N : ℕ} {c₁₅ c₂₀ S R Md t h δ : ℝ} {lo : Fin d → ℝ}
     (hc₁₅ : 0 ≤ c₁₅) (hc₂₀ : 0 ≤ c₂₀) (hS : 0 ≤ S) (hR : 1 ≤ R) (hMd : 1 ≤ Md) (hδ : 0 < δ)
     {b A₀ : Fin K → ℝ} {A : Fin K → Fin d → ℝ} {β γ : Fin 2 → ℝ}
     {u : Fin (2 * d) → Fin d → ℝ} {u₀ : Fin (2 * d) → ℝ}
@@ -267,7 +267,7 @@ private lemma locW_fBounded {K d N : ℕ} {c₁₅ c₂₀ S R Md t h δ : ℝ} 
     (hγ : ∀ k, |γ k| ≤ 1 / R ^ (N + 1))
     (hu : ∀ l v, |u l v| ≤ 1 / (1 / (Md * R ^ (2 * N + 3)) * δ))
     (hu₀ : ∀ l, |u₀ l| ≤ (‖lo‖ + |h|) / (1 / (Md * R ^ (2 * N + 3)) * δ)) :
-    FBounded (locW b A₀ A β γ t (Md * R ^ (N + 2)) u u₀) (c₂₀ * S * R ^ N)
+    TwoLayerBounded (locW b A₀ A β γ t (Md * R ^ (N + 2)) u u₀) (c₂₀ * S * R ^ N)
       ((1 + |t| + N + N * c₁₅) * (Md * R ^ (N + 2)))
       ((1 + |t| + N + N * c₁₅) * (1 + ‖lo‖ + |h|) * (1 + 1 / δ) * (Md * R ^ (2 * N + 3))) := by
   have hR0 : 0 < R := by linarith
@@ -325,7 +325,7 @@ private lemma locW_fBounded {K d N : ℕ} {c₁₅ c₂₀ S R Md t h δ : ℝ} 
       (le_mul_of_one_le_left hXE0 hc1).trans_eq (mul_assoc _ _ _).symm
     rw [h1]
     linarith
-  unfold FBounded
+  unfold TwoLayerBounded
   rw [hXform]
   refine ⟨fun i => hb i, ?_, fun i j => ?_, fun i => ?_, fun i j v => ?_, fun i j => ?_⟩
   · simp only [locW, abs_zero]
@@ -509,7 +509,7 @@ private lemma interior_bound {K d N : ℕ} {σ : ℝ → ℝ} {L c₁₆ c₁₇
 
 /-- Exterior estimate (Supplement A p. 17): each identity sub-network is at most `Σₖ|βₖ|`, so each
 outer argument is at most `-B/2`, and each outer `σ` at most `2/B`. -/
-private lemma exterior_bound {K d N : ℕ} {σ : ℝ → ℝ} (hσ : External.NAdmissible N σ)
+private lemma exterior_bound {K d N : ℕ} {σ : ℝ → ℝ} (hσ : AdmissibleActivation N σ)
     {c₁₅ c₂₀ S R Md t Cs : ℝ} (hR : 1 ≤ R) (hMd : 1 ≤ Md)
     (hRM : 2 * (2 * d * N * c₁₅ + |t| + N + 1) ≤ R ^ 2)
     {b A₀ : Fin K → ℝ} {A : Fin K → Fin d → ℝ} {β γ : Fin 2 → ℝ} {x : Fin d → ℝ}
@@ -601,20 +601,20 @@ The network takes the `Σᵢ bᵢ σ(Aᵢ·x + A₀ᵢ)` of `exists_polyNet` (`R
 `xᵥ` inside by Lemma 4's two-neuron identity (`R^(N+1)`), and subtracts `B = M^(d+p(N+2))` times
 the cube indicator of `exists_cubeIndNet` (`ε = M^(-d-p(2N+3))`). -/
 theorem exists_localPolyNet {d N : ℕ} {σ : ℝ → ℝ}
-    (hσ : External.NAdmissible N σ) {t : ℝ} (ht : ∀ j ≤ N, iteratedDeriv j σ t ≠ 0)
+    (hσ : AdmissibleActivation N σ) {t : ℝ} (ht : ∀ j ≤ N, iteratedDeriv j σ t ≠ 0)
     {p : ℝ} (hp : 0 < p) :
     ∃ c₂₀ c₂₂ c₂₃ c₂₅ : ℝ, ∃ M₀ : ℕ, ∀ M : ℕ, M₀ ≤ M → ∀ a : ℝ, 1 ≤ a →
       ∀ P : MvPolynomial (Fin d) ℝ, P.totalDegree ≤ N →
       ∀ (lo : Fin d → ℝ) (h δ : ℝ), 0 < δ →
-      ∃ w : FIdx ((d + N).choose d * (N + 1)) d d → ℝ, w .mu0 = 0 ∧
-        FBounded w (c₂₀ * absCoeffSum P * (M : ℝ) ^ ((N : ℝ) * p))
+      ∃ w : TwoLayerIdx ((d + N).choose d * (N + 1)) d d → ℝ, w .mu0 = 0 ∧
+        TwoLayerBounded w (c₂₀ * absCoeffSum P * (M : ℝ) ^ ((N : ℝ) * p))
           (c₂₅ * (M : ℝ) ^ ((d : ℝ) + p * (N + 2)))
           (c₂₅ * (1 + ‖lo‖ + |h|) * (1 + 1 / δ) * (M : ℝ) ^ ((d : ℝ) + p * (2 * N + 3))) ∧
         (∀ x ∈ cubeInner lo h δ, (∀ v, |x v| ≤ a) →
-          |fEval σ w x - MvPolynomial.eval x P| ≤
+          |twoLayerEval σ w x - MvPolynomial.eval x P| ≤
             c₂₂ * absCoeffSum P * a ^ (N + 3) * (M : ℝ) ^ (-p)) ∧
         ∀ x ∈ cubeOuter lo h δ,
-          |fEval σ w x| ≤ c₂₃ * absCoeffSum P * (M : ℝ) ^ (-((d : ℝ) + 2 * p)) := by
+          |twoLayerEval σ w x| ≤ c₂₃ * absCoeffSum P * (M : ℝ) ^ (-((d : ℝ) + 2 * p)) := by
   obtain ⟨c₁₇, c₂₀, hpoly⟩ := exists_polyNet (d := d) hσ (ht N le_rfl)
   obtain ⟨c₁₅, c₁₆, hc₁₅, hc₁₆, hidn⟩ := exists_idNet hσ ht
   obtain ⟨L, hLip⟩ := hσ.2.1
@@ -671,13 +671,13 @@ theorem exists_localPolyNet {d N : ℕ} {σ : ℝ → ℝ}
     (hb i).trans (mul_le_mul_of_nonneg_right
       (mul_le_mul_of_nonneg_right (le_max_left _ _) hS) (by positivity))
   refine ⟨locW b A₀ A β γ t (Md * R ^ (N + 2)) u u₀, rfl, ?_, ?_, ?_⟩
-  · exact locW_fBounded hc₁₅ hc₂₀ hS hR hMd hδ hb' hA hA₀ hβ hγ hu hu₀
+  · exact locW_twoLayerBounded hc₁₅ hc₂₀ hS hR hMd hδ hb' hA hA₀ hβ hγ hu hu₀
   · intro x hx hxa
-    rw [fEval_locW]
+    rw [twoLayerEval_locW]
     exact interior_bound hL L.2 hc₁₆ hc₂₀ hS hR hMd ha hb' hA hid hxa (hpe a ha x hxa)
       (Finset.sum_nonneg fun l _ => (hσ.2.2.1 _).1) (hin x hx)
   · intro x hx
-    rw [fEval_locW]
+    rw [twoLayerEval_locW]
     exact exterior_bound hσ hR hMd hRM hb' hA hA₀ hβ (hout x hx)
 
 end Adversarial

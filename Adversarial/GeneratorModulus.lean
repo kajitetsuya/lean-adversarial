@@ -36,7 +36,7 @@ open EmpiricalProcess.MEstimators (locSup)
 /-! ### Scalar facts -/
 
 /-- E4's bound with `J ≤ A r` at radius `2r`: `80 J (1 + J/(4r²s)) ≤ 80 A r + 20 A²/s`. -/
-private theorem e4_bound_le {J : ℝ≥0∞} {A r s : ℝ} (hA : 0 ≤ A) (hr : 0 < r) (hs : 0 < s)
+private theorem maximal_bound_le {J : ℝ≥0∞} {A r s : ℝ} (hA : 0 ≤ A) (hr : 0 < r) (hs : 0 < s)
     (hJ : J ≤ ENNReal.ofReal (A * r)) :
     ((80 : ℝ≥0) : ℝ≥0∞) * J * (1 + J / ENNReal.ofReal ((2 * r) ^ 2 * s)) ≤
       ENNReal.ofReal (80 * A * r + 20 * A ^ 2 * s⁻¹) := by
@@ -96,7 +96,7 @@ noncomputable def paramClass (D : Θ → 𝒳 → ℝ) (θ₀ : Θ) (δ : ℝ) :
 and `h̃(θ, θ₀) ≤ δ`), here the difference `logRatioZ` at the version `D` over
 `h̃(θ, θ₀) < δ`. -/
 noncomputable def paramClassZ (D : Θ → 𝒳 → ℝ) (θ₀ : Θ) (δ : ℝ) : Set (𝒵 → ℝ) :=
-  S.logRatioZ D θ₀ '' {θ | S.hTildeDist θ θ₀ < δ}
+  S.logRatioZ D θ₀ '' {θ | S.invertedHellDist θ θ₀ < δ}
 
 /-- **Assumption 1**, in the form its proof of Theorem 2′ uses:
 `J_[](2δ, 𝓜¹_δ, ‖·‖_{P₀,B}) ≲ δ` and `J_[](2δ, 𝓜²_δ, ‖·‖_{P̃₀,B}) ≲ δ` for every `δ > 0`. It
@@ -159,13 +159,13 @@ theorem bernsteinFun_logRatio_le {D : Θ → 𝒳 → ℝ}
       (ne_top_of_le_ne_top ENNReal.ofNat_ne_top (hellSq_le_two _ _))]
   rw [bernsteinFun, e]
   exact rpow_half_le_two_mul (hellDist_nonneg _ _)
-    (bernsteinFunSq_log_oracleDisc_ratio_le S.P₀ (S.model θ₀) (S.model θ)) hh
+    (bernsteinFunSq_log_oracleDisc_div_le S.P₀ (S.model θ₀) (S.model θ)) hh
 
 /-- Lemma S.3 at a version, synthetic side: `‖·‖_{P̃₀,B} ≤ 2 h̃(θ, θ₀)`
 (constant `4` for the square, as p. 42 uses; p. 49 prints `8`). -/
 theorem bernsteinFun_logRatioZ_le {D : Θ → 𝒳 → ℝ}
     (hDae : ∀ θ, D θ =ᵐ[S.P₀ + S.model θ] S.oracle θ) (θ₀ θ : Θ) :
-    bernsteinFun S.Pz (S.logRatioZ D θ₀ θ) ≤ ENNReal.ofReal (2 * S.hTildeDist θ θ₀) := by
+    bernsteinFun S.Pz (S.logRatioZ D θ₀ θ) ≤ ENNReal.ofReal (2 * S.invertedHellDist θ θ₀) := by
   have hae : ∀ θ', ∀ᵐ z ∂S.Pz, D θ' (S.T θ' z) = S.oracle θ' (S.T θ' z) := fun θ' =>
     ae_of_ae_map (S.measurable_T θ').aemeasurable
       ((hDae θ').filter_mono (ae_mono (Measure.le_add_left le_rfl)))
@@ -176,12 +176,13 @@ theorem bernsteinFun_logRatioZ_le {D : Θ → 𝒳 → ℝ}
     filter_upwards [hae θ₀, hae θ, S.one_sub_oracle_pos_ae θ₀, S.one_sub_oracle_pos_ae θ]
       with z h₀ h₁ p₀ p₁
     rw [logRatioZ, h₀, h₁, Real.log_div p₀.ne' p₁.ne']
-  have hh : S.hTildeSq θ₀ θ ≤ ENNReal.ofReal (S.hTildeDist θ θ₀ ^ 2) := by
-    rw [hTildeSq_comm, hTildeDist, Real.sq_sqrt ENNReal.toReal_nonneg, ENNReal.ofReal_toReal
-      (ne_top_of_le_ne_top ENNReal.ofNat_ne_top (S.hTildeSq_le_four _ _))]
+  have hh : S.invertedHellSq θ₀ θ ≤ ENNReal.ofReal (S.invertedHellDist θ θ₀ ^ 2) := by
+    rw [invertedHellSq_comm, invertedHellDist, Real.sq_sqrt ENNReal.toReal_nonneg,
+      ENNReal.ofReal_toReal
+      (ne_top_of_le_ne_top ENNReal.ofNat_ne_top (S.invertedHellSq_le_four _ _))]
   rw [bernsteinFun, e]
-  exact rpow_half_le_two_mul (S.hTildeDist_nonneg _ _)
-    (S.bernsteinFunSq_log_one_sub_oracle_ratio_le θ₀ θ) hh
+  exact rpow_half_le_two_mul (S.invertedHellDist_nonneg _ _)
+    (S.bernsteinFunSq_log_one_sub_oracle_div_le θ₀ θ) hh
 
 /-! ### The modulus -/
 
@@ -237,7 +238,7 @@ theorem outerLIntegral_modulus_le (θ₀ : Θ)
     (hJ : ∀ δ : ℝ, 0 < δ →
       bBracketingIntegral S.P₀ (2 * δ) (S.paramClass D θ₀ δ) ≤ ENNReal.ofReal (A * δ) ∧
       bBracketingIntegral S.Pz (2 * δ) (S.paramClassZ D θ₀ δ) ≤ ENNReal.ofReal (A * δ))
-    (hCθ : ∀ θ, S.hTildeDist θ θ₀ ≤ C * hellDist (S.model θ) (S.model θ₀))
+    (hCθ : ∀ θ, S.invertedHellDist θ θ₀ ≤ C * hellDist (S.model θ) (S.model θ₀))
     {n : ℕ} (hn : 0 < n) (hmn : 0 < S.m n) {δ : ℝ} (hδ : 0 < δ) :
     outerLIntegral S.μ (fun ω => ENNReal.ofReal (Real.sqrt n) *
       locSup (fun θ => -S.sampleCrit n θ (D θ) ω + popCrit S.P₀ (S.model θ) (S.oracle θ))
@@ -262,8 +263,8 @@ theorem outerLIntegral_modulus_le (θ₀ : Θ)
     simp only [locSup, ENNReal.mul_iSup]
     refine iSup₂_le fun θ hθ => ?_
     have key := S.sqrt_mul_modulus_eq hDm hDae θ₀ θ hn hmn ω
-    have hθ' : S.hTildeDist θ θ₀ < δ' :=
-      calc S.hTildeDist θ θ₀ ≤ C * hellDist (S.model θ) (S.model θ₀) := hCθ θ
+    have hθ' : S.invertedHellDist θ θ₀ < δ' :=
+      calc S.invertedHellDist θ θ₀ ≤ C * hellDist (S.model θ) (S.model θ₀) := hCθ θ
         _ ≤ C * δ := mul_le_mul_of_nonneg_left hθ.le hC
         _ < δ' := by rw [hδ'_def]; linarith
     calc ENNReal.ofReal (Real.sqrt n) * ENNReal.ofReal
@@ -305,7 +306,7 @@ theorem outerLIntegral_modulus_le (θ₀ : Θ)
       (ENNReal.ofReal_le_ofReal (by linarith))⟩
   have hB₂ : ∀ f ∈ F₂, Measurable f ∧ bernsteinFun S.Pz f ≤ ENNReal.ofReal (2 * δ') := by
     rintro f ⟨θ, hθ, rfl⟩
-    have hθ' : S.hTildeDist θ θ₀ < δ' := hθ
+    have hθ' : S.invertedHellDist θ θ₀ < δ' := hθ
     exact ⟨(measurable_const.sub ((hDm θ₀).comp (S.measurable_T θ₀))).log.sub
       (measurable_const.sub ((hDm θ).comp (S.measurable_T θ))).log,
       (S.bernsteinFun_logRatioZ_le hDae θ₀ θ).trans (ENNReal.ofReal_le_ofReal (by linarith))⟩
@@ -341,8 +342,8 @@ theorem outerLIntegral_modulus_le (θ₀ : Θ)
         ENNReal.ofReal (Real.sqrt ((n : ℝ) / S.m n)) *
           ENNReal.ofReal (80 * A * δ' + 20 * A ^ 2 * (Real.sqrt (S.m n : ℝ))⁻¹) := by
         gcongr
-        · exact hE₁.trans (e4_bound_le hA hδ hsn (hJ δ hδ).1)
-        · exact hE₂.trans (e4_bound_le hA hδ' hsm (hJ δ' hδ').2)
+        · exact hE₁.trans (maximal_bound_le hA hδ hsn (hJ δ hδ).1)
+        · exact hE₂.trans (maximal_bound_le hA hδ' hsm (hJ δ' hδ').2)
     _ = ENNReal.ofReal (80 * A * δ + 20 * A ^ 2 * (Real.sqrt n)⁻¹ +
           Real.sqrt ((n : ℝ) / S.m n) * (80 * A * ((C + 1) * δ) +
             20 * A ^ 2 * (Real.sqrt ((n : ℝ) / S.m n) * (Real.sqrt n)⁻¹))) := by

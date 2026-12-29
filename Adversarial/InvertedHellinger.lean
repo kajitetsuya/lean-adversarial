@@ -12,10 +12,10 @@ import Adversarial.LogRatio
 PDF p. 23 and Online Appendix, Lemma S.3 (PDF p. 49).
 
 * `Setting.odds`: the oracle odds `D_θ/(1 − D_θ)`, a version of `dP₀/dP_θ` under `P_θ`.
-* `Setting.hTildeSq`, `Setting.hTildeDist`: `h̃(θ₁, θ₂)² = P̃₀(√(p₀/p_{θ₁} ∘ T_{θ₁}) −
+* `Setting.invertedHellSq`, `Setting.invertedHellDist`: `h̃(θ₁, θ₂)² = P̃₀(√(p₀/p_{θ₁} ∘ T_{θ₁}) −
   √(p₀/p_{θ₂} ∘ T_{θ₂}))²` and its square root. `h̃ ≤ 2`, so Assumption 1's local bound
-  `h̃ = O(h)` near `θ₀` holds globally (`Setting.hTildeDist_le_of_local`).
-* `Setting.bernsteinFunSq_log_one_sub_oracle_ratio_le`: Lemma S.3, second display, with
+  `h̃ = O(h)` near `θ₀` holds globally (`Setting.invertedHellDist_le_of_local`).
+* `Setting.bernsteinFunSq_log_one_sub_oracle_div_le`: Lemma S.3, second display, with
   constant `4`.
 -/
 
@@ -37,12 +37,12 @@ noncomputable def odds (θ : Θ) (x : 𝒳) : ℝ := S.oracle θ x / (1 - S.orac
 
 /-- `h̃(θ₁, θ₂)² = P̃₀(√(p₀/p_{θ₁} ∘ T_{θ₁}) − √(p₀/p_{θ₂} ∘ T_{θ₂}))²`, with the oracle odds
 `S.odds` for `p₀/p_θ` (PDF p. 23). -/
-noncomputable def hTildeSq (θ₁ θ₂ : Θ) : ℝ≥0∞ :=
+noncomputable def invertedHellSq (θ₁ θ₂ : Θ) : ℝ≥0∞ :=
   ∫⁻ z, ENNReal.ofReal
     ((Real.sqrt (S.odds θ₁ (S.T θ₁ z)) - Real.sqrt (S.odds θ₂ (S.T θ₂ z))) ^ 2) ∂S.Pz
 
 /-- `h̃(θ₁, θ₂)`. -/
-noncomputable def hTildeDist (θ₁ θ₂ : Θ) : ℝ := Real.sqrt (S.hTildeSq θ₁ θ₂).toReal
+noncomputable def invertedHellDist (θ₁ θ₂ : Θ) : ℝ := Real.sqrt (S.invertedHellSq θ₁ θ₂).toReal
 
 /-- The oracle odds are a version of `dP₀/dP_θ` under `P_θ`. -/
 theorem odds_ae_eq_rnDeriv (θ : Θ) :
@@ -72,13 +72,13 @@ theorem odds_ae_eq_rnDeriv (θ : Θ) :
   rw [h1, ← hm', ENNReal.toReal_mul, mul_div_cancel_right₀ _ hb.ne']
 
 /-- `h̃` is symmetric. -/
-theorem hTildeSq_comm (θ₁ θ₂ : Θ) : S.hTildeSq θ₁ θ₂ = S.hTildeSq θ₂ θ₁ := by
+theorem invertedHellSq_comm (θ₁ θ₂ : Θ) : S.invertedHellSq θ₁ θ₂ = S.invertedHellSq θ₂ θ₁ := by
   refine lintegral_congr fun z => ?_
   rw [sub_sq_comm]
 
 /-- `h̃(θ, θ) = 0`. -/
-theorem hTildeSq_self (θ : Θ) : S.hTildeSq θ θ = 0 := by
-  simp [hTildeSq]
+theorem invertedHellSq_self (θ : Θ) : S.invertedHellSq θ θ = 0 := by
+  simp [invertedHellSq]
 
 /-- The odds composed with `T_θ` are measurable. -/
 private theorem measurable_odds_comp (θ : Θ) :
@@ -112,8 +112,8 @@ private theorem ofReal_sqrt_sq_le (a : ℝ) :
     simp
 
 /-- `h̃² ≤ 4`. -/
-theorem hTildeSq_le_four (θ₁ θ₂ : Θ) : S.hTildeSq θ₁ θ₂ ≤ 4 := by
-  calc S.hTildeSq θ₁ θ₂
+theorem invertedHellSq_le_four (θ₁ θ₂ : Θ) : S.invertedHellSq θ₁ θ₂ ≤ 4 := by
+  calc S.invertedHellSq θ₁ θ₂
       ≤ ∫⁻ z, (2 * ENNReal.ofReal (S.odds θ₁ (S.T θ₁ z)) +
           2 * ENNReal.ofReal (S.odds θ₂ (S.T θ₂ z))) ∂S.Pz := by
         refine lintegral_mono fun z => ?_
@@ -135,26 +135,26 @@ theorem hTildeSq_le_four (θ₁ θ₂ : Θ) : S.hTildeSq θ₁ θ₂ ≤ 4 := by
     _ = 4 := by norm_num
 
 /-- `h̃ ≥ 0`. -/
-theorem hTildeDist_nonneg (θ₁ θ₂ : Θ) : 0 ≤ S.hTildeDist θ₁ θ₂ :=
+theorem invertedHellDist_nonneg (θ₁ θ₂ : Θ) : 0 ≤ S.invertedHellDist θ₁ θ₂ :=
   Real.sqrt_nonneg _
 
 /-- `h̃ ≤ 2`. -/
-theorem hTildeDist_le_two (θ₁ θ₂ : Θ) : S.hTildeDist θ₁ θ₂ ≤ 2 := by
-  have h4 : (S.hTildeSq θ₁ θ₂).toReal ≤ 4 := by
-    simpa using ENNReal.toReal_mono (by norm_num) (S.hTildeSq_le_four θ₁ θ₂)
-  calc S.hTildeDist θ₁ θ₂ ≤ Real.sqrt 4 := Real.sqrt_le_sqrt h4
+theorem invertedHellDist_le_two (θ₁ θ₂ : Θ) : S.invertedHellDist θ₁ θ₂ ≤ 2 := by
+  have h4 : (S.invertedHellSq θ₁ θ₂).toReal ≤ 4 := by
+    simpa using ENNReal.toReal_mono (by norm_num) (S.invertedHellSq_le_four θ₁ θ₂)
+  calc S.invertedHellDist θ₁ θ₂ ≤ Real.sqrt 4 := Real.sqrt_le_sqrt h4
     _ = 2 := by rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
 
 /-- Assumption 1's `h̃ = O(h)` near `θ₀` holds globally, since `h̃ ≤ 2`. -/
-theorem hTildeDist_le_of_local (θ₀ : Θ) {C η : ℝ} (_hC : 0 ≤ C) (hη : 0 < η)
+theorem invertedHellDist_le_of_local (θ₀ : Θ) {C η : ℝ} (_hC : 0 ≤ C) (hη : 0 < η)
     (hloc : ∀ θ, hellDist (S.model θ) (S.model θ₀) < η →
-      S.hTildeDist θ θ₀ ≤ C * hellDist (S.model θ) (S.model θ₀)) :
-    ∀ θ, S.hTildeDist θ θ₀ ≤ max C (2 / η) * hellDist (S.model θ) (S.model θ₀) := by
+      S.invertedHellDist θ θ₀ ≤ C * hellDist (S.model θ) (S.model θ₀)) :
+    ∀ θ, S.invertedHellDist θ θ₀ ≤ max C (2 / η) * hellDist (S.model θ) (S.model θ₀) := by
   intro θ
   have hh := hellDist_nonneg (S.model θ) (S.model θ₀)
   rcases lt_or_ge (hellDist (S.model θ) (S.model θ₀)) η with hlt | hge
   · exact (hloc θ hlt).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) hh)
-  · calc S.hTildeDist θ θ₀ ≤ 2 := S.hTildeDist_le_two θ θ₀
+  · calc S.invertedHellDist θ θ₀ ≤ 2 := S.invertedHellDist_le_two θ θ₀
       _ = 2 / η * η := by field_simp
       _ ≤ 2 / η * hellDist (S.model θ) (S.model θ₀) := by gcongr
       _ ≤ max C (2 / η) * hellDist (S.model θ) (S.model θ₀) :=
@@ -181,12 +181,12 @@ private theorem one_div_one_add_odds {d : ℝ} (hd : 0 < 1 - d) :
 
 /-- **Lemma S.3**, second display, with constant `4` (item 5 of `docs/Deviations.md`):
 `‖log((1 − D_{θ₁}) ∘ T_{θ₁} / (1 − D_{θ₂}) ∘ T_{θ₂})‖²_{P̃₀,B} ≤ 4 h̃(θ₁, θ₂)²`. -/
-theorem bernsteinFunSq_log_one_sub_oracle_ratio_le (θ₁ θ₂ : Θ) :
+theorem bernsteinFunSq_log_one_sub_oracle_div_le (θ₁ θ₂ : Θ) :
     bernsteinFunSq S.Pz (fun z =>
       Real.log ((1 - S.oracle θ₁ (S.T θ₁ z)) / (1 - S.oracle θ₂ (S.T θ₂ z)))) ≤
-      4 * S.hTildeSq θ₁ θ₂ := by
+      4 * S.invertedHellSq θ₁ θ₂ := by
   have hD : ∀ θ x, 0 ≤ S.oracle θ x := fun _ _ => oracleDisc_nonneg _
-  unfold bernsteinFunSq hTildeSq
+  unfold bernsteinFunSq invertedHellSq
   rw [← lintegral_const_mul' _ _ (by norm_num : (4 : ℝ≥0∞) ≠ ∞)]
   refine lintegral_mono_ae ?_
   filter_upwards [S.one_sub_oracle_pos_ae θ₁, S.one_sub_oracle_pos_ae θ₂] with z h₁ h₂

@@ -107,7 +107,8 @@ private theorem bridge {μ Q : Measure 𝒳} [IsFiniteMeasure μ] [IsFiniteMeasu
     rw [hx, hy, ENNReal.toReal_ofReal hx0, ENNReal.toReal_ofReal (hD.2 x).1.le, sub_sq_comm]
 
 /-- Upper bound, `P₀` side. -/
-theorem bernsteinFunSq_log_disc_le [IsFiniteMeasure P₀] [IsFiniteMeasure P] (hD : IsDisc D)
+theorem bernsteinFunSq_log_div_oracleDisc_le [IsFiniteMeasure P₀] [IsFiniteMeasure P]
+    (hD : IsDisc D)
     (hc : 1 < c) (hδ : 0 < δ) (hδ1 : δ ≤ 1) :
     bernsteinFunSq P₀ (fun x => δ * Real.log (D x / oracleDisc P₀ P x)) ≤
       ENNReal.ofReal (2 * δ ^ 2 * (1 + Real.sqrt c) ^ 2) *
@@ -119,7 +120,7 @@ theorem bernsteinFunSq_log_disc_le [IsFiniteMeasure P₀] [IsFiniteMeasure P] (h
   exact bernsteinSq_le_hellingerSq_add_tailPower hc hδ hδ1
 
 /-- Lower bound, `P₀` side. -/
-theorem mul_tailPower_le_bernsteinFunSq_log_disc [IsFiniteMeasure P₀] [IsFiniteMeasure P]
+theorem mul_tailPower_le_bernsteinFunSq_log_div_oracleDisc [IsFiniteMeasure P₀] [IsFiniteMeasure P]
     (hD : IsDisc D) (hc : 1 < c) (hδ : 0 < δ) :
     ENNReal.ofReal (2 * (1 - c ^ (-δ) * (1 + δ * Real.log c))) *
         tailPower P₀ (fun x => oracleDisc P₀ P x / D x) c δ ≤
@@ -130,7 +131,7 @@ theorem mul_tailPower_le_bernsteinFunSq_log_disc [IsFiniteMeasure P₀] [IsFinit
   exact mul_tailPower_le_bernsteinSq hc hδ
 
 /-- Upper bound, `P_θ` side. -/
-theorem bernsteinFunSq_log_one_sub_disc_le [IsFiniteMeasure P₀] [IsFiniteMeasure P]
+theorem bernsteinFunSq_log_one_sub_div_le [IsFiniteMeasure P₀] [IsFiniteMeasure P]
     (hD : IsDisc D) (hc : 1 < c) (hδ : 0 < δ) (hδ1 : δ ≤ 1) :
     bernsteinFunSq P
         (fun x => δ * Real.log ((1 - D x) / (1 - oracleDisc P₀ P x))) ≤
@@ -145,7 +146,7 @@ theorem bernsteinFunSq_log_one_sub_disc_le [IsFiniteMeasure P₀] [IsFiniteMeasu
   exact bernsteinSq_le_hellingerSq_add_tailPower hc hδ hδ1
 
 /-- Lower bound, `P_θ` side. -/
-theorem mul_tailPower_le_bernsteinFunSq_log_one_sub_disc [IsFiniteMeasure P₀]
+theorem mul_tailPower_le_bernsteinFunSq_log_one_sub_div [IsFiniteMeasure P₀]
     [IsFiniteMeasure P] (hD : IsDisc D) (hc : 1 < c) (hδ : 0 < δ) :
     ENNReal.ofReal (2 * (1 - c ^ (-δ) * (1 + δ * Real.log c))) *
         tailPower P (fun x => (1 - oracleDisc P₀ P x) / (1 - D x)) c δ ≤
@@ -183,11 +184,11 @@ theorem tailCond_iff_bernsteinCond [IsFiniteMeasure P₀] [IsFiniteMeasure P]
       rw [ENNReal.ofReal]; push_cast; rfl
     rw [hcoe]
     constructor
-    · calc _ ≤ _ := bernsteinFunSq_log_disc_le hD hc hδ hδ1
+    · calc _ ≤ _ := bernsteinFunSq_log_div_oracleDisc_le hD hc hδ hδ1
         _ ≤ ENNReal.ofReal B * discHellSq (P₀ + P) D (oracleDisc P₀ P) +
             2 * (M * discHellSq (P₀ + P) D (oracleDisc P₀ P)) := by gcongr
         _ = _ := by ring
-    · calc _ ≤ _ := bernsteinFunSq_log_one_sub_disc_le hD hc hδ hδ1
+    · calc _ ≤ _ := bernsteinFunSq_log_one_sub_div_le hD hc hδ hδ1
         _ ≤ ENNReal.ofReal B *
               discHellSq (P₀ + P) (fun x => 1 - D x) (fun x => 1 - oracleDisc P₀ P x) +
             2 * (M * discHellSq (P₀ + P) (fun x => 1 - D x)
@@ -217,7 +218,7 @@ theorem tailCond_iff_bernsteinCond [IsFiniteMeasure P₀] [IsFiniteMeasure P]
             (ENNReal.inv_mul_cancel_left (by exact_mod_cast hL0) ENNReal.coe_ne_top).symm
         _ ≤ (L : ℝ≥0∞)⁻¹ * (C * b) := by gcongr
         _ = _ := by ring
-    exact ⟨key _ _ ((hLe ▸ mul_tailPower_le_bernsteinFunSq_log_disc hD hc hδ).trans h₁),
-      key _ _ ((hLe ▸ mul_tailPower_le_bernsteinFunSq_log_one_sub_disc hD hc hδ).trans h₂)⟩
+    exact ⟨key _ _ ((hLe ▸ mul_tailPower_le_bernsteinFunSq_log_div_oracleDisc hD hc hδ).trans h₁),
+      key _ _ ((hLe ▸ mul_tailPower_le_bernsteinFunSq_log_one_sub_div hD hc hδ).trans h₂)⟩
 
 end Adversarial

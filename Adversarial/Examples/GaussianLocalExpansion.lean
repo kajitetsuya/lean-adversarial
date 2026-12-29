@@ -3,19 +3,19 @@ Copyright 2026 Tetsuya Kaji
 SPDX-License-Identifier: Apache-2.0
 -/
 
-import Adversarial.Examples.GaussExpansion
+import Adversarial.Examples.GaussianExpansion
 import Adversarial.UniformRemainder
 
 /-!
 # Lemma S.1 for the Gaussian location model
 
-For the extension `GaussLoc.ext` at `θ₀ = 0`, with the oracle versions `discX`, score
-`ℓ̇(x) = x`, and `τ = 0`:
+For the extension `GaussianLocation.extSetting` at `θ₀ = 0`, with the oracle versions `discExt`,
+score `ℓ̇(x) = x`, and `τ = 0`:
 
-* `GaussLoc.uniformNegligible_remX`, `GaussLoc.uniformNegligible_remZ`: the two remainder
-  processes are negligible uniformly over compacts, by the local linearization theorem of
+* `GaussianLocation.uniformNegligible_remX`, `GaussianLocation.uniformNegligible_remZ`: the two
+  remainder processes are negligible uniformly over compacts, by the local linearization theorem of
   `lean-empirical-process` (no entropy condition is needed);
-* `GaussLoc.localExpansion`: the conclusion of Lemma S.1.
+* `GaussianLocation.localExpansion`: the conclusion of Lemma S.1.
 
 Both follow from the Lipschitz sufficient condition
 `tendsto_outerLIntegral_empProcSup_remFun_of_lipschitz` with `ρ = 1` and the square-integrable
@@ -25,7 +25,7 @@ envelope `|y| + 2`. On `ball 0 1`, with `t = θ 0`, `log D_θ(x) = log Λ(t²/2 
 `0` are `−x/2 = −(1 − D_{θ₀}(x)) x` and `z/2 = D_{θ₀}(T_{θ₀} z) z`.
 -/
 
-namespace Adversarial.GaussLoc
+namespace Adversarial.GaussianLocation
 
 open MeasureTheory ProbabilityTheory Filter Adversarial.Setting
 open scoped Topology
@@ -35,17 +35,17 @@ local notation "E1" => EuclideanSpace ℝ (Fin 1)
 /-! ### The log terms on the ball -/
 
 /-- On the ball, `log D_θ(x) = log Λ(t²/2 + s t x)` with `t = θ 0` and `s = −1`. -/
-private theorem log_discX {θ : E1} (hθ : ‖θ‖ ≤ 1) (x : ℝ) :
-    Real.log (discX θ x) = Real.log (Real.sigmoid (θ 0 ^ 2 / 2 + (-1) * θ 0 * x)) := by
-  rw [discX_eq θ hθ]
+private theorem log_discExt {θ : E1} (hθ : ‖θ‖ ≤ 1) (x : ℝ) :
+    Real.log (discExt θ x) = Real.log (Real.sigmoid (θ 0 ^ 2 / 2 + (-1) * θ 0 * x)) := by
+  rw [discExt_eq θ hθ]
   congr 2
   ring
 
 /-- On the ball, `log(1 − D_θ(T_θ z)) = log Λ(t²/2 + s t z)` with `t = θ 0` and `s = 1`. -/
-private theorem log_one_sub_discX {θ : E1} (hθ : ‖θ‖ ≤ 1) (z : ℝ) :
-    Real.log (1 - discX θ (GaussLoc.ext.T θ z)) =
+private theorem log_one_sub_discExt {θ : E1} (hθ : ‖θ‖ ≤ 1) (z : ℝ) :
+    Real.log (1 - discExt θ (GaussianLocation.extSetting.T θ z)) =
       Real.log (Real.sigmoid (θ 0 ^ 2 / 2 + 1 * θ 0 * z)) := by
-  rw [ext_T θ hθ, discX_eq θ hθ, ← Real.sigmoid_neg]
+  rw [extSetting_T θ hθ, discExt_eq θ hθ, ← Real.sigmoid_neg]
   congr 2
   ring
 
@@ -84,11 +84,12 @@ private theorem hasGradientAt_log_sigmoid_quad (s y : ℝ) :
     (hasDerivAt_log_sigmoid_quad s y)
 
 /-- The gradient of `θ ↦ log D_θ(x)` at `θ₀` is `−(1 − D_{θ₀}(x)) ℓ̇(x)`. -/
-private theorem hasGradientAt_log_discX (x : ℝ) :
-    HasGradientAt (fun θ => Real.log (discX θ x))
-      (-GaussLoc.ext.scoreX discX (θ₀E : E1) score x) (θ₀E : E1) := by
-  have hv : -GaussLoc.ext.scoreX discX (θ₀E : E1) score x = ((-1) * x / 2) • score 1 := by
-    rw [Setting.scoreX, discX_zero]
+private theorem hasGradientAt_log_discExt (x : ℝ) :
+    HasGradientAt (fun θ => Real.log (discExt θ x))
+      (-GaussianLocation.extSetting.scoreX discExt (θ₀E : E1) score x) (θ₀E : E1) := by
+  have hv : -GaussianLocation.extSetting.scoreX discExt (θ₀E : E1) score x =
+      ((-1) * x / 2) • score 1 := by
+    rw [Setting.scoreX, discExt_zero]
     ext i
     rw [Fin.fin_one_eq_zero i]
     simp [score]
@@ -96,15 +97,16 @@ private theorem hasGradientAt_log_discX (x : ℝ) :
   rw [hv, θ₀E_coe]
   refine (hasGradientAt_log_sigmoid_quad (-1) x).congr_of_eventuallyEq ?_
   filter_upwards [Metric.ball_mem_nhds (0 : E1) one_pos] with θ hθ
-  exact log_discX (mem_ball_zero_iff.1 hθ).le x
+  exact log_discExt (mem_ball_zero_iff.1 hθ).le x
 
 /-- The gradient of `θ ↦ log(1 − D_θ(T_θ z))` at `θ₀` is `D_{θ₀}(T_{θ₀} z) ℓ̇(T_{θ₀} z)`
 (`scoreZ` with `τ = 0`). -/
-private theorem hasGradientAt_log_one_sub_discX (z : ℝ) :
-    HasGradientAt (fun θ => Real.log (1 - discX θ (GaussLoc.ext.T θ z)))
-      (GaussLoc.ext.scoreZ discX (θ₀E : E1) score 0 z) (θ₀E : E1) := by
-  have hv : GaussLoc.ext.scoreZ discX (θ₀E : E1) score 0 z = (1 * z / 2) • score 1 := by
-    rw [Setting.scoreZ, ext_T_θ₀E, discX_zero]
+private theorem hasGradientAt_log_one_sub_discExt (z : ℝ) :
+    HasGradientAt (fun θ => Real.log (1 - discExt θ (GaussianLocation.extSetting.T θ z)))
+      (GaussianLocation.extSetting.scoreZ discExt (θ₀E : E1) score 0 z) (θ₀E : E1) := by
+  have hv : GaussianLocation.extSetting.scoreZ discExt (θ₀E : E1) score 0 z =
+      (1 * z / 2) • score 1 := by
+    rw [Setting.scoreZ, extSetting_T_θ₀E, discExt_zero]
     ext i
     rw [Fin.fin_one_eq_zero i]
     simp [score]
@@ -112,15 +114,15 @@ private theorem hasGradientAt_log_one_sub_discX (z : ℝ) :
   rw [hv, θ₀E_coe]
   refine (hasGradientAt_log_sigmoid_quad 1 z).congr_of_eventuallyEq ?_
   filter_upwards [Metric.ball_mem_nhds (0 : E1) one_pos] with θ hθ
-  exact log_one_sub_discX (mem_ball_zero_iff.1 hθ).le z
+  exact log_one_sub_discExt (mem_ball_zero_iff.1 hθ).le z
 
 /-! ### Lemma S.1 -/
 
-private theorem measurable_discX (θ : E1) : Measurable (discX θ) :=
-  (isDisc_discX θ).1
+private theorem measurable_discExt (θ : E1) : Measurable (discExt θ) :=
+  (isDisc_discExt θ).1
 
-private theorem discX_mem_Icc (θ : E1) (x : ℝ) : discX θ x ∈ Set.Icc 0 1 :=
-  ⟨((isDisc_discX θ).2 x).1.le, ((isDisc_discX θ).2 x).2.le⟩
+private theorem discExt_mem_Icc (θ : E1) (x : ℝ) : discExt θ x ∈ Set.Icc 0 1 :=
+  ⟨((isDisc_discExt θ).2 x).1.le, ((isDisc_discExt θ).2 x).2.le⟩
 
 private theorem measurable_abs_add_two : Measurable fun y : ℝ => |y| + 2 :=
   (continuous_abs.add continuous_const).measurable
@@ -130,46 +132,55 @@ private theorem memLp_abs_add_two : MemLp (fun y : ℝ => |y| + 2) 2 (gaussianRe
 
 /-- `remX` is negligible uniformly over compacts, by the Lipschitz condition. -/
 theorem uniformNegligible_remX :
-    GaussLoc.ext.UniformNegligible (GaussLoc.ext.remX discX (θ₀E : E1) score) :=
-  GaussLoc.ext.uniformNegligible_remX_of_tendsto measurable_discX discX_mem_Icc discX_ae_eq
-    assumption5.measurable_score assumption5.memLp_score fun _ hK =>
-    tendsto_outerLIntegral_empProcSup_remFun_of_lipschitz GaussLoc.ext.measurable_X
-      GaussLoc.ext.indep_X GaussLoc.ext.law_X (g := fun θ x => Real.log (discX θ x))
-      (ġ := fun x => -GaussLoc.ext.scoreX discX (θ₀E : E1) score x)
-      (fun θ => (measurable_discX θ).log)
-      (GaussLoc.ext.measurable_scoreX measurable_discX assumption5.measurable_score).neg one_pos
+    GaussianLocation.extSetting.UniformNegligible
+    (GaussianLocation.extSetting.remX discExt (θ₀E : E1) score) :=
+  GaussianLocation.extSetting.uniformNegligible_remX_of_tendsto measurable_discExt discExt_mem_Icc
+    discExt_ae_eq
+    localRegularity.measurable_score localRegularity.memLp_score fun _ hK =>
+    tendsto_outerLIntegral_empProcSup_remFun_of_lipschitz GaussianLocation.extSetting.measurable_X
+      GaussianLocation.extSetting.indep_X GaussianLocation.extSetting.law_X
+      (g := fun θ x => Real.log (discExt θ x))
+      (ġ := fun x => -GaussianLocation.extSetting.scoreX discExt (θ₀E : E1) score x)
+      (fun θ => (measurable_discExt θ).log)
+      (GaussianLocation.extSetting.measurable_scoreX measurable_discExt
+      localRegularity.measurable_score).neg one_pos
       measurable_abs_add_two memLp_abs_add_two
       (ae_of_all _ fun x θ hθ θ' hθ' => by
-        rw [log_discX (norm_lt_of_mem_ball hθ).le, log_discX (norm_lt_of_mem_ball hθ').le]
+        rw [log_discExt (norm_lt_of_mem_ball hθ).le, log_discExt (norm_lt_of_mem_ball hθ').le]
         exact lip_aux (by norm_num) (norm_lt_of_mem_ball hθ) (norm_lt_of_mem_ball hθ') x)
-      (ae_of_all _ hasGradientAt_log_discX) hK.isBounded (m := fun n => n) tendsto_id
+      (ae_of_all _ hasGradientAt_log_discExt) hK.isBounded (m := fun n => n) tendsto_id
 
 /-- `remZ` (with `τ = 0`) is negligible uniformly over compacts, by the Lipschitz condition. -/
 theorem uniformNegligible_remZ :
-    GaussLoc.ext.UniformNegligible (GaussLoc.ext.remZ discX (θ₀E : E1) score 0) :=
-  GaussLoc.ext.uniformNegligible_remZ_of_tendsto growingSynthetic measurable_discX
-    discX_mem_Icc discX_ae_eq assumption5.measurable_score assumption5.memLp_score MemLp.zero
-    fun _ hK => tendsto_outerLIntegral_empProcSup_remFun_of_lipschitz GaussLoc.ext.measurable_Z
-      GaussLoc.ext.indep_Z GaussLoc.ext.law_Z
-      (g := fun θ z => Real.log (1 - discX θ (GaussLoc.ext.T θ z)))
+    GaussianLocation.extSetting.UniformNegligible
+    (GaussianLocation.extSetting.remZ discExt (θ₀E : E1) score 0) :=
+  GaussianLocation.extSetting.uniformNegligible_remZ_of_tendsto growingSynthetic measurable_discExt
+    discExt_mem_Icc discExt_ae_eq localRegularity.measurable_score
+    localRegularity.memLp_score MemLp.zero
+    fun _ hK => tendsto_outerLIntegral_empProcSup_remFun_of_lipschitz
+      GaussianLocation.extSetting.measurable_Z
+      GaussianLocation.extSetting.indep_Z GaussianLocation.extSetting.law_Z
+      (g := fun θ z => Real.log (1 - discExt θ (GaussianLocation.extSetting.T θ z)))
       (fun θ => (measurable_const.sub
-        ((measurable_discX θ).comp (GaussLoc.ext.measurable_T θ))).log)
-      (GaussLoc.ext.measurable_scoreZ measurable_discX assumption5.measurable_score
+        ((measurable_discExt θ).comp (GaussianLocation.extSetting.measurable_T θ))).log)
+      (GaussianLocation.extSetting.measurable_scoreZ measurable_discExt
+        localRegularity.measurable_score
         measurable_const) one_pos
       measurable_abs_add_two memLp_abs_add_two
       (ae_of_all _ fun z θ hθ θ' hθ' => by
-        rw [log_one_sub_discX (norm_lt_of_mem_ball hθ).le,
-          log_one_sub_discX (norm_lt_of_mem_ball hθ').le]
+        rw [log_one_sub_discExt (norm_lt_of_mem_ball hθ).le,
+          log_one_sub_discExt (norm_lt_of_mem_ball hθ').le]
         exact lip_aux (by norm_num) (norm_lt_of_mem_ball hθ) (norm_lt_of_mem_ball hθ') z)
-      (ae_of_all _ hasGradientAt_log_one_sub_discX) hK.isBounded growingSynthetic.tendsto_atTop
+      (ae_of_all _ hasGradientAt_log_one_sub_discExt) hK.isBounded growingSynthetic.tendsto_atTop
 
 /-- The conclusion of **Lemma S.1** for the Gaussian location model, from the two remainders
 above. -/
 theorem localExpansion :
-    GaussLoc.ext.LocalExpansion discX (θ₀E : E1) score 0
-      (GaussLoc.ext.tildeInfo (θ₀E : E1) score hess) :=
-  GaussLoc.ext.lemmaS1 measurable_discX discX_mem_Icc discX_ae_eq assumption5.measurable_score
-    assumption5.memLp_score MemLp.zero (by simp) popExpansion uniformNegligible_remX
+    GaussianLocation.extSetting.LocalExpansion discExt (θ₀E : E1) score 0
+      (GaussianLocation.extSetting.adversarialInfo (θ₀E : E1) score hess) :=
+  GaussianLocation.extSetting.localExpansion_of_popExpansion measurable_discExt discExt_mem_Icc
+    discExt_ae_eq localRegularity.measurable_score
+    localRegularity.memLp_score MemLp.zero (by simp) popExpansion uniformNegligible_remX
     uniformNegligible_remZ
 
-end Adversarial.GaussLoc
+end Adversarial.GaussianLocation

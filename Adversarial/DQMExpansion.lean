@@ -14,9 +14,9 @@ With densities `p₀ = dP₀/dν` and `p_θ = dP_θ/dν` as in `popExpansion_of_
 
 * `Setting.LogLRMoments`: `P_{θ₀}|s_θ|³e^{s_θ⁺} = o(‖θ − θ₀‖²)` and
   `P_{θ₀}L₀²s_θ²e^{s_θ⁺} = O(‖θ − θ₀‖²)`.
-* `Setting.expansion_of_dqm`: under Assumption 5, `L₀, L₀ℓ̇ ∈ L²(P_{θ₀})`, and `LogLRMoments`,
-  `M(θ₀ + g) − M(θ₀) = ⟪g, P_{θ₀}L₀ℓ̇⟫ + g'Ĩg/4 + o(‖g‖²)`. No derivative of `p_θ` in `θ`
-  appears.
+* `Setting.oracleCrit_expansion_of_dqm`: under Assumption 5, `L₀, L₀ℓ̇ ∈ L²(P_{θ₀})`, and
+  `LogLRMoments`, `M(θ₀ + g) − M(θ₀) = ⟪g, P_{θ₀}L₀ℓ̇⟫ + g'Ĩg/4 + o(‖g‖²)`. No derivative of `p_θ`
+  in `θ` appears.
 * `eq_zero_of_isLocalMin_of_expansion`: an expansion with linear term `⟪g, c⟫` at a local
   minimizer forces `c = 0`.
 * `Setting.popExpansion_of_dqm`: with local minimality of `M` at `θ₀`, the linear term vanishes
@@ -377,9 +377,9 @@ private theorem oracle_ae_eq_of_pos {ν : Measure 𝒳} [SigmaFinite ν] {p₀ q
   exact hx (ENNReal.ofReal_pos.2 hx0).ne'
 
 /-- `g'(Ĩ's integrand at x)g = D⟨g, ℓ̇⟩² + (g'ℓ̈g + ⟨g, ℓ̇⟩²)L₀`. -/
-private theorem quadForm_tildeInfoIntegrand (θ₀ : E) (ℓ : 𝒳 → E)
+private theorem quadForm_adversarialInfoIntegrand (θ₀ : E) (ℓ : 𝒳 → E)
     (ℓ₂ : 𝒳 → Matrix (Fin k) (Fin k) ℝ) (x : 𝒳) (g : E) :
-    quadForm (Matrix.of fun i j => S.tildeInfoIntegrand θ₀ ℓ ℓ₂ i j x) g =
+    quadForm (Matrix.of fun i j => S.adversarialInfoIntegrand θ₀ ℓ ℓ₂ i j x) g =
       S.oracle θ₀ x * ⟪g, ℓ x⟫_ℝ ^ 2 +
         (quadForm (ℓ₂ x) g + ⟪g, ℓ x⟫_ℝ ^ 2) * Real.log (1 - S.oracle θ₀ x) := by
   have hl : ⟪g, ℓ x⟫_ℝ ^ 2 =
@@ -388,37 +388,38 @@ private theorem quadForm_tildeInfoIntegrand (θ₀ : E) (ℓ : 𝒳 → E)
     exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
   rw [hl, quadForm_eq_sum, quadForm_eq_sum]
   simp only [Finset.mul_sum, Finset.sum_mul, ← Finset.sum_add_distrib, Matrix.of_apply,
-    tildeInfoIntegrand]
+    adversarialInfoIntegrand]
   exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
 
 /-- The main term `m = ⟨g, L₀ℓ̇⟩ + ½ g'(Ĩ's integrand)g` is `P_{θ₀}`-integrable, with
 `P_{θ₀}m = ⟪g, P_{θ₀}L₀ℓ̇⟫ + g'Ĩg/4`. -/
 private theorem integral_mainTerm {θ₀ : E} {ℓ : 𝒳 → E} {ℓ₂ : 𝒳 → Matrix (Fin k) (Fin k) ℝ}
-    (htilde : ∀ i j, Integrable (S.tildeInfoIntegrand θ₀ ℓ ℓ₂ i j) (S.model θ₀))
+    (htilde : ∀ i j, Integrable (S.adversarialInfoIntegrand θ₀ ℓ ℓ₂ i j) (S.model θ₀))
     (hLℓ : MemLp (fun x => Real.log (1 - S.oracle θ₀ x) • ℓ x) 2 (S.model θ₀)) (g : E) :
     Integrable (fun x => ⟪g, Real.log (1 - S.oracle θ₀ x) • ℓ x⟫_ℝ +
-      quadForm (Matrix.of fun i j => S.tildeInfoIntegrand θ₀ ℓ ℓ₂ i j x) g / 2) (S.model θ₀) ∧
+      quadForm (Matrix.of fun i j => S.adversarialInfoIntegrand θ₀ ℓ ℓ₂ i j x) g / 2) (S.model θ₀) ∧
     ∫ x, (⟪g, Real.log (1 - S.oracle θ₀ x) • ℓ x⟫_ℝ +
-      quadForm (Matrix.of fun i j => S.tildeInfoIntegrand θ₀ ℓ ℓ₂ i j x) g / 2) ∂S.model θ₀ =
+      quadForm (Matrix.of fun i j => S.adversarialInfoIntegrand θ₀ ℓ ℓ₂ i j x) g / 2) ∂S.model θ₀ =
       ⟪g, ∫ x, Real.log (1 - S.oracle θ₀ x) • ℓ x ∂S.model θ₀⟫_ℝ +
-        quadForm (S.tildeInfo θ₀ ℓ ℓ₂) g / 4 := by
+        quadForm (S.adversarialInfo θ₀ ℓ ℓ₂) g / 4 := by
   have h1 := hLℓ.integrable one_le_two
   obtain ⟨hQ, hQe⟩ := integral_quadForm (μ := S.model θ₀)
-    (M := fun x => Matrix.of fun i j => S.tildeInfoIntegrand θ₀ ℓ ℓ₂ i j x) htilde g
+    (M := fun x => Matrix.of fun i j => S.adversarialInfoIntegrand θ₀ ℓ ℓ₂ i j x) htilde g
   simp only [Matrix.of_apply] at hQe
   -- The two integrability facts carry explicit types: `integral_add` applied to the untyped
   -- terms `h1.const_inner g` and `hQ.div_const 2` times out in `whnf`.
   have hA : Integrable (fun x => ⟪g, Real.log (1 - S.oracle θ₀ x) • ℓ x⟫_ℝ) (S.model θ₀) :=
     h1.const_inner g
   have hB : Integrable (fun x =>
-      quadForm (Matrix.of fun i j => S.tildeInfoIntegrand θ₀ ℓ ℓ₂ i j x) g / 2) (S.model θ₀) :=
+      quadForm (Matrix.of fun i j => S.adversarialInfoIntegrand θ₀ ℓ ℓ₂ i j x) g / 2)
+      (S.model θ₀) :=
     hQ.div_const 2
   refine ⟨hA.add hB, ?_⟩
   rw [integral_add hA hB, integral_inner h1, integral_div, hQe]
-  have hI : S.tildeInfo θ₀ ℓ ℓ₂ =
-      (2 : ℝ) • Matrix.of fun i j => ∫ x, S.tildeInfoIntegrand θ₀ ℓ ℓ₂ i j x ∂S.model θ₀ := by
+  have hI : S.adversarialInfo θ₀ ℓ ℓ₂ =
+      (2 : ℝ) • Matrix.of fun i j => ∫ x, S.adversarialInfoIntegrand θ₀ ℓ ℓ₂ i j x ∂S.model θ₀ := by
     ext i j
-    simp [tildeInfo]
+    simp [adversarialInfo]
   rw [hI]
   simp only [quadForm, Matrix.smul_mulVec, dotProduct_smul, smul_eq_mul]
   ring
@@ -427,8 +428,8 @@ private theorem integral_mainTerm {θ₀ : E} {ℓ : 𝒳 → E} {ℓ₂ : 𝒳 
 `M(θ₀ + g) − M(θ₀) = ⟪g, P_{θ₀}L₀ℓ̇⟫ + g'Ĩg/4 + o(‖g‖²)`, `L₀ = log(1 − D_{θ₀})`. The densities
 and the support condition are those of `popExpansion_of_smooth`; no derivative in `θ` is
 assumed. -/
-theorem expansion_of_dqm {ν : Measure 𝒳} {θ₀ : E} {ℓ : 𝒳 → E}
-    {ℓ₂ : 𝒳 → Matrix (Fin k) (Fin k) ℝ} (hA5 : S.Assumption5 ν θ₀ ℓ ℓ₂)
+theorem oracleCrit_expansion_of_dqm {ν : Measure 𝒳} {θ₀ : E} {ℓ : 𝒳 → E}
+    {ℓ₂ : 𝒳 → Matrix (Fin k) (Fin k) ℝ} (hA5 : S.LocalRegularity ν θ₀ ℓ ℓ₂)
     {p₀ : 𝒳 → ℝ} (hp₀m : Measurable p₀) (hp₀ : ∀ x, 0 ≤ p₀ x)
     (hP₀ : S.P₀ = ν.withDensity fun x => ENNReal.ofReal (p₀ x))
     {δ : ℝ} (hδ : 0 < δ) {p : E → 𝒳 → ℝ}
@@ -442,7 +443,7 @@ theorem expansion_of_dqm {ν : Measure 𝒳} {θ₀ : E} {ℓ : 𝒳 → E}
     ∀ ε > 0, ∃ η > 0, ∀ g : E, ‖g‖ < η →
       |S.oracleCrit (θ₀ + g) - S.oracleCrit θ₀ -
         ⟪g, ∫ x, Real.log (1 - S.oracle θ₀ x) • ℓ x ∂S.model θ₀⟫_ℝ -
-        quadForm (S.tildeInfo θ₀ ℓ ℓ₂) g / 4| ≤ ε * ‖g‖ ^ 2 := by
+        quadForm (S.adversarialInfo θ₀ ℓ ℓ₂) g / 4| ≤ ε * ‖g‖ ^ 2 := by
   have := hA5.sigmaFinite
   intro ε hε
   have h0 : θ₀ ∈ Metric.ball θ₀ δ := Metric.mem_ball_self hδ
@@ -502,7 +503,7 @@ theorem expansion_of_dqm {ν : Measure 𝒳} {θ₀ : E} {ℓ : 𝒳 → E}
   -- `M(θ₀ + g) − M(θ₀) − ⟪g, P_{θ₀}L₀ℓ̇⟫ − g'Ĩg/4 = ν(φ(p₀, p_θ) − φ(p₀, p_{θ₀}) − p_{θ₀}m)`
   obtain ⟨hI1, hM1⟩ := S.oracleCrit_eq_integral hp₀m hp₀ hP₀ hqm hq (hmodel _ hθ)
   obtain ⟨hI0, hM0⟩ := S.oracleCrit_eq_integral hp₀m hp₀ hP₀ hq₀m hq₀ (hmodel _ h0)
-  obtain ⟨hmI, hmE⟩ := S.integral_mainTerm hA5.integrable_tilde hLℓ g
+  obtain ⟨hmI, hmE⟩ := S.integral_mainTerm hA5.integrable_adversarialInfoIntegrand hLℓ g
   rw [hmodel θ₀ h0] at hmI
   obtain ⟨hqmI, hqmE⟩ := integral_withDensity_ofReal hq₀m hq₀ hmI
   rw [← hmodel θ₀ h0, hmE] at hqmE
@@ -655,23 +656,23 @@ theorem expansion_of_dqm {ν : Measure 𝒳} {θ₀ : E} {ℓ : 𝒳 → E}
   have hb₃0 : 0 ≤ 3 / 4 * (ε / 3 * ‖g‖ ^ 2) := by have := mul_pos hε hN; linarith
   calc ∫⁻ x, ENNReal.ofReal ‖crossEnt (p₀ x) (p (θ₀ + g) x) - crossEnt (p₀ x) (p θ₀ x) -
         p θ₀ x * (⟪g, Real.log (1 - S.oracle θ₀ x) • ℓ x⟫_ℝ +
-          quadForm (Matrix.of fun i j => S.tildeInfoIntegrand θ₀ ℓ ℓ₂ i j x) g / 2)‖ ∂ν
+          quadForm (Matrix.of fun i j => S.adversarialInfoIntegrand θ₀ ℓ ℓ₂ i j x) g / 2)‖ ∂ν
       ≤ ∫⁻ x, ENNReal.ofReal (|r₂ x * w₂ x| + |r₁ x * w₁ x| + 3 / 4 * (p θ₀ x * c x)) ∂ν := by
         refine lintegral_mono_ae ?_
         filter_upwards [hD] with x hx
         refine ENNReal.ofReal_le_ofReal ?_
-        simp only [Real.norm_eq_abs, real_inner_smul_right, S.quadForm_tildeInfoIntegrand]
+        simp only [Real.norm_eq_abs, real_inner_smul_right, S.quadForm_adversarialInfoIntegrand]
         exact abs_crossEnt_sub_le (hp₀ x) (hq₀ x) (hq x) (hsupp _ hθ x) hx
     _ ≤ _ := lintegral_ofReal_add_le (by fun_prop) (add_nonneg hb₂0 hb₁0) hb₃0
         (lintegral_ofReal_add_le (by fun_prop) hb₂0 hb₁0 hb₂ hb₁) hb₃
     _ ≤ ENNReal.ofReal (ε * ‖g‖ ^ 2) := ENNReal.ofReal_le_ofReal harith
 
-/-- **The population expansion from Assumption 5**: under the hypotheses of `expansion_of_dqm`
-and local minimality of `M(θ) = M_θ(D_θ)` at `θ₀`, `M(θ₀ + g) − M(θ₀) = g'Ĩg/4 + o(‖g‖²)`
-(`PopExpansion`). The linear term `⟪g, P_{θ₀}L₀ℓ̇⟫` vanishes by local minimality
-(`eq_zero_of_isLocalMin_of_expansion`); no first-order condition is assumed. -/
+/-- **The population expansion from Assumption 5**: under the hypotheses of
+`oracleCrit_expansion_of_dqm` and local minimality of `M(θ) = M_θ(D_θ)` at `θ₀`,
+`M(θ₀ + g) − M(θ₀) = g'Ĩg/4 + o(‖g‖²)` (`PopExpansion`). The linear term `⟪g, P_{θ₀}L₀ℓ̇⟫` vanishes
+by local minimality (`eq_zero_of_isLocalMin_of_expansion`); no first-order condition is assumed. -/
 theorem popExpansion_of_dqm {ν : Measure 𝒳} {θ₀ : E} {ℓ : 𝒳 → E}
-    {ℓ₂ : 𝒳 → Matrix (Fin k) (Fin k) ℝ} (hA5 : S.Assumption5 ν θ₀ ℓ ℓ₂)
+    {ℓ₂ : 𝒳 → Matrix (Fin k) (Fin k) ℝ} (hA5 : S.LocalRegularity ν θ₀ ℓ ℓ₂)
     {p₀ : 𝒳 → ℝ} (hp₀m : Measurable p₀) (hp₀ : ∀ x, 0 ≤ p₀ x)
     (hP₀ : S.P₀ = ν.withDensity fun x => ENNReal.ofReal (p₀ x))
     {δ : ℝ} (hδ : 0 < δ) {p : E → 𝒳 → ℝ}
@@ -682,8 +683,8 @@ theorem popExpansion_of_dqm {ν : Measure 𝒳} {θ₀ : E} {ℓ : 𝒳 → E}
     (hL : MemLp (fun x => Real.log (1 - S.oracle θ₀ x)) 2 (S.model θ₀))
     (hLℓ : MemLp (fun x => Real.log (1 - S.oracle θ₀ x) • ℓ x) 2 (S.model θ₀))
     (hmom : S.LogLRMoments θ₀ p) (hmin : IsLocalMin S.oracleCrit θ₀) :
-    S.PopExpansion θ₀ (S.tildeInfo θ₀ ℓ ℓ₂) := by
-  have hexp := S.expansion_of_dqm hA5 hp₀m hp₀ hP₀ hδ hpm hnn hsupp hmodel hL hLℓ hmom
+    S.PopExpansion θ₀ (S.adversarialInfo θ₀ ℓ ℓ₂) := by
+  have hexp := S.oracleCrit_expansion_of_dqm hA5 hp₀m hp₀ hP₀ hδ hpm hnn hsupp hmodel hL hLℓ hmom
   rw [eq_zero_of_isLocalMin_of_expansion hexp hmin] at hexp
   intro ε hε
   obtain ⟨η, hη, h⟩ := hexp ε hε
@@ -697,7 +698,7 @@ theorem normality_of_dqm {κ : ℝ}
     (hm : GrowingSynthetic S.m κ) (θ₀ : E) {D : E → 𝒳 → ℝ} (hDm : ∀ θ, Measurable (D θ))
     (hD : ∀ θ x, D θ x ∈ Set.Icc 0 1) (hDae : ∀ θ, D θ =ᵐ[S.P₀ + S.model θ] S.oracle θ)
     {ν : Measure 𝒳} {ℓ : 𝒳 → E} {ℓ₂ : 𝒳 → Matrix (Fin k) (Fin k) ℝ}
-    (hA5 : S.Assumption5 ν θ₀ ℓ ℓ₂) {τ : 𝒵 → E} (hτm : Measurable τ) (hτ : MemLp τ 2 S.Pz)
+    (hA5 : S.LocalRegularity ν θ₀ ℓ ℓ₂) {τ : 𝒵 → E} (hτm : Measurable τ) (hτ : MemLp τ 2 S.Pz)
     (hτ0 : ∫ z, τ z ∂S.Pz = 0)
     {p₀ : 𝒳 → ℝ} (hp₀m : Measurable p₀) (hp₀ : ∀ x, 0 ≤ p₀ x)
     (hP₀ : S.P₀ = ν.withDensity fun x => ENNReal.ofReal (p₀ x))
@@ -716,10 +717,10 @@ theorem normality_of_dqm {κ : ℝ}
     (hrate : BoundedOuterProb (fun _ => S.μ) fun n ω =>
       Real.sqrt n * ‖θhat n ω - θ₀‖) :
     DistTendstoOuterProb (fun _ => S.μ) (fun (n : ℕ) ω => Real.sqrt n • (θhat n ω - θ₀))
-        (fun n ω => matVec (2 • (S.tildeInfo θ₀ ℓ ℓ₂)⁻¹) (S.linTerm D θ₀ ℓ τ n ω)) atTop ∧
+        (fun n ω => matVec (2 • (S.adversarialInfo θ₀ ℓ ℓ₂)⁻¹) (S.linTerm D θ₀ ℓ τ n ω)) atTop ∧
       WeakConv (fun _ => S.μ) (fun (n : ℕ) ω => Real.sqrt n • (θhat n ω - θ₀)) atTop
-        (ProbabilityTheory.multivariateGaussian 0 ((S.tildeInfo θ₀ ℓ ℓ₂)⁻¹ *
-          (4 • S.linVar D θ₀ ℓ τ κ) * (S.tildeInfo θ₀ ℓ ℓ₂)⁻¹)) := by
+        (ProbabilityTheory.multivariateGaussian 0 ((S.adversarialInfo θ₀ ℓ ℓ₂)⁻¹ *
+          (4 • S.linVar D θ₀ ℓ τ κ) * (S.adversarialInfo θ₀ ℓ ℓ₂)⁻¹)) := by
   exact S.normality_of_popExpansion hm θ₀ hDm hD hDae hA5 hτm hτ hτ0
     (S.popExpansion_of_dqm hA5 hp₀m hp₀ hP₀ hδ hpm hnn hsupp hmodel hL hLℓ hmom hmin) hX hZ
     hDhat hA3 hrate

@@ -90,7 +90,7 @@ private theorem density_mul_oracleDisc_ae {P₀ P lam : Measure 𝒳} [IsFiniteM
   simpa using hx
 
 /-- **Lemma S.3**, first display: `‖log(D_{θ₁}/D_{θ₂})‖²_{P₀,B} ≤ 4 h(θ₁, θ₂)²`. -/
-theorem bernsteinFunSq_log_oracleDisc_ratio_le (P₀ P₁ P₂ : Measure 𝒳)
+theorem bernsteinFunSq_log_oracleDisc_div_le (P₀ P₁ P₂ : Measure 𝒳)
     [IsProbabilityMeasure P₀] [IsProbabilityMeasure P₁] [IsProbabilityMeasure P₂] :
     bernsteinFunSq P₀
         (fun x => Real.log (oracleDisc P₀ P₁ x / oracleDisc P₀ P₂ x)) ≤ 4 * hellSq P₁ P₂ := by

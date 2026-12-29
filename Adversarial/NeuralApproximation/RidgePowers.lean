@@ -3,7 +3,7 @@ Copyright 2026 Tetsuya Kaji
 SPDX-License-Identifier: Apache-2.0
 -/
 
-import Adversarial.BauerKohler.Taylor
+import Adversarial.NeuralApproximation.Taylor
 import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
 import Mathlib.Data.Finsupp.Fin

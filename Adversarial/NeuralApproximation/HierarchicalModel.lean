@@ -3,33 +3,34 @@ Copyright 2026 Tetsuya Kaji
 SPDX-License-Identifier: Apache-2.0
 -/
 
-import Adversarial.BauerKohler.Theorem2
-import Adversarial.NeuralApprox
+import Adversarial.NeuralApproximation.SmoothFunction
+import Adversarial.NeuralApproximation.Discriminator
 
 /-!
 # Bauer and Kohler, Theorem 3
 
 Tools for the induction (Supplement A pp. 21–24):
-- `exists_fEval_comp_linear`: a network on `ℝ^{d*}` composed with a linear map
+- `exists_twoLayerEval_eq_comp_linear`: a network on `ℝ^{d*}` composed with a linear map
   `x ↦ (∑ᵥ A_{iv} xᵥ)ᵢ` is a network on `ℝ^d`; `A` is folded into the inner weights `θ`.
-- `hEval_succ_assemble`: networks `g_k` and `H^(l)` networks `F_{k,j}` assemble into one
-  `H^(l+1)` network (the definition of `HIdx`).
-- `External.HierModel.abs_le`: a model is bounded by `(K + 1)B`.
+- `exists_hierNetEval_succ_eq_sum`: networks `g_k` and `H^(l)` networks `F_{k,j}` assemble into one
+  `H^(l+1)` network (the definition of `HierNetIdx`).
+- `HierModel.abs_le`: a model is bounded by `(K + 1)B`.
 
-The induction, `bkApprox_of_tendsto` (B&K Theorem 3 when `Mₙ → ∞`), by induction on
-`External.HierModel`:
-- Level `0` (`bkConcl_zero`): Theorem 2 for `f` against `ν.map S`, `S x = (∑ᵥ A_{iv} xᵥ)ᵢ`, on
-  the cube `[-κaₙ, κaₙ]^{d*}`, `κ = max 1 (d · ∑|A_{iv}|)`; the exceptional set is `S⁻¹ Ẽ`.
-- Level `l + 1` (`bkConcl_succ`): the induction hypothesis for every `F_{k,j}` with
+The induction, `exists_abs_hierNetEval_sub_le_of_tendsto` (B&K Theorem 3 when `Mₙ → ∞`), by
+induction on `HierModel`:
+- Level `0` (`approxConclusion_zero`): Theorem 2 for `f` against `ν.map S`, `S x = (∑ᵥ A_{iv} xᵥ)ᵢ`,
+  on the cube `[-κaₙ, κaₙ]^{d*}`, `κ = max 1 (d · ∑|A_{iv}|)`; the exceptional set is `S⁻¹ Ẽ`.
+- Level `l + 1` (`approxConclusion_succ`): the induction hypothesis for every `F_{k,j}` with
   `c' = c/((K + 1)(d* + 1))`, and Theorem 2 for every `g_k` on the fixed cube
   `[-b, b]^{d*}`, `b = max 1 (B + c₃₂)`, against the pushforward of `ν` by the inner
   approximation. The error adds the Lipschitz term of `g_k` and Theorem 2's error.
 
 The results for L1:
-- `bauerKohlerApprox` (L1): by cases on whether `Mₙ` is bounded. If bounded,
-  `bkApprox_of_bounded` gives the zero network with `E = ∅`. If unbounded, monotonicity gives
-  `Mₙ → ∞`, `bkApprox_of_tendsto` applies, and `n₀` is enlarged so that `c₁₄ ≤ log n`.
-- `Setting.neuralNet_approx_unconditional`: Proposition S.3.b without `hL1`.
+- `hierModelApproximation` (L1): by cases on whether `Mₙ` is bounded. If bounded,
+  `exists_abs_hierNetEval_sub_le_of_bounded` gives the zero network with `E = ∅`. If unbounded,
+  monotonicity gives `Mₙ → ∞`, `exists_abs_hierNetEval_sub_le_of_tendsto` applies, and `n₀` is
+  enlarged so that `c₁₄ ≤ log n`.
+- `Setting.exists_mem_nnSieve_discDistSq_oracle_le`: Proposition S.3.b without `hL1`.
 -/
 
 namespace Adversarial
@@ -38,8 +39,8 @@ open MeasureTheory
 
 /-- The coefficients of `w` with the linear map `A` folded into the inner weights:
 `θ'ᵢⱼᵥ = ∑ₖ θᵢⱼₖ A_{kv}`, every other coefficient copied. -/
-private def linW {M dstar d : ℕ} (w : FIdx M dstar dstar → ℝ) (A : Fin dstar → Fin d → ℝ) :
-    FIdx M dstar d → ℝ
+private def linW {M dstar d : ℕ} (w : TwoLayerIdx M dstar dstar → ℝ) (A : Fin dstar → Fin d → ℝ) :
+    TwoLayerIdx M dstar d → ℝ
   | .mu i => w (.mu i)
   | .mu0 => w .mu0
   | .lam i j => w (.lam i j)
@@ -48,11 +49,12 @@ private def linW {M dstar d : ℕ} (w : FIdx M dstar dstar → ℝ) (A : Fin dst
   | .th0 i j => w (.th0 i j)
 
 /-- A network on `ℝ^{d*}` composed with a linear map `ℝ^d → ℝ^{d*}` is a network on `ℝ^d`. -/
-theorem exists_fEval_comp_linear {M dstar d : ℕ} (σ : ℝ → ℝ) {w : FIdx M dstar dstar → ℝ}
+theorem exists_twoLayerEval_eq_comp_linear {M dstar d : ℕ} (σ : ℝ → ℝ)
+    {w : TwoLayerIdx M dstar dstar → ℝ}
     {β : ℝ} (hw : ∀ i, |w i| ≤ β) {A : Fin dstar → Fin d → ℝ} {Amax : ℝ} (hAmax : 0 ≤ Amax)
     (hA : ∀ i v, |A i v| ≤ Amax) :
-    ∃ w' : FIdx M dstar d → ℝ,
-      (∀ x, fEval σ w' x = fEval σ w fun i => ∑ v, A i v * x v) ∧
+    ∃ w' : TwoLayerIdx M dstar d → ℝ,
+      (∀ x, twoLayerEval σ w' x = twoLayerEval σ w fun i => ∑ v, A i v * x v) ∧
       ∀ i, |w' i| ≤ (dstar * Amax + 1) * β := by
   have hβ : 0 ≤ β := (abs_nonneg _).trans (hw .mu0)
   have hdA : 0 ≤ (dstar : ℝ) * Amax := mul_nonneg (Nat.cast_nonneg _) hAmax
@@ -61,7 +63,7 @@ theorem exists_fEval_comp_linear {M dstar d : ℕ} (σ : ℝ → ℝ) {w : FIdx 
         ∑ k, w (.th i j k) * ∑ v, A k v * x v := fun i j => by
       simp only [linW, Finset.sum_mul, Finset.mul_sum, mul_assoc]
       exact Finset.sum_comm
-    simp only [fEval, key]
+    simp only [twoLayerEval, key]
     rfl
   · have h1 : β ≤ (dstar * Amax + 1) * β := by
       rw [add_mul, one_mul]
@@ -86,26 +88,28 @@ theorem exists_fEval_comp_linear {M dstar d : ℕ} (σ : ℝ → ℝ) {w : FIdx 
     | th0 i j => exact (hw _).trans h1
 
 /-- Networks `g_k` and `H^(l)` networks `F_{k,j}` assemble into one `H^(l+1)` network. -/
-theorem hEval_succ_assemble {M dstar d K l : ℕ} (σ : ℝ → ℝ)
-    (g : Fin K → FIdx M dstar dstar → ℝ) (F : Fin K → Fin dstar → HIdx M dstar d K l → ℝ) :
-    ∃ w : HIdx M dstar d K (l + 1) → ℝ,
-      (∀ x, hEval σ (l + 1) w x = ∑ k, fEval σ (g k) fun j => hEval σ l (F k j) x) ∧
+theorem exists_hierNetEval_succ_eq_sum {M dstar d K l : ℕ} (σ : ℝ → ℝ)
+    (g : Fin K → TwoLayerIdx M dstar dstar → ℝ)
+    (F : Fin K → Fin dstar → HierNetIdx M dstar d K l → ℝ) :
+    ∃ w : HierNetIdx M dstar d K (l + 1) → ℝ,
+      (∀ x, hierNetEval σ (l + 1) w x = ∑ k, twoLayerEval σ (g k) fun j =>
+        hierNetEval σ l (F k j) x) ∧
       ∀ β : ℝ, (∀ k i, |g k i| ≤ β) → (∀ k j i, |F k j i| ≤ β) → ∀ i, |w i| ≤ β := by
-  let w : Fin K × (FIdx M dstar dstar ⊕ Fin dstar × HIdx M dstar d K l) → ℝ := fun p =>
+  let w : Fin K × (TwoLayerIdx M dstar dstar ⊕ Fin dstar × HierNetIdx M dstar d K l) → ℝ := fun p =>
     match p.2 with
     | .inl i => g p.1 i
     | .inr ji => F p.1 ji.1 ji.2
   refine ⟨w, fun x => ?_, fun β hg hF => ?_⟩
-  · simp only [hEval]
+  · simp only [hierNetEval]
     rfl
-  · show ∀ p : Fin K × (FIdx M dstar dstar ⊕ Fin dstar × HIdx M dstar d K l), |w p| ≤ β
+  · show ∀ p : Fin K × (TwoLayerIdx M dstar dstar ⊕ Fin dstar × HierNetIdx M dstar d K l), |w p| ≤ β
     rintro ⟨k, i | ⟨j, i⟩⟩
     · exact hg k i
     · exact hF k j i
 
 /-- A hierarchical model is bounded by `(K + 1)B`. -/
-theorem External.HierModel.abs_le {d dstar K q l : ℕ} {s C B : ℝ} {L : NNReal}
-    {m : (Fin d → ℝ) → ℝ} (hK : 1 ≤ K) (hm : External.HierModel dstar K q s C B L l m)
+theorem HierModel.abs_le {d dstar K q l : ℕ} {s C B : ℝ} {L : NNReal}
+    {m : (Fin d → ℝ) → ℝ} (hK : 1 ≤ K) (hm : HierModel dstar K q s C B L l m)
     (x : Fin d → ℝ) : |m x| ≤ (K + 1) * B := by
   have hK0 : (0 : ℝ) ≤ K := Nat.cast_nonneg K
   cases hm with
@@ -132,16 +136,17 @@ theorem External.HierModel.abs_le {d dstar K q l : ℕ} {s C B : ℝ} {L : NNRea
 
 /-! ### The induction (Supplement A pp. 21–24) -/
 
-/-- The conclusion of `bkApprox_of_tendsto` for the model `m` of level `l`. -/
-private def BKConcl {d : ℕ} (dstar K N q l : ℕ) (s : ℝ) (σ : ℝ → ℝ) (ν : Measure (Fin d → ℝ))
+/-- The conclusion of `exists_abs_hierNetEval_sub_le_of_tendsto` for the model `m` of level `l`. -/
+private def ApproxConclusion {d : ℕ} (dstar K N q l : ℕ) (s : ℝ) (σ : ℝ → ℝ)
+    (ν : Measure (Fin d → ℝ))
     (a : ℕ → ℝ) (M : ℕ → ℕ) (η : ℕ → ℝ) (m : (Fin d → ℝ) → ℝ) : Prop :=
   ∀ c : ℝ, 0 < c → ∃ c₂₉ c₁₄ : ℝ, ∃ n₀ : ℕ, ∀ n ≥ n₀,
-    ∃ w : HIdx ((dstar + N).choose dstar * (N + 1) * (M n + 1) ^ dstar) dstar d K l → ℝ,
+    ∃ w : HierNetIdx ((dstar + N).choose dstar * (N + 1) * (M n + 1) ^ dstar) dstar d K l → ℝ,
       (∀ i, |w i| ≤
         c₁₄ * (M n : ℝ) ^ ((dstar : ℝ) + ((q : ℝ) + s) * (2 * N + 3) + 1) / η n) ∧
       ∃ E : Set (Fin d → ℝ), ν E ≤ ENNReal.ofReal (c * η n) ∧
         ∀ x, (∀ v, |x v| ≤ a n) → x ∉ E →
-          |hEval σ l w x - m x| ≤ c₂₉ * a n ^ (N + q + 3) * (M n : ℝ) ^ (-((q : ℝ) + s))
+          |hierNetEval σ l w x - m x| ≤ c₂₉ * a n ^ (N + q + 3) * (M n : ℝ) ^ (-((q : ℝ) + s))
 
 /-- A union of finitely many sets of measure at most `e` has measure at most `card ι · e`. -/
 private lemma measure_iUnion_le_card {ι α : Type*} [Fintype ι] [MeasurableSpace α]
@@ -201,16 +206,16 @@ private lemma err_zero_le {k : ℕ} {c₁₃ κ a R : ℝ} (hκ : 0 ≤ κ) (ha 
 /-- Level `0`: `m = f ∘ S` with `S x = (∑ᵥ A_{iv} xᵥ)ᵢ`. Theorem 2 for `f`, the pushforward
 `ν.map S`, the cube `[-κaₙ, κaₙ]^{d*}` with `κ = max 1 (d · Amax)`, and `η' = min 1 (cηₙ)`; the
 exceptional set is `S⁻¹ Ẽ`, and `S` is folded into the inner weights. -/
-private lemma bkConcl_zero {d dstar K q N : ℕ} {s C B : ℝ} {σ : ℝ → ℝ}
+private lemma approxConclusion_zero {d dstar K q N : ℕ} {s C B : ℝ} {σ : ℝ → ℝ}
     {ν : Measure (Fin d → ℝ)} [IsProbabilityMeasure ν] {m : (Fin d → ℝ) → ℝ}
     {a : ℕ → ℝ} {M : ℕ → ℕ} {η : ℕ → ℝ} (hd1 : 1 ≤ dstar) (hs : 0 < s) (hs1 : s ≤ 1)
-    (hqN : q ≤ N) (hσ : External.NAdmissible N σ) (A : Fin dstar → Fin d → ℝ)
-    (f : (Fin dstar → ℝ) → ℝ) (hf : External.PCSmooth q s C f)
-    (hfb : External.DerivBounded q B f) (hm : ∀ x, m x = f fun i => ∑ v, A i v * x v)
+    (hqN : q ≤ N) (hσ : AdmissibleActivation N σ) (A : Fin dstar → Fin d → ℝ)
+    (f : (Fin dstar → ℝ) → ℝ) (hf : HolderSmooth q s C f)
+    (hfb : DerivBounded q B f) (hm : ∀ x, m x = f fun i => ∑ v, A i v * x v)
     (hM : Filter.Tendsto M Filter.atTop Filter.atTop) {n₁ : ℕ}
     (hseq : ∀ n ≥ n₁, 1 ≤ a n ∧ a n ≤ M n ∧ a n ^ (N + q + 3) ≤ (M n : ℝ) ^ ((q : ℝ) + s) ∧
       0 < η n ∧ η n ≤ 1) :
-    BKConcl dstar K N q 0 s σ ν a M η m := by
+    ApproxConclusion dstar K N q 0 s σ ν a M η m := by
   intro c hc
   obtain ⟨Amax, hAmax⟩ : ∃ x : ℝ, x = ∑ p : Fin dstar × Fin d, |A p.1 p.2| := ⟨_, rfl⟩
   have hAmax0 : 0 ≤ Amax := by
@@ -221,7 +226,8 @@ private lemma bkConcl_zero {d dstar K q N : ℕ} {s C B : ℝ} {σ : ℝ → ℝ
     exact Finset.single_le_sum (f := fun p : Fin dstar × Fin d => |A p.1 p.2|)
       (fun p _ => abs_nonneg _) (Finset.mem_univ (i, v))
   have hκ1 : 1 ≤ max 1 (d * Amax) := le_max_left _ _
-  obtain ⟨c₁₃, c₁₄, M₀, hT2⟩ := bkTheorem2 (C := C) (B := B) hd1 hqN hs hs1 hσ hκ1
+  obtain ⟨c₁₃, c₁₄, M₀, hT2⟩ :=
+    exists_abs_twoLayerEval_sub_le_of_holderSmooth (C := C) (B := B) hd1 hqN hs hs1 hσ hκ1
   obtain ⟨N₀, hN₀⟩ := Filter.tendsto_atTop_atTop.mp hM M₀
   refine ⟨max c₁₃ 0 * max 1 (d * Amax) ^ (N + q + 3),
     (dstar * Amax + 1) * (max c₁₄ 0 * (1 + 1 / c)), max n₁ N₀, fun n hn => ?_⟩
@@ -235,7 +241,7 @@ private lemma bkConcl_zero {d dstar K q N : ℕ} {s C B : ℝ} {σ : ℝ → ℝ
     (one_le_mul_of_one_le_of_one_le hκ1 ha1) (mul_le_mul_of_nonneg_left haM (by linarith))
     (min 1 (c * η n)) hη' (min_le_left _ _)
     (ν.map fun x i => ∑ v, A i v * x v) inferInstance f hf hfb
-  obtain ⟨w', hw'eval, hw'⟩ := exists_fEval_comp_linear σ hw hAmax0 hA
+  obtain ⟨w', hw'eval, hw'⟩ := exists_twoLayerEval_eq_comp_linear σ hw hAmax0 hA
   refine ⟨w', fun i => ?_, (fun x i => ∑ v, A i v * x v) ⁻¹' E', ?_, fun x hx hxE => ?_⟩
   · have hZ : 0 ≤ (M n : ℝ) ^ ((dstar : ℝ) + ((q : ℝ) + s) * (2 * N + 3) + 1) :=
       Real.rpow_nonneg hM0.le _
@@ -254,7 +260,7 @@ private lemma bkConcl_zero {d dstar K q N : ℕ} {s C B : ℝ} {σ : ℝ → ℝ
   · have hxS : ∀ i, |∑ v, A i v * x v| ≤ max 1 (d * Amax) * a n := fun i =>
       abs_linear_le (hA i) (by linarith) hx
     have h := herr _ hxS hxE
-    show |fEval σ w' x - m x| ≤ _
+    show |twoLayerEval σ w' x - m x| ≤ _
     rw [hw'eval, hm]
     exact h.trans (err_zero_le (by linarith) (by linarith) (Real.rpow_nonneg hM0.le _))
 
@@ -371,19 +377,19 @@ private lemma measure_succ_le {d dstar K : ℕ} {ν : Measure (Fin d → ℝ)}
 `F_{k,j}` with `c' = c/((K + 1)(d* + 1))`; the inner approximations lie in the fixed cube
 `[-b, b]^{d*}`, `b = max 1 (B + c₃₂)`; Theorem 2 for each `gₖ` on that cube (`κ = b`) against
 the pushforward of `ν` by the inner approximation, with `η' = min 1 (c'ηₙ)`. -/
-private lemma bkConcl_succ {d dstar K q N l : ℕ} {s C B : ℝ} {L : NNReal} {σ : ℝ → ℝ}
+private lemma approxConclusion_succ {d dstar K q N l : ℕ} {s C B : ℝ} {L : NNReal} {σ : ℝ → ℝ}
     {ν : Measure (Fin d → ℝ)} [IsProbabilityMeasure ν] {m : (Fin d → ℝ) → ℝ}
     {a : ℕ → ℝ} {M : ℕ → ℕ} {η : ℕ → ℝ} (hd1 : 1 ≤ dstar) (hs : 0 < s) (hs1 : s ≤ 1)
-    (hqN : q ≤ N) (hσ : External.NAdmissible N σ) (g : Fin K → (Fin dstar → ℝ) → ℝ)
-    (F : Fin K → Fin dstar → (Fin d → ℝ) → ℝ) (hg : ∀ k, External.PCSmooth q s C (g k))
-    (hgb : ∀ k, External.DerivBounded q B (g k)) (hgL : ∀ k, LipschitzWith L (g k))
-    (hFb : ∀ k j, External.DerivBounded q B (F k j))
+    (hqN : q ≤ N) (hσ : AdmissibleActivation N σ) (g : Fin K → (Fin dstar → ℝ) → ℝ)
+    (F : Fin K → Fin dstar → (Fin d → ℝ) → ℝ) (hg : ∀ k, HolderSmooth q s C (g k))
+    (hgb : ∀ k, DerivBounded q B (g k)) (hgL : ∀ k, LipschitzWith L (g k))
+    (hFb : ∀ k j, DerivBounded q B (F k j))
     (hm : ∀ x, m x = ∑ k, g k fun j => F k j x)
     (hM : Filter.Tendsto M Filter.atTop Filter.atTop) {n₁ : ℕ}
     (hseq : ∀ n ≥ n₁, 1 ≤ a n ∧ a n ≤ M n ∧ a n ^ (N + q + 3) ≤ (M n : ℝ) ^ ((q : ℝ) + s) ∧
       0 < η n ∧ η n ≤ 1)
-    (ih : ∀ k j, BKConcl dstar K N q l s σ ν a M η (F k j)) :
-    BKConcl dstar K N q (l + 1) s σ ν a M η m := by
+    (ih : ∀ k j, ApproxConclusion dstar K N q l s σ ν a M η (F k j)) :
+    ApproxConclusion dstar K N q (l + 1) s σ ν a M η m := by
   intro c hc
   obtain ⟨c', hc'⟩ : ∃ x : ℝ, x = c / ((K + 1) * (dstar + 1)) := ⟨_, rfl⟩
   have hc'0 : 0 < c' := by
@@ -415,7 +421,8 @@ private lemma bkConcl_succ {d dstar K q N l : ℕ} {s C B : ℝ} {L : NNReal} {�
       (fun p _ => Nat.zero_le _) (Finset.mem_univ (k, j))
   -- Theorem 2 on the fixed cube `[-b, b]^{d*}`
   have hb1 : 1 ≤ max 1 (B + c₃₂) := le_max_left _ _
-  obtain ⟨c₁₃, c₁₄o, M₀, hT2⟩ := bkTheorem2 (C := C) (B := B) hd1 hqN hs hs1 hσ hb1
+  obtain ⟨c₁₃, c₁₄o, M₀, hT2⟩ :=
+    exists_abs_twoLayerEval_sub_le_of_holderSmooth (C := C) (B := B) hd1 hqN hs hs1 hσ hb1
   obtain ⟨N₀, hN₀⟩ := Filter.tendsto_atTop_atTop.mp hM M₀
   refine ⟨K * (max c₁₃ 0 * max 1 (B + c₃₂) ^ (N + q + 3) + L * c₃₂),
     max c₁₄o 0 * (1 + 1 / c') + c₁₄i, max (max n₁ N₀) n₀i, fun n hn => ?_⟩
@@ -438,18 +445,18 @@ private lemma bkConcl_succ {d dstar K q N l : ℕ} {s C B : ℝ} {L : NNReal} {�
   -- the inner approximations at `n`
   choose w hw E hE herr using fun k j => hih k j n ((hn₀k k j).trans hni)
   have hσc : Continuous σ := hσ.2.2.2.1.continuous
-  have hΦ : ∀ k, Continuous fun x (j : Fin dstar) => hEval σ l (w k j) x := fun k =>
-    continuous_pi fun j => continuous_hEval hσc l (w k j)
+  have hΦ : ∀ k, Continuous fun x (j : Fin dstar) => hierNetEval σ l (w k j) x := fun k =>
+    continuous_pi fun j => continuous_hierNetEval hσc l (w k j)
   -- the outer approximations at `n`
   have hη' : 0 < min 1 (c' * η n) := lt_min one_pos (mul_pos hc'0 hη)
   choose wo hwo E' hE' herr' using fun k => hT2 (M n) hMM₀ (max 1 (B + c₃₂)) hb1
     (le_mul_of_one_le_right (by linarith) hM1) (min 1 (c' * η n)) hη' (min_le_left _ _)
-    (ν.map fun x j => hEval σ l (w k j) x) inferInstance (g k) (hg k) (hgb k)
-  obtain ⟨W, hWeval, hWB⟩ := hEval_succ_assemble σ wo w
+    (ν.map fun x j => hierNetEval σ l (w k j) x) inferInstance (g k) (hg k) (hgb k)
+  obtain ⟨W, hWeval, hWB⟩ := exists_hierNetEval_succ_eq_sum σ wo w
   have hZ : 0 ≤ (M n : ℝ) ^ ((dstar : ℝ) + ((q : ℝ) + s) * (2 * N + 3) + 1) :=
     Real.rpow_nonneg hM0.le _
   refine ⟨W, hWB _ (fun k i => ?_) (fun k j i => ?_),
-    (⋃ p : Fin K × Fin dstar, E p.1 p.2) ∪ ⋃ k, (fun x j => hEval σ l (w k j) x) ⁻¹' E' k,
+    (⋃ p : Fin K × Fin dstar, E p.1 p.2) ∪ ⋃ k, (fun x j => hierNetEval σ l (w k j) x) ⁻¹' E' k,
     ?_, fun x hx hxE => ?_⟩
   · -- the outer weights
     have h1 := (hwo k i).trans (mul_div_min_le (c₁₄ := c₁₄o) hc'0 hη hη1 hZ)
@@ -482,32 +489,32 @@ private lemma bkConcl_succ {d dstar K q N l : ℕ} {s C B : ℝ} {L : NNReal} {�
     rw [e]
     linarith
   · -- the exceptional mass
-    exact measure_succ_le (Φ := fun k x j => hEval σ l (w k j) x) hc' hc hη.le
+    exact measure_succ_le (Φ := fun k x j => hierNetEval σ l (w k j) x) hc' hc hη.le
       (fun k => (hΦ k).aemeasurable) (fun k j => hE k j)
       fun k => (hE' k).trans (ENNReal.ofReal_le_ofReal (min_le_right _ _))
   · -- the error
     have hxE1 : ∀ k j, x ∉ E k j := fun k j h =>
       hxE (Or.inl (Set.mem_iUnion.mpr ⟨(k, j), h⟩))
-    have hxE2 : ∀ k, (fun j => hEval σ l (w k j) x) ∉ E' k := fun k h =>
+    have hxE2 : ∀ k, (fun j => hierNetEval σ l (w k j) x) ∉ E' k := fun k h =>
       hxE (Or.inr (Set.mem_iUnion.mpr ⟨k, h⟩))
-    have hin : ∀ k j, |hEval σ l (w k j) x - F k j x| ≤ c₃₂ * Y := fun k j => by
+    have hin : ∀ k j, |hierNetEval σ l (w k j) x - F k j x| ≤ c₃₂ * Y := fun k j => by
       rw [hY]
       exact le_mul_of_max_le (herr k j x hx (hxE1 k j)) (hc₃₂k k j) hX0
     have hFB : ∀ k j, |F k j x| ≤ B := fun k j => by
       have h := hFb k j 0 (Nat.zero_le _) x
       rwa [norm_iteratedFDeriv_zero, Real.norm_eq_abs] at h
-    have hcube : ∀ k j, |hEval σ l (w k j) x| ≤ max 1 (B + c₃₂) := fun k j =>
+    have hcube : ∀ k j, |hierNetEval σ l (w k j) x| ≤ max 1 (B + c₃₂) := fun k j =>
       abs_inner_le (hFB k j) (hin k j) hc₃₂0 hY1
-    have hout : ∀ k, |fEval σ (wo k) (fun j => hEval σ l (w k j) x) -
-        g k (fun j => hEval σ l (w k j) x)| ≤ max c₁₃ 0 * max 1 (B + c₃₂) ^ (N + q + 3) * Y :=
+    have hout : ∀ k, |twoLayerEval σ (wo k) (fun j => hierNetEval σ l (w k j) x) -
+        g k (fun j => hierNetEval σ l (w k j) x)| ≤ max c₁₃ 0 * max 1 (B + c₃₂) ^ (N + q + 3) * Y :=
       fun k => by
         rw [hY]
         exact (herr' k _ (hcube k) (hxE2 k)).trans
           (err_outer_le (by linarith) ha1 (Real.rpow_nonneg hM0.le _))
     rw [hWeval x, hm x]
     calc _ ≤ K * (max c₁₃ 0 * max 1 (B + c₃₂) ^ (N + q + 3) * Y + L * (c₃₂ * Y)) :=
-          abs_sum_outer_sub_le (g := g) (gh := fun k => fEval σ (wo k))
-            (y := fun k j => hEval σ l (w k j) x) (z := fun k j => F k j x) hgL hout hin
+          abs_sum_outer_sub_le (g := g) (gh := fun k => twoLayerEval σ (wo k))
+            (y := fun k j => hierNetEval σ l (w k j) x) (z := fun k j => F k j x) hgL hout hin
             (mul_nonneg hc₃₂0 hY0)
       _ = _ := by
           rw [hY]
@@ -515,48 +522,52 @@ private lemma bkConcl_succ {d dstar K q N l : ℕ} {s C B : ℝ} {L : NNReal} {�
 
 /-- **B&K Theorem 3 for `Mₙ → ∞`** (proof in Supplement A pp. 21–24), by induction on the level
 of the model. -/
-theorem bkApprox_of_tendsto {d dstar K l q N : ℕ} {s C B : ℝ} {L : NNReal} {σ : ℝ → ℝ}
+theorem exists_abs_hierNetEval_sub_le_of_tendsto {d dstar K l q N : ℕ} {s C B : ℝ} {L : NNReal}
+    {σ : ℝ → ℝ}
     {ν : Measure (Fin d → ℝ)} [IsProbabilityMeasure ν] {m : (Fin d → ℝ) → ℝ}
     {a : ℕ → ℝ} {M : ℕ → ℕ} {η : ℕ → ℝ} (hd1 : 1 ≤ dstar) (hs : 0 < s) (hs1 : s ≤ 1)
-    (hqN : q ≤ N) (hσ : External.NAdmissible N σ)
-    (hm : External.HierModel dstar K q s C B L l m)
+    (hqN : q ≤ N) (hσ : AdmissibleActivation N σ)
+    (hm : HierModel dstar K q s C B L l m)
     (hM : Filter.Tendsto M Filter.atTop Filter.atTop) {n₁ : ℕ}
     (hseq : ∀ n ≥ n₁, 1 ≤ a n ∧ a n ≤ M n ∧ a n ^ (N + q + 3) ≤ (M n : ℝ) ^ ((q : ℝ) + s) ∧
       0 < η n ∧ η n ≤ 1) :
     ∀ c : ℝ, 0 < c → ∃ c₂₉ c₁₄ : ℝ, ∃ n₀ : ℕ, ∀ n ≥ n₀,
-      ∃ w : HIdx ((dstar + N).choose dstar * (N + 1) * (M n + 1) ^ dstar) dstar d K l → ℝ,
+      ∃ w : HierNetIdx ((dstar + N).choose dstar * (N + 1) * (M n + 1) ^ dstar) dstar d K l → ℝ,
         (∀ i, |w i| ≤
           c₁₄ * (M n : ℝ) ^ ((dstar : ℝ) + ((q : ℝ) + s) * (2 * N + 3) + 1) / η n) ∧
         ∃ E : Set (Fin d → ℝ), ν E ≤ ENNReal.ofReal (c * η n) ∧
           ∀ x, (∀ v, |x v| ≤ a n) → x ∉ E →
-            |hEval σ l w x - m x| ≤ c₂₉ * a n ^ (N + q + 3) * (M n : ℝ) ^ (-((q : ℝ) + s)) := by
+            |hierNetEval σ l w x - m x| ≤ c₂₉ * a n ^ (N + q + 3) *
+            (M n : ℝ) ^ (-((q : ℝ) + s)) := by
   induction hm with
-  | zero m A f hf hfb hm => exact bkConcl_zero hd1 hs hs1 hqN hσ A f hf hfb hm hM hseq
+  | zero m A f hf hfb hm => exact approxConclusion_zero hd1 hs hs1 hqN hσ A f hf hfb hm hM hseq
   | succ l m g F hg hgb hgL _ _ hFb hm ih =>
-    exact bkConcl_succ hd1 hs hs1 hqN hσ g F hg hgb hgL hFb hm hM hseq ih
+    exact approxConclusion_succ hd1 hs hs1 hqN hσ g F hg hgb hgL hFb hm hM hseq ih
 
 /-! ### L1 -/
 
 /-- The network with all coefficients `0` is the zero function. -/
-private lemma hEval_zero {M dstar d K : ℕ} (σ : ℝ → ℝ) (l : ℕ) (x : Fin d → ℝ) :
-    hEval (M := M) (dstar := dstar) (K := K) σ l (fun _ => 0) x = 0 := by
-  cases l <;> simp [hEval, fEval]
+private lemma hierNetEval_zero {M dstar d K : ℕ} (σ : ℝ → ℝ) (l : ℕ) (x : Fin d → ℝ) :
+    hierNetEval (M := M) (dstar := dstar) (K := K) σ l (fun _ => 0) x = 0 := by
+  cases l <;> simp [hierNetEval, twoLayerEval]
 
 /-- L1 when `Mₙ ≤ M̄` from `n₁` on: the zero network, `E = ∅`, `c₂₉ = (K + 1)B M̄^p`, and
 `n₀ = max n₁ 2`. The model is bounded by `(K + 1)B`, and `aₙ^{N+q+3} M̄^p Mₙ^{−p} ≥ 1`. -/
-private lemma bkApprox_of_bounded {d dstar K l q N : ℕ} {s C B : ℝ} {L : NNReal}
+private lemma exists_abs_hierNetEval_sub_le_of_bounded {d dstar K l q N : ℕ} {s C B : ℝ}
+    {L : NNReal}
     {σ : ℝ → ℝ} {ν : Measure (Fin d → ℝ)} {m : (Fin d → ℝ) → ℝ}
     {a : ℕ → ℝ} {M : ℕ → ℕ} {η : ℕ → ℝ} (hK : 1 ≤ K) (hs : 0 < s)
-    (hm : External.HierModel dstar K q s C B L l m) {n₁ Mb : ℕ} (hMb : ∀ n ≥ n₁, M n ≤ Mb)
+    (hm : HierModel dstar K q s C B L l m) {n₁ Mb : ℕ} (hMb : ∀ n ≥ n₁, M n ≤ Mb)
     (hseq : ∀ n ≥ n₁, 1 ≤ a n ∧ a n ≤ M n ∧ a n ^ (N + q + 3) ≤ (M n : ℝ) ^ ((q : ℝ) + s) ∧
       0 < η n ∧ η n ≤ 1) (c : ℝ) :
     ∃ c₂₉ : ℝ, ∃ n₀ : ℕ, ∀ n ≥ n₀,
-      ∃ w : HIdx ((dstar + N).choose dstar * (N + 1) * (M n + 1) ^ dstar) dstar d K l → ℝ,
+      ∃ w : HierNetIdx ((dstar + N).choose dstar * (N + 1) * (M n + 1) ^ dstar) dstar d K l → ℝ,
         (∀ i, |w i| ≤
           Real.log n * (M n : ℝ) ^ ((dstar : ℝ) + ((q : ℝ) + s) * (2 * N + 3) + 1) / η n) ∧
         ∃ E : Set (Fin d → ℝ), ν E ≤ ENNReal.ofReal (c * η n) ∧
           ∀ x, (∀ v, |x v| ≤ a n) → x ∉ E →
-            |hEval σ l w x - m x| ≤ c₂₉ * a n ^ (N + q + 3) * (M n : ℝ) ^ (-((q : ℝ) + s)) := by
+            |hierNetEval σ l w x - m x| ≤ c₂₉ * a n ^ (N + q + 3) *
+            (M n : ℝ) ^ (-((q : ℝ) + s)) := by
   have hp : (0 : ℝ) ≤ (q : ℝ) + s := add_nonneg (Nat.cast_nonneg q) hs.le
   refine ⟨(K + 1) * B * (Mb : ℝ) ^ ((q : ℝ) + s), max n₁ 2, fun n hn => ?_⟩
   have hn1 : n₁ ≤ n := le_of_max_le_left hn
@@ -569,8 +580,8 @@ private lemma bkApprox_of_bounded {d dstar K l q N : ℕ} {s C B : ℝ} {L : NNR
   refine ⟨fun _ => 0, fun i => ?_, ∅, by simp, fun x _ _ => ?_⟩
   · rw [abs_zero]
     exact div_nonneg (mul_nonneg hlog (Real.rpow_nonneg hM0.le _)) hη.le
-  · rw [hEval_zero, zero_sub, abs_neg]
-    have hmx := External.HierModel.abs_le hK hm x
+  · rw [hierNetEval_zero, zero_sub, abs_neg]
+    have hmx := HierModel.abs_le hK hm x
     have hKB : 0 ≤ ((K : ℝ) + 1) * B := (abs_nonneg _).trans hmx
     have hpos : 0 < (M n : ℝ) ^ ((q : ℝ) + s) := Real.rpow_pos_of_pos hM0 _
     have hR : 1 ≤ (Mb : ℝ) ^ ((q : ℝ) + s) * (M n : ℝ) ^ (-((q : ℝ) + s)) := by
@@ -584,21 +595,22 @@ private lemma bkApprox_of_bounded {d dstar K l q N : ℕ} {s C B : ℝ} {L : NNR
       _ = _ := by ring
 
 /-- **L1: Bauer and Kohler (2019), Theorem 3.** If `Mₙ` is bounded from `n₁` on, the zero
-network works (`bkApprox_of_bounded`); otherwise `Mₙ → ∞` by monotonicity, and
-`bkApprox_of_tendsto` applies, with `n₀` enlarged so that `c₁₄ ≤ log n`. -/
-theorem bauerKohlerApprox : External.BauerKohlerApprox := by
+network works (`exists_abs_hierNetEval_sub_le_of_bounded`); otherwise `Mₙ → ∞` by monotonicity, and
+`exists_abs_hierNetEval_sub_le_of_tendsto` applies, with `n₀` enlarged so that `c₁₄ ≤ log n`. -/
+theorem hierModelApproximation : HierModelApproximation := by
   intro d dstar K l q N s C B L σ ν m a M η hd1 _ hK hs hs1 _ _ hqN _ hσ hm hseq c hc
   obtain ⟨n₁, -, hMmono, hseq⟩ := hseq
   by_cases hb : ∃ Mb : ℕ, ∀ n ≥ n₁, M n ≤ Mb
   · obtain ⟨Mb, hMb⟩ := hb
-    exact bkApprox_of_bounded hK hs hm hMb hseq c
+    exact exists_abs_hierNetEval_sub_le_of_bounded hK hs hm hMb hseq c
   · push Not at hb
     have hM : Filter.Tendsto M Filter.atTop Filter.atTop := by
       refine Filter.tendsto_atTop_atTop.mpr fun b => ?_
       obtain ⟨n, hn, hbn⟩ := hb b
       exact ⟨n, fun k hk => hbn.le.trans
         (hMmono (Set.mem_Ici.mpr hn) (Set.mem_Ici.mpr (hn.trans hk)) hk)⟩
-    obtain ⟨c₂₉, c₁₄, n₀, h⟩ := bkApprox_of_tendsto (ν := ν) hd1 hs hs1 hqN hσ hm hM hseq c hc
+    obtain ⟨c₂₉, c₁₄, n₀, h⟩ :=
+      exists_abs_hierNetEval_sub_le_of_tendsto (ν := ν) hd1 hs hs1 hqN hσ hm hM hseq c hc
     obtain ⟨N₁, hN₁⟩ := Filter.eventually_atTop.mp
       ((Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).eventually_ge_atTop c₁₄)
     refine ⟨c₂₉, max (max n₀ n₁) N₁, fun n hn => ?_⟩
@@ -617,19 +629,22 @@ variable {Ω : Type u} {𝒵 Θ : Type*} [MeasurableSpace Ω] [MeasurableSpace �
 
 open Filter
 
-/-- **Proposition S.3.b without L1**: `Setting.neuralNet_approx` with `bauerKohlerApprox`. -/
-theorem neuralNet_approx_unconditional
+/-- **Proposition S.3.b without L1**:
+`Setting.exists_mem_nnSieve_discDistSq_oracle_le_of_hierModelApproximation` with
+`hierModelApproximation`. -/
+theorem exists_mem_nnSieve_discDistSq_oracle_le
     (S : Setting Ω (Fin d → ℝ) 𝒵 Θ) (θ : Θ) (htail : SubexpTails (S.P₀ + S.model θ))
     {σ : ℝ → ℝ} {q dstar K l : ℕ} {s C B : ℝ} {L : NNReal}
     (hd1 : 1 ≤ dstar) (hd : dstar ≤ d) (hK : 1 ≤ K) (hs0 : 0 < s) (hs1 : s ≤ 1) (hC : 0 < C)
-    (hL : 0 < L) (hσ : External.NAdmissible q σ) {m : (Fin d → ℝ) → ℝ}
-    (hm : External.HierModel dstar K q s C B L l m)
+    (hL : 0 < L) (hσ : AdmissibleActivation q σ) {m : (Fin d → ℝ) → ℝ}
+    (hm : HierModel dstar K q s C B L l m)
     (hDm : S.oracle θ =ᵐ[S.P₀ + S.model θ] fun x => Real.sigmoid (m x)) :
     ∃ c : ℝ, ∀ᶠ n in atTop, ∃ D ∈ nnSieve σ (nnWidth (q + s) q dstar n) dstar d K l
         (nnWeightBound (q + s) q dstar n),
       discDistSq (S.P₀ + S.model θ) D (S.oracle θ) ≤
         ENNReal.ofReal ((c * nnRate (q + s) q dstar n) ^ 2) :=
-  neuralNet_approx bauerKohlerApprox S θ htail hd1 hd hK hs0 hs1 hC hL hσ hm hDm
+  exists_mem_nnSieve_discDistSq_oracle_le_of_hierModelApproximation hierModelApproximation S θ htail
+    hd1 hd hK hs0 hs1 hC hL hσ hm hDm
 
 end Setting
 

@@ -221,7 +221,8 @@ theorem popLoss_oracleDisc_ne_top [IsProbabilityMeasure P₀] [IsProbabilityMeas
 is not a sieve discriminator (it can be `0` or `1`), but `D_θ ∈ [0, 1]` almost everywhere, so both
 log terms are nonpositive almost everywhere. (Moreover `D_θ > 0` `P₀`-a.e. and `1 − D_θ > 0`
 `P`-a.e., so neither log term takes the junk value `Real.log 0` on its own data.) -/
-theorem popCrit_oracleDisc_eq [IsProbabilityMeasure P₀] [IsProbabilityMeasure P] :
+theorem popCrit_oracleDisc_eq_neg_toReal_popLoss [IsProbabilityMeasure P₀]
+    [IsProbabilityMeasure P] :
     popCrit P₀ P (oracleDisc P₀ P) = -(popLoss P₀ P (oracleDisc P₀ P)).toReal := by
   have hac₀ : P₀ ≪ P₀ + P := Measure.absolutelyContinuous_of_le (Measure.le_add_right le_rfl)
   have hac : P ≪ P₀ + P := Measure.absolutelyContinuous_of_le (Measure.le_add_left le_rfl)
@@ -236,13 +237,13 @@ theorem neg_two_mul_log_two_le_popCrit_oracleDisc [IsProbabilityMeasure P₀]
     [IsProbabilityMeasure P] : -2 * Real.log 2 ≤ popCrit P₀ P (oracleDisc P₀ P) := by
   have h := ENNReal.toReal_le_of_le_ofReal (mul_nonneg zero_le_two (Real.log_nonneg one_le_two))
     (popLoss_oracleDisc_le_two_log_two (P₀ := P₀) (P := P))
-  rw [popCrit_oracleDisc_eq]
+  rw [popCrit_oracleDisc_eq_neg_toReal_popLoss]
   linarith
 
 /-- At a correctly specified model (`P = P₀`), `M_θ(D_θ) = −2 log 2`. -/
 theorem popCrit_oracleDisc_self [IsProbabilityMeasure P₀] :
     popCrit P₀ P₀ (oracleDisc P₀ P₀) = -2 * Real.log 2 := by
-  rw [popCrit_oracleDisc_eq, popLoss_oracleDisc_self,
+  rw [popCrit_oracleDisc_eq_neg_toReal_popLoss, popLoss_oracleDisc_self,
     ENNReal.toReal_ofReal (mul_nonneg zero_le_two (Real.log_nonneg one_le_two))]
   ring
 

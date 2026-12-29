@@ -3,32 +3,34 @@ Copyright 2026 Tetsuya Kaji
 SPDX-License-Identifier: Apache-2.0
 -/
 
-import Adversarial.Examples.GaussRate
+import Adversarial.Examples.GaussianRate
 import Adversarial.NormalitySubset
-import EmpiricalProcess.Literature.ConvexRegressionBoundary
+import EmpiricalProcess.ConvexRegression.Boundary
 
 /-!
 # The Gaussian location model in `ℝ¹`
 
-Theorem 3 is stated for `Θ ⊂ ℝᵏ`, so the model of `GaussLocation.lean` is moved to
+Theorem 3 is stated for `Θ ⊂ ℝᵏ`, so the model of `GaussianLocation.lean` is moved to
 `Θ = closedBall 0 1 ⊂ EuclideanSpace ℝ (Fin 1)` through `θ ↦ θ 0`, and then extended to all of
 `ℝ¹` by `Setting.extend` (`NormalitySubset.lean`) around `θ₀ = 0` with radius `1`.
 
-* `GaussLoc.ParamE`, `GaussLoc.ofE`, `GaussLoc.toE`: the parameter ball and the two maps
-  between it and `Θ = [−1, 1]`;
-* `GaussLoc.settingE`: the model on the ball, `T_θ z = z + θ 0`;
-* `GaussLoc.nearMinOrthE`, `GaussLoc.rateE`: Assumption 3 for `θ̂ = toE θ̂` and
-  `√n ‖θ̂_n − θ₀‖ = O*_P(1)` by E2 and E4;
-* `GaussLoc.ext`: the extension to `ℝ¹`, with `ext_model`, `ext_T`: on `‖θ‖ ≤ 1` it is
-  `N(θ 0, 1)`, `T_θ z = z + θ 0`;
-* `GaussLoc.discX`: the oracle version `Λ((θ 0)²/2 − θ 0 x)` (on the ball) for the extension;
-* `GaussLoc.nearMinOrth_ext`: Assumption 3 for the extension;
+* `GaussianLocation.ParamE`, `GaussianLocation.ofE`, `GaussianLocation.toE`: the parameter ball and
+  the two maps between it and `Θ = [−1, 1]`;
+* `GaussianLocation.settingE`: the model on the ball, `T_θ z = z + θ 0`;
+* `GaussianLocation.nearMinOrth_discE`, `GaussianLocation.boundedOuterProb_sqrt_mul_norm_θhatE_sub`:
+  Assumption 3 for `θ̂ = toE θ̂` and `√n ‖θ̂_n − θ₀‖ = O*_P(1)` by E2 and E4;
+* `GaussianLocation.extSetting`: the extension to `ℝ¹`, with `extSetting_model`, `extSetting_T`: on
+  `‖θ‖ ≤ 1` it is `N(θ 0, 1)`, `T_θ z = z + θ 0`;
+* `GaussianLocation.discExt`: the oracle version `Λ((θ 0)²/2 − θ 0 x)` (on the ball) for the
+  extension;
+* `GaussianLocation.nearMinOrth_discExt`: Assumption 3 for the extension;
 * vocabulary shared by the Gaussian files: `abs_apply_le_norm`,
-  `pow_le_exp_mul`, `norm_θ₀E_le`, `norm_lt_of_mem_ball`, `ext_model_eq`, `ext_model_θ₀E`,
-  `ext_P₀_eq_model` (`P₀ = P_{θ₀}`), `ext_T_θ₀E` (`T_{θ₀} z = z`).
+  `pow_le_exp_mul`, `norm_θ₀E_le`, `norm_lt_of_mem_ball`, `extSetting_model_eq`,
+  `extSetting_model_θ₀E`, `extSetting_P₀_eq_model` (`P₀ = P_{θ₀}`), `extSetting_T_θ₀E`
+  (`T_{θ₀} z = z`).
 -/
 
-namespace Adversarial.GaussLoc
+namespace Adversarial.GaussianLocation
 
 open MeasureTheory ProbabilityTheory Filter Metric Adversarial.Setting
 open scoped Topology
@@ -100,7 +102,7 @@ theorem norm_lt_of_mem_ball {θ : E1} (hθ : θ ∈ Metric.ball (θ₀E : E1) 1)
 /-- The oracle version `D_θ = Λ((θ 0)²/2 − θ 0 x)` on the ball. -/
 noncomputable def discE (θ : ParamE) : ℝ → ℝ := disc (ofE θ)
 
-/-- The exact minimizer of `GaussConsistency.lean`, as a point of the ball. -/
+/-- The exact minimizer of `GaussianConsistency.lean`, as a point of the ball. -/
 noncomputable def θhatE (n : ℕ) (ω : Ω) : ParamE := toE (θhat n ω)
 
 theorem isDisc_discE (θ : ParamE) : IsDisc (discE θ) :=
@@ -115,7 +117,7 @@ private theorem θhatE_le (n : ℕ) (ω : Ω) (θ : ParamE) :
     settingE.sampleCrit n (θhatE n ω) (discE (θhatE n ω)) ω ≤
       settingE.sampleCrit n θ (discE θ) ω := by
   simp only [settingE_sampleCrit, discE, θhatE, ofE_toE]
-  exact θhat_le n ω (ofE θ)
+  exact sampleCrit_θhat_le n ω (ofE θ)
 
 /-- `R_n = 0` is `o*_P(n⁻¹)`. -/
 private theorem tendstoZero_zero :
@@ -136,12 +138,12 @@ private theorem tendsto_one_mul_sqrt :
   exact Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop
 
 /-- **Assumption 3** on the ball, with `η_n = 1` and `R_n = 0`. -/
-theorem nearMinOrthE : settingE.NearMinOrth θ₀E discE (fun _ _ => discE) θhatE :=
+theorem nearMinOrth_discE : settingE.NearMinOrth θ₀E discE (fun _ _ => discE) θhatE :=
   ⟨fun _ => 1, tendsto_one_mul_sqrt, fun _ _ => 0, tendstoZero_zero, fun n ω θ _ =>
     ⟨by rw [add_zero]; exact θhatE_le n ω θ, by rw [sub_self, neg_zero]⟩⟩
 
 /-- The rate on the ball: `√n ‖θ̂_n − θ₀‖ = O*_P(1)`, by E2 and E4. -/
-theorem rateE :
+theorem boundedOuterProb_sqrt_mul_norm_θhatE_sub :
     BoundedOuterProb (fun _ => settingE.μ) fun n ω =>
       Real.sqrt n * ‖(θhatE n ω : E1) - (θ₀E : E1)‖ := by
   refine BoundedOuterProb.of_abs_le (c := 3) generator_rate
@@ -159,84 +161,90 @@ theorem rateE :
 /-! ### The extension to `ℝ¹` -/
 
 /-- The closed ball of radius `1` around `θ₀` is `Θ`. -/
-theorem hrE : Metric.closedBall (θ₀E : E1) 1 ⊆ ParamE :=
+theorem closedBall_subset_paramE : Metric.closedBall (θ₀E : E1) 1 ⊆ ParamE :=
   fun _ h => by rwa [θ₀E_coe] at h
 
 /-- The extension of `settingE` to `ℝ¹` around `θ₀ = 0` with radius `1`. -/
-noncomputable def ext : Setting Ω ℝ ℝ E1 := settingE.extend (θ₀E : E1) zero_le_one hrE
+noncomputable def extSetting : Setting Ω ℝ ℝ E1 :=
+  settingE.extend (θ₀E : E1) zero_le_one closedBall_subset_paramE
 
 /-- The oracle version for the extension, `D_θ = D_{ρ(θ)}`. -/
-noncomputable def discX (θ : E1) : ℝ → ℝ := discE (extendPt (θ₀E : E1) zero_le_one hrE θ)
+noncomputable def discExt (θ : E1) : ℝ → ℝ :=
+  discE (extendPt (θ₀E : E1) zero_le_one closedBall_subset_paramE θ)
 
-theorem extendPt_eq (θ : ParamE) : extendPt (θ₀E : E1) zero_le_one hrE θ = θ :=
-  extendPt_of_mem (θ₀E : E1) zero_le_one hrE θ (by rw [θ₀E_coe]; exact θ.2)
+theorem extendPt_eq (θ : ParamE) : extendPt (θ₀E : E1) zero_le_one closedBall_subset_paramE θ = θ :=
+  extendPt_of_mem (θ₀E : E1) zero_le_one closedBall_subset_paramE θ (by rw [θ₀E_coe]; exact θ.2)
 
 /-- On the ball, `ρ(θ) = θ`. -/
 private theorem coe_extendPt {θ : E1} (hθ : ‖θ‖ ≤ 1) :
-    (extendPt (θ₀E : E1) zero_le_one hrE θ : E1) = θ :=
+    (extendPt (θ₀E : E1) zero_le_one closedBall_subset_paramE θ : E1) = θ :=
   ballProj_of_mem (by rw [θ₀E_coe, mem_closedBall_zero_iff]; exact hθ)
 
 /-- The extension's model is that of `setting` at `ofE (ρ(θ))`, for every `θ`. -/
-theorem ext_model_eq (θ : E1) :
-    ext.model θ = setting.model (ofE (extendPt (θ₀E : E1) zero_le_one hrE θ)) :=
+theorem extSetting_model_eq (θ : E1) :
+    extSetting.model θ = setting.model
+    (ofE (extendPt (θ₀E : E1) zero_le_one closedBall_subset_paramE θ)) :=
   rfl
 
-theorem ext_model (θ : E1) (hθ : ‖θ‖ ≤ 1) : ext.model θ = gaussianReal (θ 0) 1 := by
-  rw [ext_model_eq, model_eq]
-  change gaussianReal ((extendPt (θ₀E : E1) zero_le_one hrE θ : E1) 0) 1 = _
+theorem extSetting_model (θ : E1) (hθ : ‖θ‖ ≤ 1) : extSetting.model θ = gaussianReal (θ 0) 1 := by
+  rw [extSetting_model_eq, model_eq]
+  change gaussianReal ((extendPt (θ₀E : E1) zero_le_one closedBall_subset_paramE θ : E1) 0) 1 = _
   rw [coe_extendPt hθ]
 
-theorem ext_P₀ : ext.P₀ = gaussianReal 0 1 :=
+theorem extSetting_P₀ : extSetting.P₀ = gaussianReal 0 1 :=
   rfl
 
-theorem ext_Pz : ext.Pz = gaussianReal 0 1 :=
+theorem extSetting_Pz : extSetting.Pz = gaussianReal 0 1 :=
   rfl
 
-theorem ext_model_θ₀E : ext.model (θ₀E : E1) = gaussianReal 0 1 := by
-  rw [ext_model _ norm_θ₀E_le, θ₀E_coe]
+theorem extSetting_model_θ₀E : extSetting.model (θ₀E : E1) = gaussianReal 0 1 := by
+  rw [extSetting_model _ norm_θ₀E_le, θ₀E_coe]
   rfl
 
 /-- Correct specification: `P₀ = P_{θ₀}`. -/
-theorem ext_P₀_eq_model : ext.P₀ = ext.model (θ₀E : E1) := by
-  rw [ext_model_θ₀E, ext_P₀]
+theorem extSetting_P₀_eq_model : extSetting.P₀ = extSetting.model (θ₀E : E1) := by
+  rw [extSetting_model_θ₀E, extSetting_P₀]
 
-theorem ext_T (θ : E1) (hθ : ‖θ‖ ≤ 1) (z : ℝ) : ext.T θ z = z + θ 0 := by
-  change z + (extendPt (θ₀E : E1) zero_le_one hrE θ : E1) 0 = _
+theorem extSetting_T (θ : E1) (hθ : ‖θ‖ ≤ 1) (z : ℝ) : extSetting.T θ z = z + θ 0 := by
+  change z + (extendPt (θ₀E : E1) zero_le_one closedBall_subset_paramE θ : E1) 0 = _
   rw [coe_extendPt hθ]
 
-theorem ext_T_θ₀E (z : ℝ) : ext.T (θ₀E : E1) z = z := by
-  rw [ext_T _ norm_θ₀E_le, θ₀E_coe]
+theorem extSetting_T_θ₀E (z : ℝ) : extSetting.T (θ₀E : E1) z = z := by
+  rw [extSetting_T _ norm_θ₀E_le, θ₀E_coe]
   simp
 
-theorem isDisc_discX (θ : E1) : IsDisc (discX θ) :=
+theorem isDisc_discExt (θ : E1) : IsDisc (discExt θ) :=
   isDisc_discE _
 
-theorem discX_ae_eq (θ : E1) : discX θ =ᵐ[ext.P₀ + ext.model θ] ext.oracle θ :=
+theorem discExt_ae_eq (θ : E1) : discExt θ =ᵐ[extSetting.P₀ + extSetting.model θ]
+    extSetting.oracle θ :=
   discE_ae_eq _
 
-theorem discX_eq (θ : E1) (hθ : ‖θ‖ ≤ 1) (x : ℝ) :
-    discX θ x = Real.sigmoid ((θ 0) ^ 2 / 2 - θ 0 * x) := by
-  change Real.sigmoid (((extendPt (θ₀E : E1) zero_le_one hrE θ : E1) 0) ^ 2 / 2 -
-    (extendPt (θ₀E : E1) zero_le_one hrE θ : E1) 0 * x) = _
+theorem discExt_eq (θ : E1) (hθ : ‖θ‖ ≤ 1) (x : ℝ) :
+    discExt θ x = Real.sigmoid ((θ 0) ^ 2 / 2 - θ 0 * x) := by
+  change Real.sigmoid
+    (((extendPt (θ₀E : E1) zero_le_one closedBall_subset_paramE θ : E1) 0) ^ 2 / 2 -
+    (extendPt (θ₀E : E1) zero_le_one closedBall_subset_paramE θ : E1) 0 * x) = _
   rw [coe_extendPt hθ]
 
-theorem discX_zero : discX (θ₀E : E1) = fun _ => 1 / 2 := by
+theorem discExt_zero : discExt (θ₀E : E1) = fun _ => 1 / 2 := by
   funext x
-  rw [discX_eq _ norm_θ₀E_le, θ₀E_coe]
+  rw [discExt_eq _ norm_θ₀E_le, θ₀E_coe]
   simp [Real.sigmoid_zero]
 
 /-- The extended criterion at `D_θ` is that of `settingE` at `ρ(θ)`. -/
-private theorem ext_sampleCrit_discX (n : ℕ) (θ : E1) (ω : Ω) :
-    ext.sampleCrit n θ (discX θ) ω = settingE.sampleCrit n (extendPt (θ₀E : E1) zero_le_one hrE θ)
-      (discE (extendPt (θ₀E : E1) zero_le_one hrE θ)) ω :=
+private theorem extSetting_sampleCrit_discExt (n : ℕ) (θ : E1) (ω : Ω) :
+    extSetting.sampleCrit n θ (discExt θ) ω =
+      settingE.sampleCrit n (extendPt (θ₀E : E1) zero_le_one closedBall_subset_paramE θ)
+      (discE (extendPt (θ₀E : E1) zero_le_one closedBall_subset_paramE θ)) ω :=
   rfl
 
 /-- **Assumption 3** for the extension, with `η_n = 1` and `R_n = 0`. -/
-theorem nearMinOrth_ext :
-    ext.NearMinOrth (θ₀E : E1) discX (fun _ _ => discX) fun n ω => (θhatE n ω : E1) :=
+theorem nearMinOrth_discExt :
+    extSetting.NearMinOrth (θ₀E : E1) discExt (fun _ _ => discExt) fun n ω => (θhatE n ω : E1) :=
   ⟨fun _ => 1, tendsto_one_mul_sqrt, fun _ _ => 0, tendstoZero_zero, fun n ω θ _ =>
-    ⟨by rw [add_zero, ext_sampleCrit_discX, ext_sampleCrit_discX, extendPt_eq]
+    ⟨by rw [add_zero, extSetting_sampleCrit_discExt, extSetting_sampleCrit_discExt, extendPt_eq]
         exact θhatE_le n ω _,
       by rw [sub_self, neg_zero]⟩⟩
 
-end Adversarial.GaussLoc
+end Adversarial.GaussianLocation

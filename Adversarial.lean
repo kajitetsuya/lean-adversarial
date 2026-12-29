@@ -3,12 +3,12 @@ Copyright 2026 Tetsuya Kaji
 SPDX-License-Identifier: Apache-2.0
 -/
 
-import Adversarial.External.BauerKohler
-import Adversarial.BauerKohler.Taylor
-import Adversarial.BauerKohler.Ridge
-import Adversarial.BauerKohler.PowerNet
-import Adversarial.BauerKohler.CubeNet
-import Adversarial.BauerKohler.Theorem2
+import Adversarial.NeuralApproximation.Defs
+import Adversarial.NeuralApproximation.Taylor
+import Adversarial.NeuralApproximation.RidgePowers
+import Adversarial.NeuralApproximation.PolynomialNetwork
+import Adversarial.NeuralApproximation.CubeNetwork
+import Adversarial.NeuralApproximation.SmoothFunction
 import Adversarial.Discriminator
 import Adversarial.Distance
 import Adversarial.Criterion
@@ -19,7 +19,7 @@ import Adversarial.TailBernstein
 import Adversarial.HellingerMetric
 import Adversarial.Consistency
 import Adversarial.PseudoCriterion
-import Adversarial.OuterFacts
+import Adversarial.OuterProbability
 import Adversarial.DiscBracketing
 import Adversarial.DiscriminatorRate
 import Adversarial.CriterionRate
@@ -31,38 +31,38 @@ import Adversarial.TwoSampleCLT
 import Adversarial.Normality
 import Adversarial.Efficiency
 import Adversarial.NormalitySubset
-import Adversarial.LemmaS1
+import Adversarial.LocalExpansion
 import Adversarial.IntegralTaylor
 import Adversarial.SmoothExpansion
 import Adversarial.SqrtTaylor
 import Adversarial.DQMExpansion
 import Adversarial.ParamBracketing
-import Adversarial.NeuralNet
+import Adversarial.SparseNetwork
 import Adversarial.HierNet
 import Adversarial.NeuralRate
 import Adversarial.RemEntropy
 import Adversarial.UniformRemainder
-import Adversarial.NeuralApprox
-import Adversarial.BauerKohler.Theorem3
-import Adversarial.BauerKohler.SigmoidAdmissible
-import Adversarial.Specified
+import Adversarial.NeuralApproximation.Discriminator
+import Adversarial.NeuralApproximation.HierarchicalModel
+import Adversarial.NeuralApproximation.Sigmoid
+import Adversarial.CorrectSpecification
 import Adversarial.GlivenkoCantelli
 import Adversarial.MixtureDQM
 import Adversarial.LogisticSMM
 import Adversarial.LogisticOrth
 import Adversarial.LogisticSieve
-import Adversarial.Examples.GaussLocation
-import Adversarial.Examples.GaussConsistency
-import Adversarial.Examples.GaussRate
-import Adversarial.Examples.GaussEuclid
-import Adversarial.Examples.GaussDQM
-import Adversarial.Examples.GaussExpansion
-import Adversarial.Examples.GaussDQMExpansion
-import Adversarial.Examples.GaussLemmaS1
-import Adversarial.Examples.GaussNormality
-import Adversarial.Examples.GaussLemmaS4
-import Adversarial.Examples.GaussLogistic
-import Adversarial.Examples.GaussSieve
+import Adversarial.Examples.GaussianLocation
+import Adversarial.Examples.GaussianConsistency
+import Adversarial.Examples.GaussianRate
+import Adversarial.Examples.GaussianEuclid
+import Adversarial.Examples.GaussianDQM
+import Adversarial.Examples.GaussianExpansion
+import Adversarial.Examples.GaussianDQMExpansion
+import Adversarial.Examples.GaussianLocalExpansion
+import Adversarial.Examples.GaussianNormality
+import Adversarial.Examples.GaussianMixture
+import Adversarial.Examples.GaussianLogistic
+import Adversarial.Examples.GaussianSieve
 
 /-!
 # Adversarial estimation

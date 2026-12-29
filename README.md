@@ -3,7 +3,7 @@
 A Lean 4 library that formalizes the statistical theory of the adversarial estimator, built on [Mathlib](https://github.com/leanprover-community/mathlib4) and [lean-empirical-process](https://github.com/kajitetsuya/lean-empirical-process).
 It formalizes results of Tetsuya Kaji, Elena Manresa, and Guillaume Pouliot, "An Adversarial Approach to Structural Estimation", *Econometrica* 91(6), 2023, 2041–2063, <https://doi.org/10.3982/ECTA18707>.
 The statements follow the arXiv version, [arXiv:2007.06169v2](https://arxiv.org/abs/2007.06169v2) (16 February 2022), chosen as the basis because it contains the most general versions of the results; the Econometrica article itself refers the reader to that version for more general results (p. 2056).
-Locators in this repository give the Econometrica numbering first and the arXiv v2 numbering second; Lean names and the module documentation use arXiv v2 numbering, and "the paper" and "the printed statement" refer to the arXiv v2 text.
+Locators in this repository give the Econometrica numbering first and the arXiv v2 numbering second; the module documentation uses arXiv v2 numbering, and "the paper" and "the printed statement" refer to the arXiv v2 text.
 In Econometrica numbering, the formalized results correspond to Section 4 except Section 4.4, the proofs in the Appendix, and Sections S.2 and S.3 of the Supplement. They are proved in their arXiv v2 form. The Econometrica statements are mostly the case n/m → 0 under stronger smoothness conditions, and the library does not derive the arXiv v2 hypotheses from the Econometrica ones.
 It also covers Theorem 2′ and Proposition S.4 of arXiv v2, which have no numbered counterpart in the Econometrica version; Section S.1 of the Econometrica Supplement discusses the subject of Proposition S.4 informally, under different conditions.
 In arXiv v2 numbering, the coverage is Section 4 except Sections 4.2.2 and 4.4, Appendix A, and Sections S.1, S.2, and S.4 of the Online Appendix.
@@ -19,13 +19,13 @@ Each entry point has a worked example under [`Adversarial/Examples/`](Adversaria
 
 | Result | Declaration | Example |
 | --- | --- | --- |
-| Consistency of the generator (Theorem 1, p. 2057; arXiv v2 p. 24) | `Adversarial.Setting.consistency` | [`GaussConsistency.lean`](Adversarial/Examples/GaussConsistency.lean): the generator is consistent when the discriminator is the oracle |
-| Asymptotic distribution of the generator (Theorem 3, p. 2060; arXiv v2 p. 31) | `Adversarial.Setting.normality` | [`GaussNormality.lean`](Adversarial/Examples/GaussNormality.lean): the limit law N(0, 2) of the generator, attaining the bound (1 + κ)I⁻¹ of Corollary 4 in its arXiv v2 form, with n/m → κ = 1 |
-| Rate of convergence of the discriminator (Theorem S.1, Supplement Section S.2.1; arXiv v2 p. 51) | `Adversarial.Setting.discriminator_rate` | [`GaussSieve.lean`](Adversarial/Examples/GaussSieve.lean): the rate of a logistic sieve discriminator |
+| Consistency of the generator (Theorem 1, p. 2057; arXiv v2 p. 24) | `Adversarial.Setting.consistency` | [`GaussianConsistency.lean`](Adversarial/Examples/GaussianConsistency.lean): the generator is consistent when the discriminator is the oracle |
+| Asymptotic distribution of the generator (Theorem 3, p. 2060; arXiv v2 p. 31) | `Adversarial.Setting.normality` | [`GaussianNormality.lean`](Adversarial/Examples/GaussianNormality.lean): the limit law N(0, 2) of the generator, attaining the bound (1 + κ)I⁻¹ of Corollary 4 in its arXiv v2 form, with n/m → κ = 1 |
+| Rate of convergence of the discriminator (Theorem S.1, Supplement Section S.2.1; arXiv v2 p. 51) | `Adversarial.Setting.discriminator_rate` | [`GaussianSieve.lean`](Adversarial/Examples/GaussianSieve.lean): the rate of a logistic sieve discriminator |
 
 The [result map](docs/Results.md) lists the principal results with their Lean names, their relationship to the source statements, and their hypotheses.
 [Deviations, corrections, and open hypotheses](docs/Deviations.md) records where the Lean statements differ from the printed paper and why.
-Upgrading from 0.1.0? The [migration guide](docs/Changes.md) lists the removed, renamed, and changed declarations and the new pins.
+Upgrading from an earlier version? The [migration guide](docs/Changes.md) lists the new pins and the removed, renamed, and changed declarations.
 
 ## Build and verify
 
@@ -41,9 +41,10 @@ lake env lean scripts/AxiomAudit.lean
 
 `lake exe cache get` downloads compiled Mathlib files.
 lean-empirical-process publishes no compiled files, so `lake build` also compiles from source the 247 modules of that library that `Adversarial` imports.
+Lake also downloads lean-stochastic-limit, which lean-empirical-process requires, but `Adversarial` does not use it and `lake build` does not compile it.
 The last command visits every declaration of the library, private and generated ones included, and fails unless the axioms they depend on are among the three above.
 
-The toolchain is Lean `4.37.1`, Mathlib is pinned to commit `58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf`, and lean-empirical-process to its release `v0.2.0` (commit `4e877e526d31a52bf60042dcdfa171d808966210`), in `lake-manifest.json`.
+The toolchain is Lean `4.37.1`, Mathlib is pinned to commit `58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf`, and lean-empirical-process to its release `v0.3.0` (commit `aa2dc05f7c4aa2c8715e90c4b5a2fc324dcfa845`), in `lake-manifest.json`.
 A project that depends on this package must use the same Mathlib commit.
 To depend on it, add this to the project's `lakefile.toml`:
 
@@ -51,7 +52,7 @@ To depend on it, add this to the project's `lakefile.toml`:
 [[require]]
 name = "adversarial"
 git = "https://github.com/kajitetsuya/lean-adversarial.git"
-rev = "v0.2.0"
+rev = "v0.3.0"
 ```
 
 To use the library, import the root module:
@@ -91,4 +92,4 @@ The result map and accompanying notes document the scope of the formalizations a
 ## Citation and license
 
 Citation metadata is in [CITATION.cff](CITATION.cff).
-Version `0.2.0` is released under [Apache-2.0](LICENSE); see also [CREDITS.md](CREDITS.md).
+Version `0.3.0` is released under [Apache-2.0](LICENSE); see also [CREDITS.md](CREDITS.md).

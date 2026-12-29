@@ -4,7 +4,7 @@ SPDX-License-Identifier: Apache-2.0
 -/
 
 import Adversarial.PseudoCriterion
-import Adversarial.OuterFacts
+import Adversarial.OuterProbability
 import EmpiricalProcess.Bracketing.Maximal
 import EmpiricalProcess.Bracketing.Transport
 

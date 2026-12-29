@@ -137,24 +137,24 @@ theorem normality_subset {κ : ℝ}
     (hr : closedBall (θ₀ : E) r ⊆ U) {D : U → 𝒳 → ℝ} (hDm : ∀ θ, Measurable (D θ))
     (hD : ∀ θ x, D θ x ∈ Set.Icc 0 1) (hDae : ∀ θ, D θ =ᵐ[S.P₀ + S.model θ] S.oracle θ)
     {ν : Measure 𝒳} {ℓ : 𝒳 → E} {ℓ₂ : 𝒳 → Matrix (Fin k) (Fin k) ℝ}
-    (hA5 : (S.extend θ₀ hr0.le hr).Assumption5 ν θ₀ ℓ ℓ₂)
+    (hA5 : (S.extend θ₀ hr0.le hr).LocalRegularity ν θ₀ ℓ ℓ₂)
     {τ : 𝒵 → E} (hτm : Measurable τ) (hτ : MemLp τ 2 S.Pz) (hτ0 : ∫ z, τ z ∂S.Pz = 0)
     (hS1 : (S.extend θ₀ hr0.le hr).LocalExpansion (fun θ => D (extendPt θ₀ hr0.le hr θ)) θ₀ ℓ τ
-      ((S.extend θ₀ hr0.le hr).tildeInfo θ₀ ℓ ℓ₂))
+      ((S.extend θ₀ hr0.le hr).adversarialInfo θ₀ ℓ ℓ₂))
     {Dhat : ℕ → Ω → U → 𝒳 → ℝ} (hDhat : ∀ n ω θ, IsDisc (Dhat n ω θ))
     {θhat : ℕ → Ω → U} (hA3 : S.NearMinOrth θ₀ D Dhat θhat)
     (hrate : BoundedOuterProb (fun _ => S.μ) fun n ω =>
       Real.sqrt n * ‖(θhat n ω : E) - (θ₀ : E)‖) :
     DistTendstoOuterProb (fun _ => S.μ)
         (fun (n : ℕ) ω => Real.sqrt n • ((θhat n ω : E) - (θ₀ : E)))
-        (fun n ω => matVec (2 • ((S.extend θ₀ hr0.le hr).tildeInfo θ₀ ℓ ℓ₂)⁻¹)
+        (fun n ω => matVec (2 • ((S.extend θ₀ hr0.le hr).adversarialInfo θ₀ ℓ ℓ₂)⁻¹)
           ((S.extend θ₀ hr0.le hr).linTerm (fun θ => D (extendPt θ₀ hr0.le hr θ)) θ₀ ℓ τ n ω))
         atTop ∧
       WeakConv (fun _ => S.μ)
         (fun (n : ℕ) ω => Real.sqrt n • ((θhat n ω : E) - (θ₀ : E))) atTop
-        (multivariateGaussian 0 (((S.extend θ₀ hr0.le hr).tildeInfo θ₀ ℓ ℓ₂)⁻¹ *
+        (multivariateGaussian 0 (((S.extend θ₀ hr0.le hr).adversarialInfo θ₀ ℓ ℓ₂)⁻¹ *
           (4 • (S.extend θ₀ hr0.le hr).linVar (fun θ => D (extendPt θ₀ hr0.le hr θ)) θ₀ ℓ τ κ) *
-          ((S.extend θ₀ hr0.le hr).tildeInfo θ₀ ℓ ℓ₂)⁻¹)) := by
+          ((S.extend θ₀ hr0.le hr).adversarialInfo θ₀ ℓ ℓ₂)⁻¹)) := by
   -- `θ̂ ∉ closedBall θ₀ r` forces `√n r < √n‖θ̂ − θ₀‖`, which has small outer probability.
   have hball : Tendsto (fun n => S.μ {ω | (θhat n ω : E) ∉ closedBall (θ₀ : E) r}) atTop
       (𝓝 0) := by

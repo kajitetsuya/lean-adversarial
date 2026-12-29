@@ -4,7 +4,7 @@ SPDX-License-Identifier: Apache-2.0
 -/
 
 import Adversarial.HellingerMetric
-import Adversarial.OuterFacts
+import Adversarial.OuterProbability
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.Matrix.MeasurableSpace
 import Mathlib.Analysis.Normed.Lp.MeasurableSpace
@@ -20,8 +20,8 @@ definitions, and the facts about differentiability in quadratic mean (DQM) used 
 
 * `Setting.hellSq_eq_lintegral_rootDens`: `h(P_θ, P_θ')² = ν(√p_θ − √p_θ')²`.
 * `Setting.integral_inner_sq_eq_quadForm`: `P_{θ₀}⟨h, ℓ̇⟩² = h'I_{θ₀}h`.
-* `Setting.hellDist_le_of_uniformDQM`, `Setting.le_hellDist_of_uniformDQM`: `h(P_{θ₀+g}, P_{θ₀})`
-  is comparable with `‖g‖` near `0`.
+* `Setting.exists_hellDist_le_of_uniformDQM`, `Setting.exists_le_hellDist_of_uniformDQM`:
+  `h(P_{θ₀+g}, P_{θ₀})` is comparable with `‖g‖` near `0`.
 * `Setting.integral_score_eq_zero`: `P_{θ₀}ℓ̇ = 0`.
 * `Setting.boundedOuterProb_sqrt_mul_norm_sub`: the Hellinger rate and Euclidean consistency give
   the Euclidean rate (item 7 of `docs/Deviations.md`).
@@ -63,7 +63,7 @@ private theorem continuous_quadForm (A : Matrix (Fin k) (Fin k) ℝ) :
   fun_prop
 
 /-- A positive definite matrix is bounded below on the unit sphere. -/
-theorem posDef_exists_mul_norm_sq_le {A : Matrix (Fin k) (Fin k) ℝ} (hA : A.PosDef) :
+theorem exists_mul_norm_sq_le_quadForm {A : Matrix (Fin k) (Fin k) ℝ} (hA : A.PosDef) :
     ∃ c > 0, ∀ h : E, c * ‖h‖ ^ 2 ≤ quadForm A h := by
   rcases isEmpty_or_nonempty (Fin k) with hk | ⟨⟨i⟩⟩
   · refine ⟨1, one_pos, fun h => ?_⟩
@@ -136,19 +136,19 @@ noncomputable def fisherInfo (θ₀ : E) (ℓ : 𝒳 → E) : Matrix (Fin k) (Fi
   secondMoment (S.model θ₀) ℓ
 
 /-- The integrand of `Ĩ`: `D ℓ̇ᵢℓ̇ⱼ + (ℓ̈ᵢⱼ + ℓ̇ᵢℓ̇ⱼ) log(1 − D)` at the oracle `D = D_{θ₀}`. -/
-noncomputable def tildeInfoIntegrand (θ₀ : E) (ℓ : 𝒳 → E) (ℓ₂ : 𝒳 → Matrix (Fin k) (Fin k) ℝ)
+noncomputable def adversarialInfoIntegrand (θ₀ : E) (ℓ : 𝒳 → E) (ℓ₂ : 𝒳 → Matrix (Fin k) (Fin k) ℝ)
     (i j : Fin k) (x : 𝒳) : ℝ :=
   S.oracle θ₀ x * ((ℓ x).ofLp i * (ℓ x).ofLp j) +
     (ℓ₂ x i j + (ℓ x).ofLp i * (ℓ x).ofLp j) * Real.log (1 - S.oracle θ₀ x)
 
 /-- `Ĩ_{θ₀} = 2 P_{θ₀}(D_{θ₀} ℓ̇ℓ̇' + (ℓ̈ + ℓ̇ℓ̇') log(1 − D_{θ₀}))` (PDF p. 30). -/
-noncomputable def tildeInfo (θ₀ : E) (ℓ : 𝒳 → E) (ℓ₂ : 𝒳 → Matrix (Fin k) (Fin k) ℝ) :
+noncomputable def adversarialInfo (θ₀ : E) (ℓ : 𝒳 → E) (ℓ₂ : 𝒳 → Matrix (Fin k) (Fin k) ℝ) :
     Matrix (Fin k) (Fin k) ℝ :=
-  Matrix.of fun i j => 2 * ∫ x, S.tildeInfoIntegrand θ₀ ℓ ℓ₂ i j x ∂S.model θ₀
+  Matrix.of fun i j => 2 * ∫ x, S.adversarialInfoIntegrand θ₀ ℓ ℓ₂ i j x ∂S.model θ₀
 
 /-- **Assumption 5** (PDF p. 30), over a σ-finite dominating measure `ν`. The integrability
 clauses are implicit in the paper. -/
-structure Assumption5 (ν : Measure 𝒳) (θ₀ : E) (ℓ : 𝒳 → E)
+structure LocalRegularity (ν : Measure 𝒳) (θ₀ : E) (ℓ : 𝒳 → E)
     (ℓ₂ : 𝒳 → Matrix (Fin k) (Fin k) ℝ) : Prop where
   sigmaFinite : SigmaFinite ν
   ac : ∀ θ, S.model θ ≪ ν
@@ -156,11 +156,12 @@ structure Assumption5 (ν : Measure 𝒳) (θ₀ : E) (ℓ : 𝒳 → E)
   memLp_score : MemLp ℓ 2 (S.model θ₀)
   measurable_hess : Measurable ℓ₂
   integrable_hess : ∀ i j, Integrable (fun x => ℓ₂ x i j) (S.model θ₀)
-  integrable_tilde : ∀ i j, Integrable (S.tildeInfoIntegrand θ₀ ℓ ℓ₂ i j) (S.model θ₀)
+  integrable_adversarialInfoIntegrand :
+    ∀ i j, Integrable (S.adversarialInfoIntegrand θ₀ ℓ ℓ₂ i j) (S.model θ₀)
   uniformDQM : S.UniformDQM ν θ₀ ℓ
   twiceDQM : S.TwiceDQM ν θ₀ ℓ ℓ₂
   info_eq : S.fisherInfo θ₀ ℓ = -Matrix.of fun i j => ∫ x, ℓ₂ x i j ∂S.model θ₀
-  posDef : (S.tildeInfo θ₀ ℓ ℓ₂).PosDef
+  posDef : (S.adversarialInfo θ₀ ℓ ℓ₂).PosDef
 
 theorem hellSq_eq_lintegral_rootDens (ν : Measure 𝒳) [SigmaFinite ν] (hac : ∀ θ, S.model θ ≪ ν)
     (θ θ' : E) :
@@ -281,7 +282,7 @@ private theorem ofReal_sq_le {a b c : ℝ} (h : a ^ 2 ≤ 2 * b ^ 2 + 2 * c ^ 2)
   exact ENNReal.ofReal_le_ofReal h
 
 /-- DQM gives `h(P_{θ₀+g}, P_{θ₀}) ≲ ‖g‖` near `0`. -/
-theorem hellDist_le_of_uniformDQM {ν : Measure 𝒳} [SigmaFinite ν] (hac : ∀ θ, S.model θ ≪ ν)
+theorem exists_hellDist_le_of_uniformDQM {ν : Measure 𝒳} [SigmaFinite ν] (hac : ∀ θ, S.model θ ≪ ν)
     {θ₀ : E} {ℓ : 𝒳 → E} (hℓ : MemLp ℓ 2 (S.model θ₀)) (hdqm : S.UniformDQM ν θ₀ ℓ) :
     ∃ C η, 0 < η ∧ ∀ g : E, ‖g‖ < η → hellDist (S.model (θ₀ + g)) (S.model θ₀) ≤ C * ‖g‖ := by
   obtain ⟨δ, hδ, hd⟩ := hdqm 1 one_pos
@@ -323,12 +324,12 @@ theorem hellDist_le_of_uniformDQM {ν : Measure 𝒳} [SigmaFinite ν] (hac : �
   exact Real.sqrt_le_sqrt (ENNReal.toReal_le_of_le_ofReal (by positivity) hH)
 
 /-- With `I_{θ₀}` positive definite, `‖g‖ ≲ h(P_{θ₀+g}, P_{θ₀})` near `0`. -/
-theorem le_hellDist_of_uniformDQM {ν : Measure 𝒳} [SigmaFinite ν] (hac : ∀ θ, S.model θ ≪ ν)
+theorem exists_le_hellDist_of_uniformDQM {ν : Measure 𝒳} [SigmaFinite ν] (hac : ∀ θ, S.model θ ≪ ν)
     {θ₀ : E} {ℓ : 𝒳 → E} (hℓ : MemLp ℓ 2 (S.model θ₀)) (hdqm : S.UniformDQM ν θ₀ ℓ)
     (hI : (S.fisherInfo θ₀ ℓ).PosDef) :
     ∃ c η, 0 < c ∧ 0 < η ∧ ∀ g : E, ‖g‖ < η →
       c * ‖g‖ ≤ hellDist (S.model (θ₀ + g)) (S.model θ₀) := by
-  obtain ⟨c, hc, hcq⟩ := posDef_exists_mul_norm_sq_le hI
+  obtain ⟨c, hc, hcq⟩ := exists_mul_norm_sq_le_quadForm hI
   obtain ⟨δ, hδ, hd⟩ := hdqm (c / 16) (by positivity)
   refine ⟨Real.sqrt (c / 16), δ, Real.sqrt_pos.2 (by positivity), hδ, fun g hg => ?_⟩
   have hr := hd g 0 hg (by simpa using hδ)
@@ -391,7 +392,7 @@ private theorem integral_inner_score_eq_zero {ν : Measure 𝒳} [SigmaFinite ν
   set I := ∫ x, ⟪u, ℓ x⟫_ℝ ∂S.model θ₀ with hIdef
   set N := ‖u‖ ^ 2 with hNdef
   have hN : 0 ≤ N := sq_nonneg _
-  obtain ⟨C, η₀, hη₀, hC⟩ := S.hellDist_le_of_uniformDQM hac hℓ hdqm
+  obtain ⟨C, η₀, hη₀, hC⟩ := S.exists_hellDist_le_of_uniformDQM hac hℓ hdqm
   set q := S.rootDens ν θ₀ with hqdef
   have hq0 : ∀ x, 0 ≤ q x := fun x => Real.sqrt_nonneg _
   have hqm : MemLp q 2 ν := memLp_sqrt_likelihoodRatio (P := ν) (S.model θ₀)
@@ -552,7 +553,7 @@ theorem boundedOuterProb_sqrt_mul_norm_sub {ν : Measure 𝒳} [SigmaFinite ν]
     (hrate : BoundedOuterProb (fun _ => S.μ) fun n ω =>
       Real.sqrt n * hellDist (S.model (θhat n ω)) (S.model θ₀)) :
     BoundedOuterProb (fun _ => S.μ) fun n ω => Real.sqrt n * ‖θhat n ω - θ₀‖ := by
-  obtain ⟨c, η, hc, hη, hle⟩ := S.le_hellDist_of_uniformDQM hac hℓ hdqm hI
+  obtain ⟨c, η, hc, hη, hle⟩ := S.exists_le_hellDist_of_uniformDQM hac hℓ hdqm hI
   intro ε hε
   obtain ⟨K, hK⟩ := hrate (ε / 2) (half_pos hε)
   have hfar := (hcons (η / 2) (half_pos hη)).eventually_lt_const

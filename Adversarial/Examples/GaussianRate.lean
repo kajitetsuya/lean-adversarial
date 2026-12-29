@@ -3,31 +3,31 @@ Copyright 2026 Tetsuya Kaji
 SPDX-License-Identifier: Apache-2.0
 -/
 
-import Adversarial.Examples.GaussConsistency
+import Adversarial.Examples.GaussianConsistency
 import Adversarial.GeneratorRate
 
 /-!
 # Theorem 2 in the Gaussian location model
 
-Theorem 2 (`Setting.generator_rate`) applied to `GaussLoc.setting` with the oracle version
+Theorem 2 (`Setting.generator_rate`) applied to `GaussianLocation.setting` with the oracle version
 `D = disc`, the infeasible sieve `D̂ = D`, and the exact minimizer `θ̂_n` of
-`GaussConsistency.lean`.
+`GaussianConsistency.lean`.
 
-* `GaussLoc.growingSynthetic`: Assumption 2, `n / m_n → 1`;
-* `GaussLoc.paramEntropy`: Assumption 1, `J̃_[](2δ) ≤ A δ` for both log ratio classes;
-* `GaussLoc.nearMinOrth`: Assumption 3, with `η_n = 1` and remainder `0`;
-* `GaussLoc.generator_rate`: `√n h(P_{θ̂_n}, P₀) = O*_P(1)`, by E2 and E4.
+* `GaussianLocation.growingSynthetic`: Assumption 2, `n / m_n → 1`;
+* `GaussianLocation.paramEntropy`: Assumption 1, `J̃_[](2δ) ≤ A δ` for both log ratio classes;
+* `GaussianLocation.nearMinOrth`: Assumption 3, with `η_n = 1` and remainder `0`;
+* `GaussianLocation.generator_rate`: `√n h(P_{θ̂_n}, P₀) = O*_P(1)`, by E2 and E4.
 
 For Assumption 1, both log ratios at `θ₀ = 0` have the form
 `y ↦ log Λ(0) − log Λ(θ²/2 + s θ y)` with `s = ∓1`. On `|θ| ≤ R ≤ 1` they lie below `R G` for
 `G(y) = |y| + 2` and are `G`-Lipschitz in `θ`. Both index sets lie in `{|θ| < 3δ}`
-(`abs_le_three_mul_hellDist`, `hTildeDist_eq`), so `R = min(3δ, 1)` works. The explicit Bernstein
-bracketing bound then gives `N_[](η) ≤ ⌈a/η²⌉₊ + 1` with `a ≤ 32 R² B ≤ 288 B δ²`, where
+(`abs_le_three_mul_hellDist`, `invertedHellDist_eq`), so `R = min(3δ, 1)` works. The explicit
+Bernstein bracketing bound then gives `N_[](η) ≤ ⌈a/η²⌉₊ + 1` with `a ≤ 32 R² B ≤ 288 B δ²`, where
 `B = ∫ G² e^{4G} dN(0, 1)`, and `entropyMajorant 1 (288 B δ²) (2δ) = A δ` with
 `A = 2(√(1 + log(72 B + 2)) + √2)`, which does not depend on `δ`.
 -/
 
-namespace Adversarial.GaussLoc
+namespace Adversarial.GaussianLocation
 
 open MeasureTheory ProbabilityTheory Filter
 open scoped Topology
@@ -102,7 +102,7 @@ private theorem bBracketingIntegral_le {s : ℝ} (hs : |s| ≤ 1) {δ : ℝ} (h�
         (mul_le_mul_of_nonneg_right ?_ (hG y))
       have := PiLp.norm_apply_le (h - h') 0
       rwa [PiLp.sub_apply, Real.norm_eq_abs, abs_sub_comm] at this
-  have hN := bracketingNumber_le_of_lipschitz_bernstein_explicit (k := 1) (gaussianReal 0 1)
+  have hN := bracketingNumber_le_of_lipschitz_envelope (k := 1) (gaussianReal 0 1)
     hR0 hK hGm hG integrable_exp_mul_abs_add_two F hFm hbd hlip
   -- `a ≤ 32 R² B ≤ 288 B δ²`
   have hBi : Integrable (fun x : ℝ => (|x| + 2) ^ 2 * Real.exp (4 * (|x| + 2)))
@@ -160,7 +160,7 @@ theorem paramEntropy : setting.ParamEntropy disc θ₀ := by
   · have h : setting.paramClassZ disc θ₀ δ =
         (fun (θ : Param) y => Real.log (Real.sigmoid 0) -
           Real.log (Real.sigmoid ((θ : ℝ) ^ 2 / 2 + 1 * θ * y))) ''
-          {θ | setting.hTildeDist θ θ₀ < δ} := by
+          {θ | setting.invertedHellDist θ θ₀ < δ} := by
       rw [Setting.paramClassZ]
       congr 1
       funext θ z
@@ -171,8 +171,8 @@ theorem paramEntropy : setting.ParamEntropy disc θ₀ := by
         show -((θ : ℝ) ^ 2 / 2 - θ * (z + θ)) = (θ : ℝ) ^ 2 / 2 + 1 * θ * z by ring]
     rw [h]
     exact bBracketingIntegral_le (by norm_num) hδ fun θ hθ => by
-      have h1 : setting.hTildeDist θ θ₀ < δ := hθ
-      rw [hTildeDist_eq] at h1
+      have h1 : setting.invertedHellDist θ θ₀ < δ := hθ
+      rw [invertedHellDist_eq] at h1
       linarith [abs_le_three_mul_hellDist θ]
 
 /-! ### Assumption 3 and Theorem 2 -/
@@ -191,7 +191,7 @@ theorem nearMinOrth : setting.NearMinOrth θ₀ disc (fun _ _ => disc) θhat := 
     simp_rw [h, measure_empty]
     exact tendsto_const_nhds
   · rw [add_zero]
-    exact θhat_le n ω θ
+    exact sampleCrit_θhat_le n ω θ
   · rw [sub_self, neg_zero]
 
 /-- **Theorem 2 in the Gaussian location model.** By E2 and E4, the exact minimizer `θ̂_n` of
@@ -202,8 +202,8 @@ theorem generator_rate :
   setting.generator_rate growingSynthetic θ₀ (D := disc) (Dhat := fun _ _ => disc)
     (fun θ => (isDisc_disc θ).1)
     (fun θ x => ⟨((isDisc_disc θ).2 x).1.le, ((isDisc_disc θ).2 x).2.le⟩) disc_ae_eq
-    paramEntropy (C := 1) (fun θ => (hTildeDist_eq θ).trans_le (one_mul _).symm.le)
-    one_half_pos (setting.curvature_of_specified θ₀ model_θ₀) (fun _ _ => isDisc_disc)
+    paramEntropy (C := 1) (fun θ => (invertedHellDist_eq θ).trans_le (one_mul _).symm.le)
+    one_half_pos (setting.half_mul_hellDist_sq_le_popCrit_sub θ₀ model_θ₀) (fun _ _ => isDisc_disc)
     nearMinOrth
 
-end Adversarial.GaussLoc
+end Adversarial.GaussianLocation

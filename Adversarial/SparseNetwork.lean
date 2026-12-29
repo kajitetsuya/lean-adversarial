@@ -13,7 +13,7 @@ with at most `Ũ` nonzero incoming weights at every node after the first layer, 
 its weights: `|f(x; w) − f(x; w')| ≤ (L + 2) K (1 + KC)^(L + 1) ‖w − w'‖ (1 + σ₀ + ‖x‖)` with
 `K = max d Ũ + 1` (`abs_netEval_sub_le`). With the bracketing bound of a Lipschitz-parametrized
 class (`bracketingNumber_le_of_lipschitzParam`) this gives the bracketing numbers of the class
-(`lemmaS6`).
+(`bracketingNumber_netClass_le`).
 
 Here `NetPos d U L` has `L + 1` hidden layers; the paper's `L` is `L + 1`.
 -/
@@ -295,7 +295,8 @@ theorem abs_netEval_sub_le {d U L Ut : ℕ} {σ Λ : ℝ → ℝ} (hσ : Lipschi
   ring
 
 /-- **Lemma S.6** (PDF pp. 61–62), for the discriminator distance, with explicit constants. -/
-theorem lemmaS6 {d U L Ut : ℕ} (Q : Measure (Fin d → ℝ)) [IsFiniteMeasure Q] {σ Λ : ℝ → ℝ}
+theorem bracketingNumber_netClass_le {d U L Ut : ℕ} (Q : Measure (Fin d → ℝ)) [IsFiniteMeasure Q]
+    {σ Λ : ℝ → ℝ}
     (hσ : LipschitzWith 1 σ) (hΛ : LipschitzWith 1 Λ) (hΛ01 : ∀ t, Λ t ∈ Set.Icc 0 1)
     {mask : Finset (NetPos d U L)} (hsp : RowSparse mask Ut) {C : ℝ} (hC : 0 ≤ C)
     (hmom : Integrable (fun x => ‖x‖) Q) {η : ℝ} (hη : 0 < η) :

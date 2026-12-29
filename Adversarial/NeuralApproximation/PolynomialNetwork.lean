@@ -3,8 +3,8 @@ Copyright 2026 Tetsuya Kaji
 SPDX-License-Identifier: Apache-2.0
 -/
 
-import Adversarial.BauerKohler.Ridge
-import Adversarial.External.BauerKohler
+import Adversarial.NeuralApproximation.RidgePowers
+import Adversarial.NeuralApproximation.Defs
 import Mathlib.Algebra.Group.ForwardDiff
 
 /-!
@@ -29,8 +29,9 @@ open MvPolynomial Finset
 open scoped Nat fwdDiff
 
 /-- `N`-admissibility is inherited by smaller orders. -/
-theorem nAdmissible_mono {N N' : ℕ} {σ : ℝ → ℝ} (h : External.NAdmissible N σ) (hN : N' ≤ N) :
-    External.NAdmissible N' σ := by
+theorem AdmissibleActivation.mono {N N' : ℕ} {σ : ℝ → ℝ} (h : AdmissibleActivation N σ)
+    (hN : N' ≤ N) :
+    AdmissibleActivation N' σ := by
   obtain ⟨hmono, hlip, hrange, hcd, hbd, ⟨t, ht⟩, hpos, hneg⟩ := h
   refine ⟨hmono, hlip, hrange, hcd.of_le ?_, fun j hj => hbd j (by omega),
     ⟨t, fun j hj => ht j (by omega)⟩, hpos, hneg⟩
@@ -82,7 +83,7 @@ private lemma abs_sub_taylor_le {N : ℕ} {σ : ℝ → ℝ} (hcd : ContDiff ℝ
   exact hB τ
 
 /-- `exists_powNet` with the additional information that the constants are nonnegative. -/
-private lemma exists_powNet' {N : ℕ} {σ : ℝ → ℝ} (hσ : External.NAdmissible N σ) {t : ℝ}
+private lemma exists_powNet' {N : ℕ} {σ : ℝ → ℝ} (hσ : AdmissibleActivation N σ) {t : ℝ}
     (ht : iteratedDeriv N σ t ≠ 0) :
     ∃ c₁₅ c₁₆ : ℝ, 0 ≤ c₁₅ ∧ 0 ≤ c₁₆ ∧ ∀ R : ℝ, 0 < R → ∃ β γ : Fin (N + 1) → ℝ,
       (∀ k, |β k| ≤ c₁₅ * R ^ N) ∧ (∀ k, |γ k| ≤ N / R) ∧
@@ -170,7 +171,7 @@ private lemma exists_powNet' {N : ℕ} {σ : ℝ → ℝ} (hσ : External.NAdmis
 `c₁₆ |y|^(N+1) / R`, for every real `y`. The proof takes
 `β k = (-1)^(N-k) C(N, k) R^N / σ^(N)(t)` and `γ k = k / R`. Only `σ^(N)(t) ≠ 0` is asked of `t`,
 and the error is stated pointwise; B&K state it on `[-a, a]`. -/
-theorem exists_powNet {N : ℕ} {σ : ℝ → ℝ} (hσ : External.NAdmissible N σ) {t : ℝ}
+theorem exists_powNet {N : ℕ} {σ : ℝ → ℝ} (hσ : AdmissibleActivation N σ) {t : ℝ}
     (ht : iteratedDeriv N σ t ≠ 0) :
     ∃ c₁₅ c₁₆ : ℝ, ∀ R : ℝ, 0 < R → ∃ β γ : Fin (N + 1) → ℝ,
       (∀ k, |β k| ≤ c₁₅ * R ^ N) ∧ (∀ k, |γ k| ≤ N / R) ∧
@@ -183,7 +184,7 @@ approximates a polynomial `p` of total degree at most `N` on `[-a, a]^d`. The we
 and `p` but not on `a`; the error bound holds for every `a ≥ 1`. The outer weights are bounded by
 `c₂₀ · absCoeffSum p · R^N`, the inner weights and the distance of the shifts from `t` by
 `N / R`. -/
-theorem exists_polyNet {d N : ℕ} {σ : ℝ → ℝ} (hσ : External.NAdmissible N σ) {t : ℝ}
+theorem exists_polyNet {d N : ℕ} {σ : ℝ → ℝ} (hσ : AdmissibleActivation N σ) {t : ℝ}
     (ht : iteratedDeriv N σ t ≠ 0) :
     ∃ c₁₇ c₂₀ : ℝ, ∀ R : ℝ, 0 < R → ∀ p : MvPolynomial (Fin d) ℝ, p.totalDegree ≤ N →
       ∃ (b : Fin ((d + N).choose d * (N + 1)) → ℝ)

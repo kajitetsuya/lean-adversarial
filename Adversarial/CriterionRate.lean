@@ -13,15 +13,15 @@ Online Appendix, proof of Theorem S.2 (PDF pp. 53–54). `𝒞` is a class of di
 `d_θ`-distance `δ` of `D_θ` with a Bernstein bound at exponent `η ∈ (0, 1]`; `Dθ` is a version of
 `D_θ`.
 
-* `Setting.DiscBracketAdmS3`: the brackets of the second part of Assumption S.3.
-* Bracket transfer with centred brackets. A `d_θ`-bracket `[ℓ, u]` of size `< ε` that contains
+* `Setting.WeightedDiscBracketAdm`: the brackets of the second part of Assumption S.3.
+* Bracket transfer with centered brackets. A `d_θ`-bracket `[ℓ, u]` of size `< ε` that contains
   some `D₀ ∈ 𝒞` gives the Bernstein bracket `[g − w, g + w]` with `g = (η/2) log(D₀/Dθ)` and
   `w = (η/2) log(u/ℓ)`, of size `‖η log(u/ℓ)‖_B ≤ 2√C ε`. Its endpoints have finite Bernstein
   "norm" by convexity of the kernel; the endpoints `(η/2) log(ℓ/Dθ)` need not. Other brackets go
   to `[0, 0]`. The `P_θ` side uses `1 − D`, `1 − Dθ`, and `[1 − u, 1 − ℓ]`.
-* `Setting.outerLIntegral_sup_logRatio_le`: E4 at radius `A δ`, `A = 1 + √B + 2√C`, on
+* `Setting.outerLIntegral_sup_log_div_le`: E4 at radius `A δ`, `A = 1 + √B + 2√C`, on
   `{(η/2) log(D/Dθ)}` under `P₀` and `{(η/2) log((1 − D)/(1 − Dθ))}` under `P_θ`, times `2/η`.
-* `Setting.sampleCrit_sub_le_logRatio`: `𝕄_θ(D) − 𝕄_θ(D_θ)` is at most the sample means of the
+* `Setting.sampleCrit_sub_le_log_div`: `𝕄_θ(D) − 𝕄_θ(D_θ)` is at most the sample means of the
   two log ratios (at a sample point with `Dθ = 0` the ratio's log is the junk `log 0 = 0`, and
   the inequality still holds there).
 * `Setting.criterion_rate`: **Theorem S.2**. The negative part is Assumption S.2. For the
@@ -192,13 +192,13 @@ private theorem bernsteinFun_zero (P : Measure 𝒳) : bernsteinFun P 0 = 0 := b
   have h0 : bernsteinFunSq P 0 = 0 := by simp [bernsteinFunSq, bernsteinKernel]
   rw [bernsteinFun, h0, ENNReal.zero_rpow_of_pos (by norm_num)]
 
-/-! ### Bracket transfer with centred brackets -/
+/-! ### Bracket transfer with centered brackets -/
 
 /-- Bracket transfer for the class `{(η/2) log(τ D/q) : D ∈ 𝒞}`. A bracket `[ℓ, u]` that contains
 some `D₀ ∈ 𝒞` goes to `[g − w, g + w]`, with `g = (η/2) log(τ D₀/q)` and
 `w = (η/2) log(β/α)`, where `[α, β]` bounds `τ D` for every `D ∈ [ℓ, u]`; any other bracket
 goes to `[0, 0]`. -/
-private theorem bracketingNumber_centred_le {P : Measure 𝒳}
+private theorem bracketingNumber_centered_le {P : Measure 𝒳}
     {adm : (𝒳 → ℝ) → (𝒳 → ℝ) → Prop} {size : (𝒳 → ℝ) → (𝒳 → ℝ) → ℝ≥0∞}
     {𝒞 : Set (𝒳 → ℝ)} {τ : (𝒳 → ℝ) → 𝒳 → ℝ} {α β : (𝒳 → ℝ) → (𝒳 → ℝ) → 𝒳 → ℝ}
     {q : 𝒳 → ℝ} {η ρ : ℝ} {ε : ℝ≥0∞} (hη : 0 < η) (hρ : 0 < ρ) (hqm : Measurable q)
@@ -407,7 +407,8 @@ private theorem integral_logRatio_add_le {P₀ P : Measure 𝒳} [IsProbabilityM
     rw [popLoss, ENNReal.add_ne_top]
     exact ⟨hlD₀.neg.lintegral_lt_top.ne, hlD₁.neg.lintegral_lt_top.ne⟩
   have hcrit : popCrit P₀ P D - popCrit P₀ P (oracleDisc P₀ P) ≤ 0 := by
-    rw [popCrit_eq_neg_toReal_popLoss hD hDfin, popCrit_oracleDisc_eq, sub_nonpos, neg_le_neg_iff]
+    rw [popCrit_eq_neg_toReal_popLoss hD hDfin, popCrit_oracleDisc_eq_neg_toReal_popLoss,
+      sub_nonpos, neg_le_neg_iff]
     exact ENNReal.toReal_mono hDfin (popLoss_oracleDisc_le hD)
   rw [popCrit, popCrit, ← integral_congr_ae e₀, ← integral_congr_ae e₁,
     integral_add h₀ hlo₀, integral_add h₁ hlo₁] at hcrit
@@ -449,7 +450,7 @@ variable {Ω : Type u} {𝒵 Θ : Type*} [MeasurableSpace Ω] [MeasurableSpace �
 /-- The second part of **Assumption S.3**: brackets with `0 < ℓ`, `u < 1`, and
 `(P₀ + P_θ)((D_θ/ℓ)(√u − √ℓ)²)`, `(P₀ + P_θ)(((1 − D_θ)/(1 − u))(√(1 − ℓ) − √(1 − u))²)` at most
 `C d_θ(u, ℓ)²`. -/
-def DiscBracketAdmS3 (θ : Θ) (C : ℝ≥0) (ℓ u : 𝒳 → ℝ) : Prop :=
+def WeightedDiscBracketAdm (θ : Θ) (C : ℝ≥0) (ℓ u : 𝒳 → ℝ) : Prop :=
   DiscBracketAdm ℓ u ∧ (∀ x, 0 < ℓ x ∧ u x < 1) ∧
   ∫⁻ x, ENNReal.ofReal (S.oracle θ x / ℓ x * (Real.sqrt (u x) - Real.sqrt (ℓ x)) ^ 2)
       ∂(S.P₀ + S.model θ) ≤ C * discDistSq (S.P₀ + S.model θ) u ℓ ∧
@@ -459,7 +460,7 @@ def DiscBracketAdmS3 (θ : Θ) (C : ℝ≥0) (ℓ u : 𝒳 → ℝ) : Prop :=
 
 /-- E4 for the log discriminator ratio, on a class with a Bernstein bound at exponent `η` and
 Assumption S.3 brackets; `A = 1 + √B + 2√C`, `J = J_[](δ, 𝒞, d_θ)` with those brackets. -/
-theorem outerLIntegral_sup_logRatio_le (θ : Θ)
+theorem outerLIntegral_sup_log_div_le (θ : Θ)
     {Dθ : 𝒳 → ℝ} (hDθm : Measurable Dθ) (hDθ : ∀ x, Dθ x ∈ Set.Icc 0 1)
     (hDθae : Dθ =ᵐ[S.P₀ + S.model θ] S.oracle θ) {𝒞 : Set (𝒳 → ℝ)} {δ η B : ℝ} {C : ℝ≥0}
     (hδ : 0 < δ) (hη : 0 < η) (hη1 : η ≤ 1) (hB : 0 ≤ B)
@@ -478,10 +479,10 @@ theorem outerLIntegral_sup_logRatio_le (θ : Θ)
             Real.log ((1 - D (S.T θ (S.Z j ω))) / (1 - Dθ (S.T θ (S.Z j ω))))
           - ∫ x, Real.log ((1 - D x) / (1 - Dθ x)) ∂S.model θ)|)) ≤
       ENNReal.ofReal (160 * (1 + Real.sqrt B + 2 * Real.sqrt C) / η) *
-        discBracketingIntegral (S.P₀ + S.model θ) (S.DiscBracketAdmS3 θ C) δ 𝒞 *
+        discBracketingIntegral (S.P₀ + S.model θ) (S.WeightedDiscBracketAdm θ C) δ 𝒞 *
         (1 + ENNReal.ofReal (Real.sqrt ((n : ℝ) / S.m n)) +
           (1 + ENNReal.ofReal ((n : ℝ) / S.m n)) *
-            discBracketingIntegral (S.P₀ + S.model θ) (S.DiscBracketAdmS3 θ C) δ 𝒞 /
+            discBracketingIntegral (S.P₀ + S.model θ) (S.WeightedDiscBracketAdm θ C) δ 𝒞 /
               ENNReal.ofReal ((1 + Real.sqrt B + 2 * Real.sqrt C) * δ ^ 2 * Real.sqrt n)) := by
   have hA0 : 0 < 1 + Real.sqrt B + 2 * Real.sqrt C := by positivity
   have hsB : Real.sqrt B ≤ 1 + Real.sqrt B + 2 * Real.sqrt C := by
@@ -489,7 +490,7 @@ theorem outerLIntegral_sup_logRatio_le (θ : Θ)
   have hsC : 2 * Real.sqrt C < 1 + Real.sqrt B + 2 * Real.sqrt C := by
     linarith [Real.sqrt_nonneg B]
   set A := 1 + Real.sqrt B + 2 * Real.sqrt C with hA
-  set J := discBracketingIntegral (S.P₀ + S.model θ) (S.DiscBracketAdmS3 θ C) δ 𝒞 with hJ
+  set J := discBracketingIntegral (S.P₀ + S.model θ) (S.WeightedDiscBracketAdm θ C) δ 𝒞 with hJ
   set F₁ : Set (𝒳 → ℝ) := (fun D x => η / 2 * Real.log (D x / Dθ x)) '' 𝒞 with hF₁
   set F₂ : Set (𝒳 → ℝ) :=
     (fun D x => η / 2 * Real.log ((1 - D x) / (1 - Dθ x))) '' 𝒞 with hF₂
@@ -589,7 +590,7 @@ theorem outerLIntegral_sup_logRatio_le (θ : Θ)
   -- Bracket transfer: `J_B(A δ, F_i) ≤ A J`.
   have hJ₁ : bBracketingIntegral S.P₀ (A * δ) F₁ ≤ ENNReal.ofReal A * J :=
     bracketingIntegral_le_of_bracketingNumber_le hA0 (t := δ) fun ε hε =>
-      bracketingNumber_centred_le (τ := fun D => D) (q := Dθ) (α := fun ℓ _ => ℓ)
+      bracketingNumber_centered_le (τ := fun D => D) (q := Dθ) (α := fun ℓ _ => ℓ)
         (β := fun _ u => u) hη (mul_pos hA0 hε) hDθm (fun x => (hDθ x).1)
         (fun D hD => ⟨(h𝒞 D hD).1.1, ne_top_of_le_ne_top ENNReal.ofReal_ne_top (hf₁ D hD)⟩)
         (fun _ _ _ _ hℓD hDu => ⟨hℓD, hDu⟩)
@@ -600,7 +601,7 @@ theorem outerLIntegral_sup_logRatio_le (θ : Θ)
             (mul_le_mul_of_nonneg_left hadm.2.2.1 zero_le)) hsize)
   have hJ₂ : bBracketingIntegral (S.model θ) (A * δ) F₂ ≤ ENNReal.ofReal A * J :=
     bracketingIntegral_le_of_bracketingNumber_le hA0 (t := δ) fun ε hε =>
-      bracketingNumber_centred_le (τ := fun D x => 1 - D x) (q := fun x => 1 - Dθ x)
+      bracketingNumber_centered_le (τ := fun D x => 1 - D x) (q := fun x => 1 - Dθ x)
         (α := fun _ u x => 1 - u x) (β := fun ℓ _ x => 1 - ℓ x) hη (mul_pos hA0 hε)
         (measurable_const.sub hDθm) (fun x => sub_nonneg.2 (hDθ x).2)
         (fun D hD => ⟨measurable_const.sub (h𝒞 D hD).1.1,
@@ -646,7 +647,7 @@ theorem outerLIntegral_sup_logRatio_le (θ : Θ)
     _ ≤ _ := final_bound_logRatio hA0 hδ hη hn hmn
 
 /-- For every `ω`: `𝕄_θ(D) − 𝕄_θ(D_θ) ≤ ℙ₀ log(D/D_θ) + ℙ_θ log((1 − D)/(1 − D_θ))`. -/
-theorem sampleCrit_sub_le_logRatio (n : ℕ) (θ : Θ) {Dθ D : 𝒳 → ℝ}
+theorem sampleCrit_sub_le_log_div (n : ℕ) (θ : Θ) {Dθ D : 𝒳 → ℝ}
     (hDθ : ∀ x, Dθ x ∈ Set.Icc 0 1) (hD : IsDisc D) (ω : Ω) :
     S.sampleCrit n θ D ω - S.sampleCrit n θ Dθ ω ≤
       (n : ℝ)⁻¹ * ∑ i : Fin n, Real.log (D (S.X i ω) / Dθ (S.X i ω)) +
@@ -674,7 +675,7 @@ theorem sampleCrit_sub_le_logRatio (n : ℕ) (θ : Θ) {Dθ D : 𝒳 → ℝ}
 `Dθ` is a version of the oracle: measurable, `[0, 1]`-valued, and equal to `S.oracle θ` almost
 everywhere under `P₀ + P_θ`; the sample criterion evaluates it at data points, while `hT` and the
 sieve balls `𝒟_{θ,δ}` are stated with `S.oracle θ`. `hS1` is Assumption S.1 with the brackets
-`DiscBracketAdmS3 θ C`, which also carry the second part of Assumption S.3 (pointwise
+`WeightedDiscBracketAdm θ C`, which also carry the second part of Assumption S.3 (pointwise
 `0 < ℓ`, `u < 1`). `hS2` is Assumption S.2. `hT` is (T), the first part of Assumption S.3, on
 `𝒟_{θ,Kδ_n}` for every `K > 0` (item 6 of `docs/Deviations.md`).
 `hδn` asks `δ_n > 0` eventually; the paper allows `δ_n ≥ 0`. -/
@@ -684,7 +685,7 @@ theorem criterion_rate {κ : ℝ} (hm : GrowingSynthetic S.m κ) (θ : Θ)
     {𝒟 : ℕ → Set (𝒳 → ℝ)} (h𝒟 : ∀ n, ∀ D ∈ 𝒟 n, IsDisc D)
     {Dhat : ℕ → Ω → 𝒳 → ℝ} (hDhat : ∀ n ω, Dhat n ω ∈ 𝒟 n)
     {δn : ℕ → ℝ} (hδn : ∀ᶠ n in atTop, 0 < δn n)
-    (hS1 : ∃ C : ℝ≥0, S.SieveEntropy (S.DiscBracketAdmS3 θ C) 𝒟 θ δn)
+    (hS1 : ∃ C : ℝ≥0, S.SieveEntropy (S.WeightedDiscBracketAdm θ C) 𝒟 θ δn)
     (hS2 : BoundedOuterProb (fun _ => S.μ) fun n ω =>
       max 0 ((S.sampleCrit n θ Dθ ω - S.sampleCrit n θ (Dhat n ω) ω) / δn n ^ 2))
     (hT : ∀ K : ℝ, 0 < K →
@@ -782,7 +783,7 @@ theorem criterion_rate {κ : ℝ} (hm : GrowingSynthetic S.m κ) (θ : Θ)
                 exact le_max_left _ _
       _ = c₁ * (δn n ^ 2 * Real.sqrt n) := by rw [hc₁]; ring
   obtain ⟨hJ0, hJK⟩ := hJn (K * δn n) (by positivity)
-  have hE := (S.outerLIntegral_sup_logRatio_le θ hDθm hDθ hDθae (𝒞 := 𝒞) (δ := K * δn n)
+  have hE := (S.outerLIntegral_sup_log_div_le θ hDθm hDθ hDθae (𝒞 := 𝒞) (δ := K * δn n)
     (B := C') (C := C) (by positivity) hη hη1 C'.coe_nonneg h𝒞 hn hmn).trans
     (ofReal_mul_bound_le (by positivity) hJ0 hJK hJle (by positivity) hK0 hδ hs
       (Real.sqrt_nonneg _) (Real.sqrt_le_sqrt hnm') (by positivity) hnm')
@@ -793,7 +794,7 @@ theorem criterion_rate {κ : ℝ} (hm : GrowingSynthetic S.m κ) (θ : Θ)
     refine ⟨_, hE, fun ω hω => ?_⟩
     refine le_iSup₂_of_le (Dhat n ω) hω (ENNReal.ofReal_le_ofReal ?_)
     refine mul_le_mul_of_nonneg_left ?_ hs.le
-    have e₁ := S.sampleCrit_sub_le_logRatio n θ hDθ (h𝒟 n _ (hDhat n ω)) ω
+    have e₁ := S.sampleCrit_sub_le_log_div n θ hDθ (h𝒟 n _ (hDhat n ω)) ω
     have e₂ := hpop _ hω
     refine le_trans ?_ (le_abs_self _)
     linarith

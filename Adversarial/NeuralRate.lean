@@ -353,7 +353,7 @@ private theorem eventually_log_le {p : ℝ} (hp : 0 < p) (q dstar d K l : ℕ) {
 theorem eventually_entropyMajorant_nnRate_le {p : ℝ} (hp : 0 < p) (q dstar d K l : ℕ)
     {c₀ : ℝ} (hc₀ : 0 ≤ c₀) :
     ∃ C : ℝ, ∀ᶠ n : ℕ in atTop,
-      entropyMajorant (Fintype.card (HIdx (nnWidth p q dstar n) dstar d K l))
+      entropyMajorant (Fintype.card (HierNetIdx (nnWidth p q dstar n) dstar d K l))
           (8 * (4 * hierBase (nnWidth p q dstar n) dstar d K (nnWeightBound p q dstar n)) ^
             (4 * (l + 1)) * nnWeightBound p q dstar n * c₀) (nnRate p q dstar n) ≤
         C * nnRate p q dstar n ^ 2 * Real.sqrt n := by
@@ -370,16 +370,16 @@ theorem eventually_entropyMajorant_nnRate_le {p : ℝ} (hp : 0 < p) (q dstar d K
   set M := nnWidth p q dstar n
   set a := 8 * (4 * hierBase M dstar d K (nnWeightBound p q dstar n)) ^ (4 * (l + 1)) *
     nnWeightBound p q dstar n * c₀
-  set s : ℝ := (Fintype.card (HIdx M dstar d K l) : ℝ)
+  set s : ℝ := (Fintype.card (HierNetIdx M dstar d K l) : ℝ)
   set T := (n : ℝ) * δ ^ 2 with hTdef
   have hs1 : s ≤ c₁ * ((M : ℝ) + 1) := by
-    have h := (Nat.cast_le (α := ℝ)).2 (card_hIdx_le M dstar d K l)
+    have h := (Nat.cast_le (α := ℝ)).2 (card_hierNetIdx_le M dstar d K l)
     push_cast at h
     exact h
   have hs0 : 0 ≤ s := Nat.cast_nonneg _
   have hL0 : 0 ≤ Real.log n := by linarith
   have hT0 : 0 ≤ T := by linarith
-  -- `s log n ≲ n δ²`, by `card_hIdx_le` and the bound on `M*`
+  -- `s log n ≲ n δ²`, by `card_hierNetIdx_le` and the bound on `M*`
   have hsL : s * Real.log n ≤ c₁ * c₂ * T :=
     calc s * Real.log n ≤ c₁ * ((M : ℝ) + 1) * Real.log n := mul_le_mul_of_nonneg_right hs1 hL0
       _ = c₁ * (((M : ℝ) + 1) * Real.log n) := by ring
@@ -515,7 +515,7 @@ private theorem log_sq_pow_eq {δ : ℝ} (hδ : δ ≠ 0) (q : ℕ) :
   ring_nf
 
 /-- The sequences `a_n`, `M_n` and `η_n = δ_n²` meet the conditions of L1 from some `n₁` on. -/
-theorem nnCalibration {q : ℕ} {s : ℝ} (hs0 : 0 < s) (hs1 : s ≤ 1) (dstar : ℕ) :
+theorem nnMesh_calibration {q : ℕ} {s : ℝ} (hs0 : 0 < s) (hs1 : s ≤ 1) (dstar : ℕ) :
     ∃ n₁ : ℕ, MonotoneOn (nnCube (q + s) q dstar) (Set.Ici n₁) ∧
       MonotoneOn (nnMesh (q + s) q dstar) (Set.Ici n₁) ∧ ∀ n ≥ n₁,
         1 ≤ nnCube (q + s) q dstar n ∧ nnCube (q + s) q dstar n ≤ nnMesh (q + s) q dstar n ∧
@@ -562,7 +562,7 @@ theorem nnCalibration {q : ℕ} {s : ℝ} (hs0 : 0 < s) (hs1 : s ≤ 1) (dstar :
 
 /-- Eventually the width and weight bound of L1 for `M_n` are at most `M*` and `α`, and L1's error
 bound is at most `2^p δ_n`. -/
-theorem eventually_nnMesh {q : ℕ} {s : ℝ} (hs0 : 0 < s) (dstar : ℕ) : ∀ᶠ n : ℕ in atTop,
+theorem eventually_nnMesh_bounds {q : ℕ} {s : ℝ} (hs0 : 0 < s) (dstar : ℕ) : ∀ᶠ n : ℕ in atTop,
     (dstar + q).choose dstar * (q + 1) * (nnMesh (q + s) q dstar n + 1) ^ dstar ≤
         nnWidth (q + s) q dstar n ∧
       Real.log n * (nnMesh (q + s) q dstar n : ℝ) ^
@@ -677,7 +677,7 @@ theorem neuralNet_discriminator_rate (S : Setting Ω (Fin d → ℝ) 𝒵 Θ) {�
     (fun n D hD => isDisc_of_mem_nnSieve hσ.continuous hD) hDhat
     ((eventually_nnWidth hp q dstar).mono fun n h => h.1)
     (S.sieveEntropy_of_bracketingNumber_le
-      (s := fun n => Fintype.card (HIdx (nnWidth p q dstar n) dstar d K l))
+      (s := fun n => Fintype.card (HierNetIdx (nnWidth p q dstar n) dstar d K l))
       (fun n => ?_)
       (Eventually.of_forall fun n η hη => bracketingNumber_nnSieve_le _ hσ hmom
         (nnWeightBound_nonneg p q dstar n) _ _ _ _ hη) hC) hS2

@@ -4,7 +4,7 @@ SPDX-License-Identifier: Apache-2.0
 -/
 
 import Adversarial.GeneratorModulus
-import Adversarial.OuterFacts
+import Adversarial.OuterProbability
 import Adversarial.Setting
 import Adversarial.HellingerMetric
 
@@ -15,10 +15,10 @@ The paper's Theorem 2′ (PDF pp. 41–42), by E2 (the rate theorem, VdVW Theore
 `θ ↦ −𝕄_θ(D_θ)` with drift `θ ↦ −M_θ(D_θ)` and discrepancy `h(θ, θ₀)`, at
 `rₙ = 1/max(κₙ, n^{−1/2})`.
 
-* `Setting.curvature_of_local`: curvature on an `h`-ball plus Theorem 1's identification
-  condition give the global curvature that `generator_rate'` assumes (item 1 of
-  `docs/Deviations.md`).
-* `Setting.generator_rate'`: **Theorem 2′**.
+* `Setting.exists_mul_hellDist_sq_le_popCrit_sub`: curvature on an `h`-ball plus Theorem 1's
+  identification condition give the global curvature that `generator_rate_of_boundedOuterProb`
+  assumes (item 1 of `docs/Deviations.md`).
+* `Setting.generator_rate_of_boundedOuterProb`: **Theorem 2′**.
 * `Setting.NearMinOrth`: **Assumption 3** (near-minimization and one-sided orthogonality on
   `G_n`, with one remainder `o*_P(n⁻¹)`).
 * `Setting.generator_rate`: **Theorem 2**, Theorem 2′ at `κ_n = n^{−1/2}`.
@@ -75,7 +75,7 @@ private theorem hellDist_model_sq_le_two (θ θ₀ : Θ) :
 
 /-- Item 1 of `docs/Deviations.md`: curvature on an `h`-ball and Theorem 1's identification
 condition give the global curvature of Theorem 2′ (`h² ≤ 2`). -/
-theorem curvature_of_local (θ₀ : Θ) {c η : ℝ} (hc : 0 < c) (hη : 0 < η)
+theorem exists_mul_hellDist_sq_le_popCrit_sub (θ₀ : Θ) {c η : ℝ} (hc : 0 < c) (hη : 0 < η)
     (hloc : ∀ θ, hellDist (S.model θ) (S.model θ₀) < η →
       c * hellDist (S.model θ) (S.model θ₀) ^ 2 ≤
         popCrit S.P₀ (S.model θ) (S.oracle θ) - popCrit S.P₀ (S.model θ₀) (S.oracle θ₀))
@@ -103,13 +103,14 @@ set_option linter.unusedVariables false in
 /-- **Theorem 2′** (rate of convergence of the generator, PDF p. 41). `an` is the paper's `κ_n`
 (the `κ` of `hm` is the limit of `n/m`). `hnear` and `horth` are the two displayed conditions;
 `hA1`, `hC` are Assumption 1 (`ParamEntropy`, in the integral form, and
-`h̃ = O(h)` globally; see `hTildeDist_le_of_local`); `hm` is Assumption 2; `hcurv` is
-Assumption 4's curvature, globally (item 1 of `docs/Deviations.md`; see `curvature_of_local`). -/
-theorem generator_rate' {κ : ℝ} (hm : GrowingSynthetic S.m κ) (θ₀ : Θ)
+`h̃ = O(h)` globally; see `invertedHellDist_le_of_local`); `hm` is Assumption 2; `hcurv` is
+Assumption 4's curvature, globally (item 1 of `docs/Deviations.md`; see
+`exists_mul_hellDist_sq_le_popCrit_sub`). -/
+theorem generator_rate_of_boundedOuterProb {κ : ℝ} (hm : GrowingSynthetic S.m κ) (θ₀ : Θ)
     {D : Θ → 𝒳 → ℝ} (hDm : ∀ θ, Measurable (D θ)) (hD : ∀ θ x, D θ x ∈ Set.Icc 0 1)
     (hDae : ∀ θ, D θ =ᵐ[S.P₀ + S.model θ] S.oracle θ)
     (hA1 : S.ParamEntropy D θ₀) {C : ℝ}
-    (hC : ∀ θ, S.hTildeDist θ θ₀ ≤ C * hellDist (S.model θ) (S.model θ₀))
+    (hC : ∀ θ, S.invertedHellDist θ θ₀ ≤ C * hellDist (S.model θ) (S.model θ₀))
     {c : ℝ} (hc : 0 < c)
     (hcurv : ∀ θ, c * hellDist (S.model θ) (S.model θ₀) ^ 2 ≤
       popCrit S.P₀ (S.model θ) (S.oracle θ) - popCrit S.P₀ (S.model θ₀) (S.oracle θ₀))
@@ -124,7 +125,7 @@ theorem generator_rate' {κ : ℝ} (hm : GrowingSynthetic S.m κ) (θ₀ : Θ)
         (S.sampleCrit n (θhat n ω) (D (θhat n ω)) ω - S.sampleCrit n θ₀ (D θ₀) ω)) /
           an n ^ 2)) :
     BoundedOuterProb (fun _ => S.μ) fun n ω =>
-      max (hellDist (S.model (θhat n ω)) (S.model θ₀)) (S.hTildeDist (θhat n ω) θ₀) /
+      max (hellDist (S.model (θhat n ω)) (S.model θ₀)) (S.invertedHellDist (θhat n ω) θ₀) /
         max (an n) (Real.sqrt n)⁻¹ := by
   have : IsProbabilityMeasure S.μ := S.prob_μ
   obtain ⟨A, hA⟩ := hA1
@@ -146,7 +147,7 @@ theorem generator_rate' {κ : ℝ} (hm : GrowingSynthetic S.m κ) (θ₀ : Θ)
     have h : ENNReal.ofReal (A * δ) ≤ ENNReal.ofReal (A' * δ) :=
       ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right (le_max_left _ _) hδ.le)
     exact ⟨(hA δ hδ).1.trans h, (hA δ hδ).2.trans h⟩
-  have hCθ : ∀ θ, S.hTildeDist θ θ₀ ≤ C' * hellDist (S.model θ) (S.model θ₀) := fun θ =>
+  have hCθ : ∀ θ, S.invertedHellDist θ θ₀ ≤ C' * hellDist (S.model θ) (S.model θ₀) := fun θ =>
     (hC θ).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (hellDist_nonneg _ _))
   have hev : ∀ᶠ n : ℕ in atTop, 0 < n ∧ 0 < S.m n ∧ (n : ℝ) / S.m n < κ + 1 := by
     filter_upwards [eventually_gt_atTop 0, hmpos,
@@ -255,15 +256,16 @@ theorem generator_rate' {κ : ℝ} (hm : GrowingSynthetic S.m κ) (θ₀ : Θ)
   have hM : 0 < max (an n) (Real.sqrt n)⁻¹ := lt_max_of_lt_right (hu n hn)
   have h0 := hellDist_nonneg (S.model (θhat n ω)) (S.model θ₀)
   have h1 := hCθ (θhat n ω)
-  have h2 : max (hellDist (S.model (θhat n ω)) (S.model θ₀)) (S.hTildeDist (θhat n ω) θ₀) ≤
+  have h2 : max (hellDist (S.model (θhat n ω)) (S.model θ₀)) (S.invertedHellDist (θhat n ω) θ₀) ≤
       (1 + C') * hellDist (S.model (θhat n ω)) (S.model θ₀) :=
     max_le (by nlinarith [mul_nonneg hC'0 h0]) (by linarith)
-  have h3 : 0 ≤ max (hellDist (S.model (θhat n ω)) (S.model θ₀)) (S.hTildeDist (θhat n ω) θ₀) :=
+  have h3 : 0 ≤ max (hellDist (S.model (θhat n ω)) (S.model θ₀))
+      (S.invertedHellDist (θhat n ω) θ₀) :=
     h0.trans (le_max_left _ _)
   rw [abs_of_nonneg (div_nonneg h3 hM.le), abs_of_nonneg (mul_nonneg (inv_nonneg.2 hM.le) h0),
     div_eq_inv_mul]
   calc (max (an n) (Real.sqrt n)⁻¹)⁻¹ *
-        max (hellDist (S.model (θhat n ω)) (S.model θ₀)) (S.hTildeDist (θhat n ω) θ₀)
+        max (hellDist (S.model (θhat n ω)) (S.model θ₀)) (S.invertedHellDist (θhat n ω) θ₀)
       ≤ (max (an n) (Real.sqrt n)⁻¹)⁻¹ * ((1 + C') * hellDist (S.model (θhat n ω)) (S.model θ₀)) :=
         mul_le_mul_of_nonneg_left h2 (inv_nonneg.2 hM.le)
     _ = _ := by ring
@@ -285,14 +287,14 @@ def NearMinOrth (θ₀ : Θ) (D : Θ → 𝒳 → ℝ) (Dhat : ℕ → Ω → Θ
             (S.sampleCrit n (θhat n ω) (D (θhat n ω)) ω - S.sampleCrit n θ (D θ) ω)
 
 /-- **Theorem 2** (PDF p. 26): under Assumptions 1–4, `h(θ̂, θ₀) = O*_P(n^{−1/2})`. Of
-Assumption 4 only the curvature is used. As in `generator_rate'`, `hC` and `hcurv` are the
-global forms (item 1 of `docs/Deviations.md`; see `hTildeDist_le_of_local`,
-`curvature_of_local`). -/
+Assumption 4 only the curvature is used. As in `generator_rate_of_boundedOuterProb`, `hC` and
+`hcurv` are the global forms (item 1 of `docs/Deviations.md`; see `invertedHellDist_le_of_local`,
+`exists_mul_hellDist_sq_le_popCrit_sub`). -/
 theorem generator_rate {κ : ℝ} (hm : GrowingSynthetic S.m κ) (θ₀ : Θ)
     {D : Θ → 𝒳 → ℝ} (hDm : ∀ θ, Measurable (D θ)) (hD : ∀ θ x, D θ x ∈ Set.Icc 0 1)
     (hDae : ∀ θ, D θ =ᵐ[S.P₀ + S.model θ] S.oracle θ)
     (hA1 : S.ParamEntropy D θ₀) {C : ℝ}
-    (hC : ∀ θ, S.hTildeDist θ θ₀ ≤ C * hellDist (S.model θ) (S.model θ₀))
+    (hC : ∀ θ, S.invertedHellDist θ θ₀ ≤ C * hellDist (S.model θ) (S.model θ₀))
     {c : ℝ} (hc : 0 < c)
     (hcurv : ∀ θ, c * hellDist (S.model θ) (S.model θ₀) ^ 2 ≤
       popCrit S.P₀ (S.model θ) (S.oracle θ) - popCrit S.P₀ (S.model θ₀) (S.oracle θ₀))
@@ -341,7 +343,8 @@ theorem generator_rate {κ : ℝ} (hm : GrowingSynthetic S.m κ) (θ₀ : Θ)
     nlinarith
   -- Theorem 2′ at `κ_n = n^{−1/2}`, and `h ≤ max h h̃`.
   refine BoundedOuterProb.of_abs_le (c := 1)
-    (S.generator_rate' hm θ₀ hDm hD hDae hA1 hC hc hcurv hDhat han hnear horth) ?_
+    (S.generator_rate_of_boundedOuterProb hm θ₀ hDm hD hDae hA1 hC hc hcurv hDhat han
+    hnear horth) ?_
   refine Eventually.of_forall fun n ω => ?_
   have h0 := hellDist_nonneg (S.model (θhat n ω)) (S.model θ₀)
   have hs := Real.sqrt_nonneg (n : ℝ)

@@ -81,7 +81,7 @@ theorem abs_crossEnt_sqrt_taylor_le {a b₀ b : ℝ} (ha : 0 ≤ a) (hb₀ : 0 <
     intro v hv
     have hav : 0 < a + v ^ 2 := by positivity
     have h := ((hasDerivAt_id v).const_mul 2).mul
-      ((hasDerivAt_log_div ha (pow_pos hv 2)).comp (h := fun x : ℝ => x ^ 2) v
+      ((hasDerivAt_log_div_add ha (pow_pos hv 2)).comp (h := fun x : ℝ => x ^ 2) v
         (hasDerivAt_pow 2 v))
     refine h.congr_deriv ?_
     simp only [F₂, id, Function.comp_apply]
@@ -90,7 +90,7 @@ theorem abs_crossEnt_sqrt_taylor_le {a b₀ b : ℝ} (ha : 0 ≤ a) (hb₀ : 0 <
   have hF₂ : ∀ v, 0 < v → HasDerivAt F₂ (F₃ v) v := by
     intro v hv
     have hav : 0 < a + v ^ 2 := by positivity
-    have h := (((hasDerivAt_log_div ha (pow_pos hv 2)).comp (h := fun x : ℝ => x ^ 2) v
+    have h := (((hasDerivAt_log_div_add ha (pow_pos hv 2)).comp (h := fun x : ℝ => x ^ 2) v
         (hasDerivAt_pow 2 v)).const_mul
       2).add ((hasDerivAt_const v (4 * a)).div ((hasDerivAt_pow 2 v).const_add a) hav.ne')
     refine h.congr_deriv ?_

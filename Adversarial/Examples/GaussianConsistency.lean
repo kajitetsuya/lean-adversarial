@@ -3,20 +3,21 @@ Copyright 2026 Tetsuya Kaji
 SPDX-License-Identifier: Apache-2.0
 -/
 
-import Adversarial.Examples.GaussLocation
+import Adversarial.Examples.GaussianLocation
 import Adversarial.GlivenkoCantelli
 
 /-!
 # Theorem 1 in the Gaussian location model
 
-Theorem 1 (`Setting.consistency`) applied to `GaussLoc.setting` with the oracle version
+Theorem 1 (`Setting.consistency`) applied to `GaussianLocation.setting` with the oracle version
 `D = disc`, the infeasible sieve `D̂ = D`, and an exact minimizer `θ̂_n` of `θ ↦ 𝕄_θ(D_θ)`.
 
-* `GaussLoc.glivenkoCantelli_X`, `GaussLoc.glivenkoCantelli_Z`: the classes `{log D_θ}` and
+* `GaussianLocation.glivenkoCantelli_log_disc`,
+  `GaussianLocation.glivenkoCantelli_log_one_sub_disc`: the classes `{log D_θ}` and
   `{log (1 − D_θ) ∘ T_θ}` are Glivenko–Cantelli, by `glivenkoCantelli_of_bracketing` (E4);
-* `GaussLoc.θhat`, `GaussLoc.θhat_le`: a minimizer of the continuous criterion on the compact
-  `Θ = [−1, 1]`, chosen by `Classical.choose` (it need not be measurable);
-* `GaussLoc.consistency`: `h(P_{θ̂_n}, P₀) → 0` in outer probability, by E1 and E4.
+* `GaussianLocation.θhat`, `GaussianLocation.sampleCrit_θhat_le`: a minimizer of the continuous
+  criterion on the compact `Θ = [−1, 1]`, chosen by `Classical.choose` (it need not be measurable);
+* `GaussianLocation.consistency`: `h(P_{θ̂_n}, P₀) → 0` in outer probability, by E1 and E4.
 
 Both classes have the form `y ↦ log Λ(θ²/2 + s θ y)` with `s = ∓1`: `D_θ(x) = Λ(θ²/2 − θ x)` and
 `1 − D_θ(z + θ) = Λ(θ²/2 + θ z)`. On `|θ| ≤ 1` they lie below the envelope `G(y) = |y| + 2` and
@@ -25,7 +26,7 @@ every exponential moment under `N(0, 1)` (`integrable_exp_mul_abs_add_two`), so 
 bracketing lemmas of `RemEntropy.lean` apply with `E = ℝ¹`.
 -/
 
-namespace Adversarial.GaussLoc
+namespace Adversarial.GaussianLocation
 
 open MeasureTheory ProbabilityTheory Filter
 open scoped Topology
@@ -146,9 +147,9 @@ private theorem glivenkoCantelli_log_sigmoid
         (mul_le_mul_of_nonneg_right ?_ (hG y))
       have := PiLp.norm_apply_le (h - h') 0
       rwa [PiLp.sub_apply, Real.norm_eq_abs] at this
-  obtain ⟨a, ha, hN⟩ := bracketingNumber_le_of_lipschitz_bernstein (k := 1) (gaussianReal 0 1)
+  obtain ⟨a, ha, hN⟩ := exists_bracketingNumber_le_of_lipschitz_envelope (k := 1) (gaussianReal 0 1)
     zero_le_one hK hGm hG integrable_exp_mul_abs_add_two
-  obtain ⟨B, hB⟩ := bernsteinFun_le_of_abs_le (gaussianReal 0 1) hGm hG
+  obtain ⟨B, hB⟩ := exists_bernsteinFun_le_of_abs_le (gaussianReal 0 1) hGm hG
     integrable_exp_mul_abs_add_two 1
   have hδ : (0 : ℝ) < max B 1 := lt_max_of_lt_right one_pos
   refine glivenkoCantelli_of_bracketing hYm hYi hYl (fun θ => hFm (EuclideanSpace.single 0 θ))
@@ -161,7 +162,7 @@ private theorem glivenkoCantelli_log_sigmoid
       (fun η hη => hN F hFm hbd hlip η hη) hδ)
 
 /-- The class `{log D_θ}` is Glivenko–Cantelli for the actual data. -/
-theorem glivenkoCantelli_X :
+theorem glivenkoCantelli_log_disc :
     GlivenkoCantelli setting.μ setting.X setting.P₀ fun θ x => Real.log (disc θ x) := by
   have hf : (fun (θ : Param) x => Real.log (disc θ x)) =
       fun (θ : Param) y => Real.log (Real.sigmoid ((θ : ℝ) ^ 2 / 2 + -1 * θ * y)) := by
@@ -174,7 +175,7 @@ theorem glivenkoCantelli_X :
     (by norm_num)
 
 /-- The class `{log (1 − D_θ) ∘ T_θ}` is Glivenko–Cantelli for the latent shocks. -/
-theorem glivenkoCantelli_Z :
+theorem glivenkoCantelli_log_one_sub_disc :
     GlivenkoCantelli setting.μ setting.Z setting.Pz
       fun θ z => Real.log (1 - disc θ (setting.T θ z)) := by
   have hf : (fun (θ : Param) z => Real.log (1 - disc θ (setting.T θ z))) =
@@ -219,7 +220,7 @@ noncomputable def θhat (n : ℕ) (ω : Ω) : Param :=
   (exists_isMinOn_sampleCrit n ω).choose
 
 /-- `θ̂_n` minimizes `θ ↦ 𝕄_θ(D_θ)`. -/
-theorem θhat_le (n : ℕ) (ω : Ω) (θ : Param) :
+theorem sampleCrit_θhat_le (n : ℕ) (ω : Ω) (θ : Param) :
     setting.sampleCrit n (θhat n ω) (disc (θhat n ω)) ω ≤ setting.sampleCrit n θ (disc θ) ω :=
   isMinOn_iff.1 (exists_isMinOn_sampleCrit n ω).choose_spec.2 θ (Set.mem_univ θ)
 
@@ -245,7 +246,7 @@ private theorem tendsto_nearMin_θhat (ε : ℝ) (hε : 0 < ε) :
   have h : ∀ n : ℕ, {ω | ∃ θ, setting.sampleCrit n θ (disc θ) ω + ε
       < setting.sampleCrit n (θhat n ω) (disc (θhat n ω)) ω} = ∅ :=
     fun n => Set.eq_empty_of_forall_notMem fun ω ⟨θ, hθ⟩ => by
-      linarith [θhat_le n ω θ]
+      linarith [sampleCrit_θhat_le n ω θ]
   simp_rw [h, measure_empty]
   exact tendsto_const_nhds
 
@@ -255,8 +256,9 @@ theorem consistency (ε : ℝ) (hε : 0 < ε) :
     Tendsto (fun n => setting.μ {ω | ε < hellDist (setting.model (θhat n ω)) (setting.model θ₀)})
       atTop (𝓝 0) :=
   setting.consistency (D := disc) (Dhat := fun _ _ => disc) (fun θ => (isDisc_disc θ).1)
-    disc_ae_eq (setting.ident_of_specified θ₀ model_θ₀) glivenkoCantelli_X
-    glivenkoCantelli_Z tendsto_id (fun _ _ => isDisc_disc) tendsto_sampleCrit_disc_sub
+    disc_ae_eq (setting.exists_popCrit_add_le_of_specified θ₀ model_θ₀) glivenkoCantelli_log_disc
+    glivenkoCantelli_log_one_sub_disc tendsto_id (fun _ _ => isDisc_disc)
+    tendsto_sampleCrit_disc_sub
     tendsto_nearMin_θhat ε hε
 
-end Adversarial.GaussLoc
+end Adversarial.GaussianLocation

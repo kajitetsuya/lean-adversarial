@@ -15,7 +15,7 @@ consistency) applied to `θ ↦ −𝕄_θ(D_θ)` with `Θ` under the Hellinger 
 feed E1:
 
 * the Glivenko–Cantelli conditions give `sup_θ |𝕄_θ(D_θ) − M_θ(D_θ)| → 0` in outer probability
-  (`Setting.tendsto_measure_sampleCrit_uniform`);
+  (`Setting.tendsto_measure_sampleCrit_sub_popCrit`);
 * the three-term inequality of the paper's proof (p. 41) passes from near-minimization of
   `𝕄_θ(D̂_θ)` to near-minimization of `𝕄_θ(D_θ)` (`Setting.tendsto_measure_sampleCrit_nearMin`).
 
@@ -62,7 +62,7 @@ theorem sampleCrit_sub_popCrit (n : ℕ) (θ : Θ) {D : 𝒳 → ℝ} (hD : Meas
 /-- The Glivenko–Cantelli conditions of Theorem 1 give `sup_θ |𝕄_θ(D_θ) − M_θ(D_θ)| → 0` in
 outer probability, for a measurable family `D` (in Theorem 1, a version of the oracle; see the
 module docstring). -/
-theorem tendsto_measure_sampleCrit_uniform {D : Θ → 𝒳 → ℝ} (hD : ∀ θ, Measurable (D θ))
+theorem tendsto_measure_sampleCrit_sub_popCrit {D : Θ → 𝒳 → ℝ} (hD : ∀ θ, Measurable (D θ))
     (hGC₀ : GlivenkoCantelli S.μ S.X S.P₀ fun θ x => Real.log (D θ x))
     (hGCz : GlivenkoCantelli S.μ S.Z S.Pz fun θ z => Real.log (1 - D θ (S.T θ z)))
     (hm : Tendsto S.m atTop atTop) (ε : ℝ) (hε : 0 < ε) :
@@ -159,7 +159,7 @@ theorem Setting.consistency {D : Θ → 𝒳 → ℝ} (hD : ∀ θ, Measurable (
     have hver : ∀ θ, popCrit S.P₀ (S.model θ) (S.oracle θ) = popCrit S.P₀ (S.model θ) (D θ) :=
       fun θ => (popCrit_congr_ae (hDae θ)).symm
     simp only [habs, hver]
-    exact S.tendsto_measure_sampleCrit_uniform hD hGC₀ hGCz hm ε hε
+    exact S.tendsto_measure_sampleCrit_sub_popCrit hD hGC₀ hGCz hm ε hε
   have h2 : ∀ G : Set Θ, IsOpen G → θ₀ ∈ G → ∃ δ > 0, ∀ θ, θ ∉ G →
       -popCrit S.P₀ (S.model θ) (S.oracle θ) ≤ -popCrit S.P₀ (S.model θ₀) (S.oracle θ₀) - δ := by
     intro G hG hθ₀

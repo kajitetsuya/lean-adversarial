@@ -4,7 +4,7 @@ SPDX-License-Identifier: Apache-2.0
 -/
 
 import Adversarial.RemEntropy
-import Adversarial.LemmaS1
+import Adversarial.LocalExpansion
 
 /-!
 # The remainders of Lemma S.1 under the entropy condition or a Lipschitz condition
@@ -66,9 +66,9 @@ theorem remX_eq_empProc {θ₀ : E} {D : E → 𝒳 → ℝ} (hDm : ∀ θ, Meas
     S.remX D θ₀ ℓ n h ω =
       empProc S.P₀ (S.remFunX D θ₀ ℓ n h) fun i : Fin n => S.X i ω := by
   set θ := θ₀ + (Real.sqrt n)⁻¹ • h with hθ
-  -- the centring integral is genuine
-  have hlogθ := S.integrable_log_version hDm hDae θ
-  have hlog₀ := S.integrable_log_version hDm hDae θ₀
+  -- the centering integral is genuine
+  have hlogθ := S.integrable_log_of_ae_eq_oracle hDm hDae θ
+  have hlog₀ := S.integrable_log_of_ae_eq_oracle hDm hDae θ₀
   have hsc := (S.memLp_scoreX hDm hD hDae hℓm hℓ).integrable one_le_two
   have hI : ∫ x, S.remFunX D θ₀ ℓ n h x ∂S.P₀ =
       Real.sqrt n * (∫ x, Real.log (D θ x) ∂S.P₀ - ∫ x, Real.log (D θ₀ x) ∂S.P₀) +
@@ -110,7 +110,7 @@ theorem remZ_eq_empProc {θ₀ : E} {D : E → 𝒳 → ℝ} (hDm : ∀ θ, Meas
     have hgm : AEStronglyMeasurable (fun x => Real.log (1 - D θ' x)) (S.Pz.map (S.T θ')) :=
       (measurable_const.sub (hDm θ')).log.aestronglyMeasurable
     have hint : Integrable (fun x => Real.log (1 - D θ' x)) (S.Pz.map (S.T θ')) :=
-      S.integrable_log_one_sub_version hDm hDae θ'
+      S.integrable_log_one_sub_of_ae_eq_oracle hDm hDae θ'
     exact ⟨(integrable_map_measure hgm (S.measurable_T θ').aemeasurable).1 hint,
       integral_map (S.measurable_T θ').aemeasurable hgm⟩
   obtain ⟨hiθ, heθ⟩ := hmap θ
@@ -185,7 +185,7 @@ theorem uniformNegligible_remX {θ₀ : E}
       ((innerSL ℝ h).continuous.measurable.comp (S.measurable_scoreX hDm hℓm).neg)
   -- E4 on the actual sample, at sample size `n`
   exact S.uniformNegligible_remX_of_tendsto hDm hD hDae hℓm hℓ fun K hK =>
-    tendsto_outerLIntegral_empProcSup S.measurable_X S.indep_X S.law_X hfm hent
+    tendsto_outerLIntegral_empProcSup_of_remEntropy S.measurable_X S.indep_X S.law_X hfm hent
       hK (m := fun n => n) tendsto_id
 
 /-- Under Assumption 2, `remZ` is negligible uniformly over compacts once, for every compact
@@ -242,7 +242,7 @@ theorem uniformNegligible_remZ {κ : ℝ}
       ((innerSL ℝ h).continuous.measurable.comp (S.measurable_scoreZ hDm hℓm hτm))
   -- E4 on the latent sample, at sample size `m n → ∞`
   exact S.uniformNegligible_remZ_of_tendsto hm hDm hD hDae hℓm hℓ hτ fun K hK =>
-    tendsto_outerLIntegral_empProcSup S.measurable_Z S.indep_Z S.law_Z hfm hent
+    tendsto_outerLIntegral_empProcSup_of_remEntropy S.measurable_Z S.indep_Z S.law_Z hfm hent
       hK hm.tendsto_atTop
 
 /-- **Theorem 3** (PDF p. 31) with the entropy condition `RemEntropy` on the remainder classes
@@ -251,8 +251,8 @@ theorem normality_of_remEntropy {κ : ℝ}
     (hm : GrowingSynthetic S.m κ) (θ₀ : E) {D : E → 𝒳 → ℝ} (hDm : ∀ θ, Measurable (D θ))
     (hD : ∀ θ x, D θ x ∈ Set.Icc 0 1) (hDae : ∀ θ, D θ =ᵐ[S.P₀ + S.model θ] S.oracle θ)
     {ν : Measure 𝒳} {ℓ : 𝒳 → E} {ℓ₂ : 𝒳 → Matrix (Fin k) (Fin k) ℝ}
-    (hA5 : S.Assumption5 ν θ₀ ℓ ℓ₂) {τ : 𝒵 → E} (hτm : Measurable τ) (hτ : MemLp τ 2 S.Pz)
-    (hτ0 : ∫ z, τ z ∂S.Pz = 0) (hpop : S.PopExpansion θ₀ (S.tildeInfo θ₀ ℓ ℓ₂))
+    (hA5 : S.LocalRegularity ν θ₀ ℓ ℓ₂) {τ : 𝒵 → E} (hτm : Measurable τ) (hτ : MemLp τ 2 S.Pz)
+    (hτ0 : ∫ z, τ z ∂S.Pz = 0) (hpop : S.PopExpansion θ₀ (S.adversarialInfo θ₀ ℓ ℓ₂))
     (hentX : RemEntropy S.P₀ (S.remFunX D θ₀ ℓ))
     (hentZ : RemEntropy S.Pz (S.remFunZ D θ₀ ℓ τ))
     {Dhat : ℕ → Ω → E → 𝒳 → ℝ} (hDhat : ∀ n ω θ, IsDisc (Dhat n ω θ))
@@ -260,10 +260,10 @@ theorem normality_of_remEntropy {κ : ℝ}
     (hrate : BoundedOuterProb (fun _ => S.μ) fun n ω =>
       Real.sqrt n * ‖θhat n ω - θ₀‖) :
     DistTendstoOuterProb (fun _ => S.μ) (fun (n : ℕ) ω => Real.sqrt n • (θhat n ω - θ₀))
-        (fun n ω => matVec (2 • (S.tildeInfo θ₀ ℓ ℓ₂)⁻¹) (S.linTerm D θ₀ ℓ τ n ω)) atTop ∧
+        (fun n ω => matVec (2 • (S.adversarialInfo θ₀ ℓ ℓ₂)⁻¹) (S.linTerm D θ₀ ℓ τ n ω)) atTop ∧
       WeakConv (fun _ => S.μ) (fun (n : ℕ) ω => Real.sqrt n • (θhat n ω - θ₀)) atTop
-        (multivariateGaussian 0 ((S.tildeInfo θ₀ ℓ ℓ₂)⁻¹ * (4 • S.linVar D θ₀ ℓ τ κ) *
-          (S.tildeInfo θ₀ ℓ ℓ₂)⁻¹)) :=
+        (multivariateGaussian 0 ((S.adversarialInfo θ₀ ℓ ℓ₂)⁻¹ * (4 • S.linVar D θ₀ ℓ τ κ) *
+          (S.adversarialInfo θ₀ ℓ ℓ₂)⁻¹)) :=
   S.normality_of_popExpansion hm θ₀ hDm hD hDae hA5 hτm hτ hτ0 hpop
     (S.uniformNegligible_remX hDm hD hDae hA5.measurable_score hA5.memLp_score hentX)
     (S.uniformNegligible_remZ hm hDm hD hDae hA5.measurable_score hA5.memLp_score hτm hτ
@@ -276,8 +276,8 @@ theorem normality_of_lipschitz {κ : ℝ}
     (hm : GrowingSynthetic S.m κ) (θ₀ : E) {D : E → 𝒳 → ℝ} (hDm : ∀ θ, Measurable (D θ))
     (hD : ∀ θ x, D θ x ∈ Set.Icc 0 1) (hDae : ∀ θ, D θ =ᵐ[S.P₀ + S.model θ] S.oracle θ)
     {ν : Measure 𝒳} {ℓ : 𝒳 → E} {ℓ₂ : 𝒳 → Matrix (Fin k) (Fin k) ℝ}
-    (hA5 : S.Assumption5 ν θ₀ ℓ ℓ₂) {τ : 𝒵 → E} (hτm : Measurable τ) (hτ : MemLp τ 2 S.Pz)
-    (hτ0 : ∫ z, τ z ∂S.Pz = 0) (hpop : S.PopExpansion θ₀ (S.tildeInfo θ₀ ℓ ℓ₂))
+    (hA5 : S.LocalRegularity ν θ₀ ℓ ℓ₂) {τ : 𝒵 → E} (hτm : Measurable τ) (hτ : MemLp τ 2 S.Pz)
+    (hτ0 : ∫ z, τ z ∂S.Pz = 0) (hpop : S.PopExpansion θ₀ (S.adversarialInfo θ₀ ℓ ℓ₂))
     {ρ : ℝ} (hρ : 0 < ρ) {MX : 𝒳 → ℝ} (hMXm : Measurable MX) (hMX2 : MemLp MX 2 S.P₀)
     (hlipX : ∀ᵐ x ∂S.P₀, ∀ θ ∈ Metric.ball θ₀ ρ, ∀ θ' ∈ Metric.ball θ₀ ρ,
       |Real.log (D θ x) - Real.log (D θ' x)| ≤ MX x * ‖θ - θ'‖)
@@ -293,10 +293,10 @@ theorem normality_of_lipschitz {κ : ℝ}
     (hrate : BoundedOuterProb (fun _ => S.μ) fun n ω =>
       Real.sqrt n * ‖θhat n ω - θ₀‖) :
     DistTendstoOuterProb (fun _ => S.μ) (fun (n : ℕ) ω => Real.sqrt n • (θhat n ω - θ₀))
-        (fun n ω => matVec (2 • (S.tildeInfo θ₀ ℓ ℓ₂)⁻¹) (S.linTerm D θ₀ ℓ τ n ω)) atTop ∧
+        (fun n ω => matVec (2 • (S.adversarialInfo θ₀ ℓ ℓ₂)⁻¹) (S.linTerm D θ₀ ℓ τ n ω)) atTop ∧
       WeakConv (fun _ => S.μ) (fun (n : ℕ) ω => Real.sqrt n • (θhat n ω - θ₀)) atTop
-        (multivariateGaussian 0 ((S.tildeInfo θ₀ ℓ ℓ₂)⁻¹ * (4 • S.linVar D θ₀ ℓ τ κ) *
-          (S.tildeInfo θ₀ ℓ ℓ₂)⁻¹)) :=
+        (multivariateGaussian 0 ((S.adversarialInfo θ₀ ℓ ℓ₂)⁻¹ * (4 • S.linVar D θ₀ ℓ τ κ) *
+          (S.adversarialInfo θ₀ ℓ ℓ₂)⁻¹)) :=
   S.normality_of_popExpansion hm θ₀ hDm hD hDae hA5 hτm hτ hτ0 hpop
     (S.uniformNegligible_remX_of_tendsto hDm hD hDae hA5.measurable_score hA5.memLp_score
       fun _ hK => tendsto_outerLIntegral_empProcSup_remFun_of_lipschitz S.measurable_X S.indep_X

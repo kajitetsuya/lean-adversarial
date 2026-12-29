@@ -3,26 +3,27 @@ Copyright 2026 Tetsuya Kaji
 SPDX-License-Identifier: Apache-2.0
 -/
 
-import Adversarial.BauerKohler.CubeNet
-import Adversarial.BauerKohler.Taylor
+import Adversarial.NeuralApproximation.CubeNetwork
+import Adversarial.NeuralApproximation.Taylor
 
 /-!
 # Bauer and Kohler, Theorem 2
 
 Tools for the proof:
-- `exists_fEval_sum`: `B` networks in `F_{M,d*,e,α}` with `μ₀ = 0` pack into one network in
-  `F_{M·B,d*,e,α}` whose value is the sum and whose coefficients keep the common type bounds.
-- `FBounded.mono`: the type bounds can be weakened.
+- `exists_twoLayerEval_eq_sum`: `B` networks in `F_{M,d*,e,α}` with `μ₀ = 0` pack into one network
+  in `F_{M·B,d*,e,α}` whose value is the sum and whose coefficients keep the common type bounds.
+- `TwoLayerBounded.mono`: the type bounds can be weakened.
 - `exists_measure_le_of_disjoint`: of `K` disjoint measurable sets, one has probability at most
   `1/K`.
 
-The theorem, `bkTheorem2` (Supplement A pp. 19–21): the cube `[-a, a]^{d*}` is covered by a grid of
-`(M+1)^{d*}` cubes of side `h = 2a/M`, shifted by `τ ∈ [0, h]^{d*}`. Each cube carries Lemma 7's
-network for the Taylor polynomial of `f` at its center (`exists_cubeBlock`), and the network is
-their sum. A point of `[-a, a]^{d*}` at distance at least `δ = aη/(2d*M)` from every grid line is
-in `cubeInner` of one cube and in `cubeOuter` of the others (`exists_cube`). The shift is chosen
-one coordinate at a time among `⌊2d*/η⌋₊` candidates by the pigeonhole (`exists_shift`), so that
-the strips around the grid lines have probability at most `η` (item 50 of `docs/Deviations.md`).
+The theorem, `exists_abs_twoLayerEval_sub_le_of_holderSmooth` (Supplement A pp. 19–21): the cube
+`[-a, a]^{d*}` is covered by a grid of `(M+1)^{d*}` cubes of side `h = 2a/M`, shifted by
+`τ ∈ [0, h]^{d*}`. Each cube carries Lemma 7's network for the Taylor polynomial of `f` at its
+center (`exists_cubeBlock`), and the network is their sum. A point of `[-a, a]^{d*}` at distance at
+least `δ = aη/(2d*M)` from every grid line is in `cubeInner` of one cube and in `cubeOuter` of the
+others (`exists_cube`). The shift is chosen one coordinate at a time among `⌊2d*/η⌋₊` candidates by
+the pigeonhole (`exists_shift`), so that the strips around the grid lines have probability at most
+`η` (item 50 of `docs/Deviations.md`).
 -/
 
 open MeasureTheory
@@ -32,8 +33,8 @@ namespace Adversarial
 
 /-- The packed coefficients: node `i` of `F_{M·B}` is node `j` of block `b`, where
 `(j, b) = finProdFinEquiv.symm i`; `μ₀ = 0`. -/
-private def packW {M dstar e B : ℕ} (w : Fin B → FIdx M dstar e → ℝ) :
-    FIdx (M * B) dstar e → ℝ
+private def packW {M dstar e B : ℕ} (w : Fin B → TwoLayerIdx M dstar e → ℝ) :
+    TwoLayerIdx (M * B) dstar e → ℝ
   | .mu i => w (finProdFinEquiv.symm i).2 (.mu (finProdFinEquiv.symm i).1)
   | .mu0 => 0
   | .lam i j => w (finProdFinEquiv.symm i).2 (.lam (finProdFinEquiv.symm i).1 j)
@@ -42,12 +43,14 @@ private def packW {M dstar e B : ℕ} (w : Fin B → FIdx M dstar e → ℝ) :
   | .th0 i j => w (finProdFinEquiv.symm i).2 (.th0 (finProdFinEquiv.symm i).1 j)
 
 /-- `B` networks with `μ₀ = 0` pack into one network of `M * B` nodes computing their sum. -/
-theorem exists_fEval_sum {M dstar e B : ℕ} (σ : ℝ → ℝ) (w : Fin B → FIdx M dstar e → ℝ)
+theorem exists_twoLayerEval_eq_sum {M dstar e B : ℕ} (σ : ℝ → ℝ)
+    (w : Fin B → TwoLayerIdx M dstar e → ℝ)
     (h0 : ∀ b, w b .mu0 = 0) :
-    ∃ W : FIdx (M * B) dstar e → ℝ, (∀ x, fEval σ W x = ∑ b, fEval σ (w b) x) ∧
-      ∀ bμ bl bθ : ℝ, 0 ≤ bμ → (∀ b, FBounded (w b) bμ bl bθ) → FBounded W bμ bl bθ := by
+    ∃ W : TwoLayerIdx (M * B) dstar e → ℝ, (∀ x, twoLayerEval σ W x = ∑ b, twoLayerEval σ (w b) x) ∧
+      ∀ bμ bl bθ : ℝ, 0 ≤ bμ → (∀ b, TwoLayerBounded (w b) bμ bl bθ) →
+      TwoLayerBounded W bμ bl bθ := by
   refine ⟨packW w, fun x => ?_, fun bμ bl bθ hμ hw => ?_⟩
-  · simp only [fEval, packW, h0, add_zero]
+  · simp only [twoLayerEval, packW, h0, add_zero]
     rw [← finProdFinEquiv.sum_comp, Fintype.sum_prod_type, Finset.sum_comm]
     simp only [Equiv.symm_apply_apply]
   · refine ⟨fun i => (hw _).1 _, by simpa [packW] using hμ, fun i j => (hw _).2.2.1 _ _,
@@ -55,9 +58,10 @@ theorem exists_fEval_sum {M dstar e B : ℕ} (σ : ℝ → ℝ) (w : Fin B → F
       fun i j => (hw _).2.2.2.2.2 _ _⟩
 
 /-- Type bounds can be weakened. -/
-theorem FBounded.mono {M dstar e : ℕ} {w : FIdx M dstar e → ℝ} {bμ bl bθ bμ' bl' bθ' : ℝ}
-    (h : FBounded w bμ bl bθ) (hμ : bμ ≤ bμ') (hl : bl ≤ bl') (hθ : bθ ≤ bθ') :
-    FBounded w bμ' bl' bθ' := by
+theorem TwoLayerBounded.mono {M dstar e : ℕ} {w : TwoLayerIdx M dstar e → ℝ}
+    {bμ bl bθ bμ' bl' bθ' : ℝ}
+    (h : TwoLayerBounded w bμ bl bθ) (hμ : bμ ≤ bμ') (hl : bl ≤ bl') (hθ : bθ ≤ bθ') :
+    TwoLayerBounded w bμ' bl' bθ' := by
   obtain ⟨h1, h2, h3, h4, h5, h6⟩ := h
   exact ⟨fun i => (h1 i).trans hμ, h2.trans hμ, fun i j => (h3 i j).trans hl,
     fun i => (h4 i).trans hl, fun i j v => (h5 i j v).trans hθ, fun i j => (h6 i j).trans hθ⟩
@@ -392,16 +396,16 @@ private lemma th_le {d N : ℕ} {p c₂₅ κ a Mr η δ h : ℝ} {lo : Fin d �
         ring
 
 /-- Each block's bounds by type, weakened to the common bound `c₁₄ M^{d+p(2N+3)+1}/η`. -/
-private lemma fBounded_uniform {K d N q : ℕ} {w : FIdx K d d → ℝ}
+private lemma twoLayerBounded_uniform {K d N q : ℕ} {w : TwoLayerIdx K d d → ℝ}
     {p c₂₀ c₂₅ c₁₄ κ S cT a Mr η δ h : ℝ} {lo : Fin d → ℝ}
     (hd : 1 ≤ d) (hp : 0 < p) (hqp : (q : ℝ) ≤ p) (hκ : 1 ≤ κ) (hcT : 0 ≤ cT)
     (hS0 : 0 ≤ S) (hS : S ≤ cT * a ^ q) (ha : 1 ≤ a) (haM : a ≤ κ * Mr) (hM : 1 ≤ Mr)
     (hη : 0 < η) (hη1 : η ≤ 1) (hlo : ‖lo‖ ≤ 3 * a) (hh : |h| ≤ 2 * a)
     (hδ : δ = a * η / (2 * d * Mr))
     (hc₁₄ : c₁₄ = max c₂₀ 0 * cT * κ ^ q + max c₂₅ 0 + 6 * (κ + 2 * d) * max c₂₅ 0)
-    (hw : FBounded w (c₂₀ * S * Mr ^ ((N : ℝ) * p)) (c₂₅ * Mr ^ ((d : ℝ) + p * (N + 2)))
+    (hw : TwoLayerBounded w (c₂₀ * S * Mr ^ ((N : ℝ) * p)) (c₂₅ * Mr ^ ((d : ℝ) + p * (N + 2)))
       (c₂₅ * (1 + ‖lo‖ + |h|) * (1 + 1 / δ) * Mr ^ ((d : ℝ) + p * (2 * N + 3)))) :
-    FBounded w (c₁₄ * (Mr ^ ((d : ℝ) + p * (2 * N + 3) + 1) / η))
+    TwoLayerBounded w (c₁₄ * (Mr ^ ((d : ℝ) + p * (2 * N + 3) + 1) / η))
       (c₁₄ * (Mr ^ ((d : ℝ) + p * (2 * N + 3) + 1) / η))
       (c₁₄ * (Mr ^ ((d : ℝ) + p * (2 * N + 3) + 1) / η)) := by
   have hZ : 0 ≤ Mr ^ ((d : ℝ) + p * (2 * N + 3) + 1) / η :=
@@ -432,7 +436,7 @@ private lemma fBounded_uniform {K d N q : ℕ} {w : FIdx K d d → ℝ}
 
 /-- (39) at a center in `[-3a, 3a]^d`: `absCoeffSum ≤ c a^q`. -/
 private lemma absCoeffSum_center_le {d q : ℕ} {B a cT : ℝ} {f : (Fin d → ℝ) → ℝ}
-    (hfb : External.DerivBounded q B f) (ha : 1 ≤ a)
+    (hfb : DerivBounded q B f) (ha : 1 ≤ a)
     (hcT : cT = ((q : ℝ) + 1) * (2 * ((d : ℝ) + 1)) ^ q * max B 0 * 3 ^ q)
     {c : Fin d → ℝ} (hc : ∀ v, |c v| ≤ 3 * a) :
     absCoeffSum (taylorPoly q f c) ≤ cT * a ^ q := by
@@ -554,23 +558,24 @@ private lemma abs_sum_sub_le {ι : Type*} [Fintype ι] [DecidableEq ι] (F : ι 
 
 /-- The block of cube `i` (Supplement A p. 19): Lemma 7 for the Taylor polynomial of `f` at the
 center of the cube, with the common weight bound `c₁₄ Z` and the error terms in the form that
-`bkTheorem2` sums. `hL7` is Lemma 7 at fixed `M` and `a`, with `p = q + s`. -/
+`exists_abs_twoLayerEval_sub_le_of_holderSmooth` sums. `hL7` is Lemma 7 at fixed `M` and `a`, with
+`p = q + s`. -/
 private lemma exists_cubeBlock {dstar N q M : ℕ} {s B κ c₂₀ c₂₂ c₂₃ c₂₅ cT c₁₄ Z a η h δ : ℝ}
     {σ : ℝ → ℝ} {f : (Fin dstar → ℝ) → ℝ} {τ : Fin dstar → ℝ}
     (hL7 : ∀ P : MvPolynomial (Fin dstar) ℝ, P.totalDegree ≤ N →
       ∀ (lo : Fin dstar → ℝ) (h δ : ℝ), 0 < δ →
-      ∃ w : FIdx ((dstar + N).choose dstar * (N + 1)) dstar dstar → ℝ, w .mu0 = 0 ∧
-        FBounded w (c₂₀ * absCoeffSum P * (M : ℝ) ^ ((N : ℝ) * ((q : ℝ) + s)))
+      ∃ w : TwoLayerIdx ((dstar + N).choose dstar * (N + 1)) dstar dstar → ℝ, w .mu0 = 0 ∧
+        TwoLayerBounded w (c₂₀ * absCoeffSum P * (M : ℝ) ^ ((N : ℝ) * ((q : ℝ) + s)))
           (c₂₅ * (M : ℝ) ^ ((dstar : ℝ) + ((q : ℝ) + s) * (N + 2)))
           (c₂₅ * (1 + ‖lo‖ + |h|) * (1 + 1 / δ) *
             (M : ℝ) ^ ((dstar : ℝ) + ((q : ℝ) + s) * (2 * N + 3))) ∧
         (∀ x ∈ cubeInner lo h δ, (∀ v, |x v| ≤ a) →
-          |fEval σ w x - MvPolynomial.eval x P| ≤
+          |twoLayerEval σ w x - MvPolynomial.eval x P| ≤
             c₂₂ * absCoeffSum P * a ^ (N + 3) * (M : ℝ) ^ (-((q : ℝ) + s))) ∧
-        ∀ x ∈ cubeOuter lo h δ, |fEval σ w x| ≤
+        ∀ x ∈ cubeOuter lo h δ, |twoLayerEval σ w x| ≤
           c₂₃ * absCoeffSum P * (M : ℝ) ^ (-((dstar : ℝ) + 2 * ((q : ℝ) + s))))
     (hd : 1 ≤ dstar) (hqN : q ≤ N) (hs : 0 < s) (hκ : 1 ≤ κ)
-    (hfb : External.DerivBounded q B f)
+    (hfb : DerivBounded q B f)
     (hcT : cT = ((q : ℝ) + 1) * (2 * ((dstar : ℝ) + 1)) ^ q * max B 0 * 3 ^ q)
     (hc₁₄ : c₁₄ = max c₂₀ 0 * cT * κ ^ q + max c₂₅ 0 + 6 * (κ + 2 * dstar) * max c₂₅ 0)
     (hZ : Z = (M : ℝ) ^ ((dstar : ℝ) + ((q : ℝ) + s) * (2 * N + 3) + 1) / η)
@@ -578,12 +583,12 @@ private lemma exists_cubeBlock {dstar N q M : ℕ} {s B κ c₂₀ c₂₂ c₂�
     (hh : 0 < h) (hh2 : h ≤ 2 * a) (hMh : (M : ℝ) * h = 2 * a) (hδ : 0 < δ)
     (hδ_def : δ = a * η / (2 * dstar * M)) (hτ0 : ∀ v, 0 ≤ τ v) (hτ1 : ∀ v, τ v ≤ h)
     (i : Fin dstar → Fin (M + 1)) :
-    ∃ w : FIdx ((dstar + N).choose dstar * (N + 1)) dstar dstar → ℝ, w .mu0 = 0 ∧
-      FBounded w (c₁₄ * Z) (c₁₄ * Z) (c₁₄ * Z) ∧
+    ∃ w : TwoLayerIdx ((dstar + N).choose dstar * (N + 1)) dstar dstar → ℝ, w .mu0 = 0 ∧
+      TwoLayerBounded w (c₁₄ * Z) (c₁₄ * Z) (c₁₄ * Z) ∧
       (∀ x ∈ cubeInner (gridLo a h τ i) h δ, (∀ v, |x v| ≤ a) →
-        |fEval σ w x - MvPolynomial.eval x (taylorPoly q f (gridCenter a h τ i))| ≤
+        |twoLayerEval σ w x - MvPolynomial.eval x (taylorPoly q f (gridCenter a h τ i))| ≤
           max c₂₂ 0 * cT * (a ^ (N + q + 3) * (M : ℝ) ^ (-((q : ℝ) + s)))) ∧
-      ∀ x ∈ cubeOuter (gridLo a h τ i) h δ, |fEval σ w x| ≤
+      ∀ x ∈ cubeOuter (gridLo a h τ i) h δ, |twoLayerEval σ w x| ≤
         max c₂₃ 0 * cT * a ^ q * (M : ℝ) ^ (-((dstar : ℝ) + 2 * ((q : ℝ) + s))) := by
   have hp : 0 < (q : ℝ) + s := by positivity
   have hqp : (q : ℝ) ≤ (q : ℝ) + s := by linarith
@@ -601,7 +606,7 @@ private lemma exists_cubeBlock {dstar N q M : ℕ} {s B κ c₂₀ c₂₂ c₂�
   refine ⟨w, hw0, ?_, fun x hx hxa => (hwin x hx hxa).trans ?_,
     fun x hx => (hwout x hx).trans ?_⟩
   · rw [hZ]
-    exact fBounded_uniform hd hp hqp hκ hcT0 hS0 hS ha haM hM hη hη1 hlo
+    exact twoLayerBounded_uniform hd hp hqp hκ hcT0 hS0 hS ha haM hM hη hη1 hlo
       (by rw [abs_of_pos hh]; exact hh2) hδ_def hc₁₄ hwB
   · exact inner_err_le hS0 hS ha (Real.rpow_nonneg hM0.le _)
   · exact outer_each_le hS0 hS (Real.rpow_nonneg hM0.le _)
@@ -614,21 +619,22 @@ printed statement:
 - (c) One bound `c₁₄ M^(d*+p(2N+3)+1)/η` for all coefficients, in place of per-type bounds
   (item 49 of `docs/Deviations.md`).
 - (d) `DerivBounded` is global, where B&K bound the derivatives only on `[-2a, 2a]^{d*}`.
-- (e) `PCSmooth` uses sup norms.
+- (e) `HolderSmooth` uses sup norms.
 - (f) `E` is not stated to be measurable, so `ν E` is read as an outer measure.
 
 The hypothesis `hs1 : s ≤ 1` is B&K's assumption. -/
-theorem bkTheorem2 {dstar N q : ℕ} {s C B κ : ℝ} {σ : ℝ → ℝ} (hd : 1 ≤ dstar)
-    (hqN : q ≤ N) (hs : 0 < s) (hs1 : s ≤ 1) (hσ : External.NAdmissible N σ)
+theorem exists_abs_twoLayerEval_sub_le_of_holderSmooth {dstar N q : ℕ} {s C B κ : ℝ} {σ : ℝ → ℝ}
+    (hd : 1 ≤ dstar)
+    (hqN : q ≤ N) (hs : 0 < s) (hs1 : s ≤ 1) (hσ : AdmissibleActivation N σ)
     (hκ : 1 ≤ κ) :
     ∃ c₁₃ c₁₄ : ℝ, ∃ M₀ : ℕ, ∀ M : ℕ, M₀ ≤ M → ∀ a : ℝ, 1 ≤ a → a ≤ κ * M →
       ∀ η : ℝ, 0 < η → η ≤ 1 → ∀ ν : Measure (Fin dstar → ℝ), IsProbabilityMeasure ν →
-      ∀ f : (Fin dstar → ℝ) → ℝ, External.PCSmooth q s C f → External.DerivBounded q B f →
-      ∃ w : FIdx ((dstar + N).choose dstar * (N + 1) * (M + 1) ^ dstar) dstar dstar → ℝ,
+      ∀ f : (Fin dstar → ℝ) → ℝ, HolderSmooth q s C f → DerivBounded q B f →
+      ∃ w : TwoLayerIdx ((dstar + N).choose dstar * (N + 1) * (M + 1) ^ dstar) dstar dstar → ℝ,
         (∀ i, |w i| ≤ c₁₄ * (M : ℝ) ^ ((dstar : ℝ) + ((q : ℝ) + s) * (2 * N + 3) + 1) / η) ∧
         ∃ E : Set (Fin dstar → ℝ), ν E ≤ ENNReal.ofReal η ∧
           ∀ x, (∀ v, |x v| ≤ a) → x ∉ E →
-            |fEval σ w x - f x| ≤ c₁₃ * a ^ (N + q + 3) * (M : ℝ) ^ (-((q : ℝ) + s)) := by
+            |twoLayerEval σ w x - f x| ≤ c₁₃ * a ^ (N + q + 3) * (M : ℝ) ^ (-((q : ℝ) + s)) := by
   obtain ⟨t, ht⟩ := hσ.2.2.2.2.2.1
   have hp : 0 < (q : ℝ) + s := by positivity
   obtain ⟨c₂₀, c₂₂, c₂₃, c₂₅, M₁, hL7⟩ := exists_localPolyNet (d := dstar) hσ ht hp
@@ -682,7 +688,7 @@ theorem bkTheorem2 {dstar N q : ℕ} {s C B κ : ℝ} {σ : ℝ → ℝ} (hd : 1
       haM hM1 hη hη1 hh hh2 hMh hδ hδ_def hτ0 hτ1 i
   -- pack the blocks: `Fin ((M + 1) ^ d*) ≃ (Fin d* → Fin (M + 1))`
   obtain ⟨W, hWeval, hWB⟩ :=
-    exists_fEval_sum σ (fun b => w (finFunctionFinEquiv.symm b)) fun b => hw0 _
+    exists_twoLayerEval_eq_sum σ (fun b => w (finFunctionFinEquiv.symm b)) fun b => hw0 _
   have hZ0 : 0 ≤ c₁₄ * Z := by
     have h1 : 0 ≤ Z := by
       rw [hZ]
@@ -697,11 +703,12 @@ theorem bkTheorem2 {dstar N q : ℕ} {s C B κ : ℝ} {σ : ℝ → ℝ} (hd : 1
       linarith
     exact mul_nonneg h2 h1
   refine ⟨W, fun j => ?_, ⋃ v, strip M a h δ (τ v) v, hE, fun x hxa hxE => ?_⟩
-  · have hj := abs_le_of_fBounded (hWB _ _ _ hZ0 fun b => hwB _) j
+  · have hj := TwoLayerBounded.abs_le (hWB _ _ _ hZ0 fun b => hwB _) j
     rw [max_self, max_self, hZ, ← mul_div_assoc] at hj
     exact hj
-  · have hsum : ∑ b, fEval σ (w (finFunctionFinEquiv.symm b)) x = ∑ i, fEval σ (w i) x :=
-      Equiv.sum_comp finFunctionFinEquiv.symm (fun i => fEval σ (w i) x)
+  · have hsum : ∑ b, twoLayerEval σ (w (finFunctionFinEquiv.symm b)) x =
+        ∑ i, twoLayerEval σ (w i) x :=
+      Equiv.sum_comp finFunctionFinEquiv.symm (fun i => twoLayerEval σ (w i) x)
     rw [hWeval, hsum]
     have hxS : ∀ v, x ∉ strip M a h δ (τ v) v := fun v hv =>
       hxE (Set.mem_iUnion.mpr ⟨v, hv⟩)
@@ -716,14 +723,14 @@ theorem bkTheorem2 {dstar N q : ℕ} {s C B κ : ℝ} {σ : ℝ → ℝ} (hd : 1
     have he₃ : 0 ≤ max c₂₃ 0 * cT * a ^ q * (M : ℝ) ^ (-((dstar : ℝ) + 2 * ((q : ℝ) + s))) :=
       mul_nonneg (mul_nonneg (mul_nonneg (le_max_right _ _) hcT0) (pow_nonneg (by linarith) _))
         (Real.rpow_nonneg hM0.le _)
-    have hcomb := abs_sum_sub_le (fun i => fEval σ (w i) x) i (hwin i x hin hxa)
+    have hcomb := abs_sum_sub_le (fun i => twoLayerEval σ (w i) x) i (hwin i x hin hxa)
       hT (fun j hj => hwout j x (hout j hj)) he₃
     have hcard : (Fintype.card (Fin dstar → Fin (M + 1)) : ℝ) = ((M : ℝ) + 1) ^ dstar := by
       rw [Fintype.card_fun, Fintype.card_fin, Fintype.card_fin]
       push_cast
       ring
     rw [hcard] at hcomb
-    calc |∑ i, fEval σ (w i) x - f x|
+    calc |∑ i, twoLayerEval σ (w i) x - f x|
         ≤ _ := hcomb
       _ ≤ max c₂₂ 0 * cT * (a ^ (N + q + 3) * (M : ℝ) ^ (-((q : ℝ) + s))) +
           max C 0 / (q ! : ℝ) * (a ^ (N + q + 3) * (M : ℝ) ^ (-((q : ℝ) + s))) +

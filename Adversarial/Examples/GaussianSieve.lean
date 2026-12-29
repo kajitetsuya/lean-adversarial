@@ -3,26 +3,27 @@ Copyright 2026 Tetsuya Kaji
 SPDX-License-Identifier: Apache-2.0
 -/
 
-import Adversarial.Examples.GaussLogistic
-import Adversarial.Examples.GaussRate
+import Adversarial.Examples.GaussianLogistic
+import Adversarial.Examples.GaussianRate
 import Adversarial.LogisticSieve
 import Adversarial.DiscriminatorRate
 
 /-!
 # Theorem S.1 for the logit sieve in the Gaussian location model
 
-Theorem S.1 (`Setting.discriminator_rate`) applied to `GaussLoc.setting` with the feasible sieve
-`logitSieve = {Λ(w₀ + w₁x) : |w₀|, |w₁| ≤ 1}`, the same at every stage, and its exact sample
+Theorem S.1 (`Setting.discriminator_rate`) applied to `GaussianLocation.setting` with the feasible
+sieve `logitSieve = {Λ(w₀ + w₁x) : |w₀|, |w₁| ≤ 1}`, the same at every stage, and its exact sample
 maximizer `logitHat`.
 
-* `GaussLoc.disc_mem_logitSieve`: the oracle version `disc θ = Λ(θ²/2 − θx)` lies in the sieve;
-* `GaussLoc.sieveEntropy_logitSieve`: Assumption S.1 at `δ_n = √(log n / n)`, from
+* `GaussianLocation.disc_mem_logitSieve`: the oracle version `disc θ = Λ(θ²/2 − θx)` lies in the
+  sieve;
+* `GaussianLocation.sieveEntropy_logitSieve`: Assumption S.1 at `δ_n = √(log n / n)`, from
   `bracketingNumber_logitCube_le` and `sieveEntropy_of_bracketingNumber_le` with `s = 2`;
-* `GaussLoc.logitSieve_discriminator_rate`: `d_θ(D̂_θ, D_θ) = O*_P(√(log n / n))` by E3, E4,
+* `GaussianLocation.logitSieve_discriminator_rate`: `d_θ(D̂_θ, D_θ) = O*_P(√(log n / n))` by E3, E4,
   and E5.
 -/
 
-namespace Adversarial.GaussLoc
+namespace Adversarial.GaussianLocation
 
 open MeasureTheory ProbabilityTheory Filter
 open scoped Topology
@@ -70,7 +71,7 @@ private theorem measurable_augment_score : Measurable (augment ∘ score) := by
 theorem disc_mem_logitSieve (θ : Param) : disc θ ∈ logitSieve := by
   have hθ : |(θ : ℝ)| ≤ 1 := abs_le.2 θ.2
   have hsq : (θ : ℝ) ^ 2 ≤ 1 := sq_le_one_iff_abs_le_one _ |>.2 hθ
-  refine ⟨![(θ : ℝ) ^ 2 / 2, -(θ : ℝ)], ?_, logitDisc_gauss_eq θ⟩
+  refine ⟨![(θ : ℝ) ^ 2 / 2, -(θ : ℝ)], ?_, logitDisc_oracleCoeff_eq θ⟩
   intro i
   fin_cases i
   · change |(θ : ℝ) ^ 2 / 2| ≤ 1
@@ -173,7 +174,7 @@ sample maximizer `D̂_θ` over `logitSieve` converges to the oracle at the rate
 uniformity in `θ`. The factor `√log n` comes from the entropy majorant `J̄`, through the
 polynomial count `(⌈a/η²⌉₊ + 1)^p` of L1 brackets, not from the model, which is parametric.
 Removing it needs Hellinger-Lipschitz brackets and a count local to the `δ`-ball (as in
-`GaussRate`), which `sieveEntropy_of_bracketingNumber_le` cannot express; it is not claimed to be
+`GaussianRate`), which `sieveEntropy_of_bracketingNumber_le` cannot express; it is not claimed to be
 sharp. -/
 theorem logitSieve_discriminator_rate (θ : Param) :
     BoundedOuterProb (fun _ => setting.μ) fun n ω =>
@@ -202,4 +203,4 @@ theorem logitSieve_discriminator_rate (θ : Param) :
     (Dhat := fun n ω => logitHat n ω θ) (fun n ω => logitHat_mem n ω θ)
     ((eventually_ge_atTop 2).mono fun _ hn => logitRate_pos hn) (sieveEntropy_logitSieve θ) hS2
 
-end Adversarial.GaussLoc
+end Adversarial.GaussianLocation

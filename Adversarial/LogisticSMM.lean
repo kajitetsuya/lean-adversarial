@@ -13,8 +13,8 @@ same asymptotic variance as optimally weighted SMM on the moments `X̃`. This fi
 side of that equivalence.
 
 * `augment`, `augJac`: the features `X = (1, X̃)` and the Jacobian `E[∂X_θ/∂θ] = (0; G̃)`.
-* `smm_var_eq`: `J' E[XX']⁻¹ J = G̃' Cov(X̃)⁻¹ G̃`.
-* `sandwich_eq`: `J' E[XX']⁻¹ Cov(X) E[XX']⁻¹ J = J' E[XX']⁻¹ J`.
+* `augJac_inv_secondMoment_eq_inv_covMatrix`: `J' E[XX']⁻¹ J = G̃' Cov(X̃)⁻¹ G̃`.
+* `augJac_sandwich_eq`: `J' E[XX']⁻¹ Cov(X) E[XX']⁻¹ J = J' E[XX']⁻¹ J`.
 * `Setting.logistic_normality`: the limit law `√n(θ̂ − θ₀) ⇝ N(0, (1 + κ)(J' E[XX']⁻¹ J)⁻¹)`,
   given the limit law of `√n λ̂ₙ` and the asymptotic linearity of `√n(θ̂ − θ₀)` in `√n λ̂ₙ`. It
   uses the library's `map_multivariateGaussian_mulVec` (`A·N(0, V) = N(0, AVA')` for a
@@ -146,7 +146,8 @@ end Moments
 /-- The precision identity `J' E[XX']⁻¹ J = G̃' Cov(X̃)⁻¹ G̃`. So `V = (J' E[XX']⁻¹ J)⁻¹` equals
 `(G̃' Cov(X̃)⁻¹ G̃)⁻¹`; `1 + κ` times it is the optimal-SMM limit variance (Gouriéroux et al. 1993,
 cited). -/
-theorem smm_var_eq {α : Type*} [MeasurableSpace α] (P : Measure α) [IsProbabilityMeasure P]
+theorem augJac_inv_secondMoment_eq_inv_covMatrix {α : Type*} [MeasurableSpace α] (P : Measure α)
+    [IsProbabilityMeasure P]
     {d k : ℕ} {Xt : α → EuclideanSpace ℝ (Fin d)} (hX : MemLp Xt 2 P)
     (G : Matrix (Fin d) (Fin k) ℝ) :
     (augJac G)ᵀ * (secondMoment P (augment ∘ Xt))⁻¹ * augJac G = Gᵀ * (covMatrix P Xt)⁻¹ * G := by
@@ -157,7 +158,7 @@ theorem smm_var_eq {α : Type*} [MeasurableSpace α] (P : Measure α) [IsProbabi
     simp
 
 /-- The logistic sandwich collapses: `J' E[XX']⁻¹ Cov(X) E[XX']⁻¹ J = J' E[XX']⁻¹ J`. -/
-theorem sandwich_eq {α : Type*} [MeasurableSpace α] (P : Measure α) [IsProbabilityMeasure P]
+theorem augJac_sandwich_eq {α : Type*} [MeasurableSpace α] (P : Measure α) [IsProbabilityMeasure P]
     {d k : ℕ} {Xt : α → EuclideanSpace ℝ (Fin d)} (hX : MemLp Xt 2 P)
     (G : Matrix (Fin d) (Fin k) ℝ) :
     (augJac G)ᵀ * (secondMoment P (augment ∘ Xt))⁻¹ * covMatrix P (augment ∘ Xt) *
@@ -221,7 +222,7 @@ theorem logistic_normality {d : ℕ}
     WeakConv (fun _ => S.μ) (fun (n : ℕ) ω => Real.sqrt n • (θhat n ω - θ₀)) atTop
       (multivariateGaussian 0 ((1 + κ) • ((augJac G)ᵀ *
         (secondMoment S.P₀ (augment ∘ Xt))⁻¹ * augJac G)⁻¹)) := by
-  have hsand := sandwich_eq S.P₀ hX G
+  have hsand := augJac_sandwich_eq S.P₀ hX G
   have hMT := transpose_secondMoment S.P₀ (augment ∘ Xt)
   have hC := posSemidef_covMatrix (memLp_augment hX)
   set M := secondMoment S.P₀ (augment ∘ Xt)

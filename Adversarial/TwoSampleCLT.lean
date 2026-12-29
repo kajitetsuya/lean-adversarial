@@ -58,7 +58,7 @@ noncomputable def scoreX (_S : Setting Ω 𝒳 𝒵 E) (D : E → 𝒳 → ℝ) 
 noncomputable def scoreZ (D : E → 𝒳 → ℝ) (θ₀ : E) (ℓ : 𝒳 → E) (τ : 𝒵 → E) (z : 𝒵) : E :=
   D θ₀ (S.T θ₀ z) • ℓ (S.T θ₀ z) + τ z
 
-/-- `Zₙ = √n [ℙ₀(1 − D_{θ₀})ℓ̇ − ℙ_{θ₀} D_{θ₀}ℓ̇ − ℙ̃₀τ]` (uncentred, as printed on PDF p. 31). -/
+/-- `Zₙ = √n [ℙ₀(1 − D_{θ₀})ℓ̇ − ℙ_{θ₀} D_{θ₀}ℓ̇ − ℙ̃₀τ]` (uncentered, as printed on PDF p. 31). -/
 noncomputable def linTerm (D : E → 𝒳 → ℝ) (θ₀ : E) (ℓ : 𝒳 → E) (τ : 𝒵 → E) (n : ℕ) (ω : Ω) : E :=
   Real.sqrt n • ((n : ℝ)⁻¹ • ∑ i ∈ Finset.range n, S.scoreX D θ₀ ℓ (S.X i ω) -
     (S.m n : ℝ)⁻¹ • ∑ j ∈ Finset.range (S.m n), S.scoreZ D θ₀ ℓ τ (S.Z j ω))
@@ -215,8 +215,8 @@ theorem measurable_linTerm {θ₀ : E} {D : E → 𝒳 → ℝ} (hDm : ∀ θ, M
     Finset.measurable_sum _ fun j _ => hZ.comp (S.measurable_Z j)
   exact ((h1.const_smul ((n : ℝ)⁻¹)).sub (h2.const_smul ((S.m n : ℝ)⁻¹))).const_smul (Real.sqrt n)
 
-/-- For `n, m n > 0`, `Zₙ` is the centred `√n(ℙ₀ − P₀)a − √(n/m)·√m(ℙ̃ − P̃₀)b`. -/
-theorem linTerm_eq_centred {θ₀ : E} {D : E → 𝒳 → ℝ} (hDm : ∀ θ, Measurable (D θ))
+/-- For `n, m n > 0`, `Zₙ` is the centered `√n(ℙ₀ − P₀)a − √(n/m)·√m(ℙ̃ − P̃₀)b`. -/
+theorem linTerm_eq_empiricalVec_sub {θ₀ : E} {D : E → 𝒳 → ℝ} (hDm : ∀ θ, Measurable (D θ))
     (hD : ∀ θ x, D θ x ∈ Set.Icc 0 1) (hDae : ∀ θ, D θ =ᵐ[S.P₀ + S.model θ] S.oracle θ)
     {ℓ : 𝒳 → E} (hℓm : Measurable ℓ) (hℓ : MemLp ℓ 2 (S.model θ₀)) {τ : 𝒵 → E}
     (hτ : MemLp τ 2 S.Pz) (hτ0 : ∫ z, τ z ∂S.Pz = 0) {n : ℕ} (hn : 0 < n) (hmn : 0 < S.m n)
@@ -339,7 +339,8 @@ theorem tendstoInDistribution_linTerm {κ : ℝ}
   have hev : ∀ᶠ n in atTop, S.linTerm D θ₀ ℓ τ n = fun ω => A n ω + C n ω := by
     filter_upwards [hmpos, eventually_gt_atTop 0] with n hmn hn
     funext ω
-    rw [S.linTerm_eq_centred hDm hD hDae hℓm hℓ hτ hτ0 hn hmn ω, sub_eq_add_neg, ← neg_smul]
+    rw [S.linTerm_eq_empiricalVec_sub hDm hD hDae hℓm hℓ hτ hτ0 hn hmn ω, sub_eq_add_neg,
+      ← neg_smul]
   refine TendstoInDistribution.of_tendsto_charFun
     (fun n => (S.measurable_linTerm hDm hℓm hτm n).aemeasurable)
     aemeasurable_id fun t => ?_

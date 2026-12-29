@@ -65,7 +65,7 @@ def TailCond (P₀ P : Measure 𝒳) (𝒞 : ℕ → Set (𝒳 → ℝ)) : Prop 
         ≤ M * discHellSq (P₀ + P) (fun x => 1 - D x) (fun x => 1 - oracleDisc P₀ P x)
 
 /-- Pointwise: if `d > 0` and `q / d ≥ 25/16`, then `q ≤ 25 (√d − √q)²`. -/
-private theorem le_25_mul_sq_sqrt_sub {q d : ℝ} (hd : 0 < d) (h : 25 / 16 ≤ q / d) :
+private theorem le_mul_sq_sqrt_sub {q d : ℝ} (hd : 0 < d) (h : 25 / 16 ≤ q / d) :
     q ≤ 25 * (Real.sqrt d - Real.sqrt q) ^ 2 := by
   have hq : 25 / 16 * d ≤ q := (le_div_iff₀ hd).1 h
   have hq0 : 0 ≤ q := by linarith
@@ -110,7 +110,7 @@ theorem tailPower_le_of_condMean_le {μ Q : Measure 𝒳} [IsFiniteMeasure μ] {
         ≤ ∫⁻ x in A, 25 * ENNReal.ofReal ((Real.sqrt (D x) - Real.sqrt (p x)) ^ 2) ∂Q := by
           refine setLIntegral_mono' hAm fun x hx => ?_
           rw [← ENNReal.ofReal_ofNat 25, ← ENNReal.ofReal_mul (by norm_num)]
-          exact ENNReal.ofReal_le_ofReal (le_25_mul_sq_sqrt_sub (hDpos x) hx)
+          exact ENNReal.ofReal_le_ofReal (le_mul_sq_sqrt_sub (hDpos x) hx)
       _ ≤ ∫⁻ x, 25 * ENNReal.ofReal ((Real.sqrt (D x) - Real.sqrt (p x)) ^ 2) ∂Q :=
           setLIntegral_le_lintegral _ _
       _ = 25 * discHellSq Q D p := lintegral_const_mul' _ _ (by norm_num)

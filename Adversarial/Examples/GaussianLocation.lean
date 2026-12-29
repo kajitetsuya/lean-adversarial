@@ -3,13 +3,13 @@ Copyright 2026 Tetsuya Kaji
 SPDX-License-Identifier: Apache-2.0
 -/
 
-import Adversarial.Specified
+import Adversarial.CorrectSpecification
 import Adversarial.InvertedHellinger
 import Mathlib.Probability.Distributions.Gaussian.Real
 import Mathlib.Probability.Independence.InfinitePi
 import Mathlib.Analysis.SpecialFunctions.Sigmoid
 import EmpiricalProcess.Probability.GeometricBorell
-import EmpiricalProcess.Literature.BernoulliSudakov
+import EmpiricalProcess.BernoulliProcess.SudakovMinoration
 
 /-!
 # The Gaussian location model
@@ -20,26 +20,27 @@ independent of them, and the structural map is the shift `T_θ z = z + θ` on `�
 `P_θ = N(θ, 1)` and the model is correctly specified at `θ₀ = 0`. The sample space carries the
 two sequences as the two factors of a product of infinite products of `N(0, 1)`.
 
-* `GaussLoc.setting`: the setting, with `m n = n` synthetic observations;
-* `GaussLoc.model_eq`, `GaussLoc.model_θ₀`: `P_θ = N(θ, 1)` and `P_{θ₀} = P₀`;
-* `GaussLoc.disc`: the explicit version `D_θ(x) = Λ(θ²/2 − θ x)` of the oracle discriminator;
-* `GaussLoc.isDisc_disc`, `GaussLoc.disc_ae_eq`: it takes values in `(0, 1)` and equals
-  `dP₀ / d(P₀ + P_θ)` almost everywhere under `P₀ + P_θ`;
-* `GaussLoc.hellSq_eq`, `GaussLoc.hTildeDist_eq`: `h(P_θ, P₀)² = 2 − 2 exp(−θ²/8)` and
-  `h̃(θ, θ₀) = h(P_θ, P₀)`;
-* `GaussLoc.abs_le_three_mul_hellDist`, `GaussLoc.model_ne`: `|θ| ≤ 3 h(P_θ, P₀)`, so the model
-  is not degenerate.
+* `GaussianLocation.setting`: the setting, with `m n = n` synthetic observations;
+* `GaussianLocation.model_eq`, `GaussianLocation.model_θ₀`: `P_θ = N(θ, 1)` and `P_{θ₀} = P₀`;
+* `GaussianLocation.disc`: the explicit version `D_θ(x) = Λ(θ²/2 − θ x)` of the oracle
+  discriminator;
+* `GaussianLocation.isDisc_disc`, `GaussianLocation.disc_ae_eq`: it takes values in `(0, 1)` and
+  equals `dP₀ / d(P₀ + P_θ)` almost everywhere under `P₀ + P_θ`;
+* `GaussianLocation.hellSq_eq`, `GaussianLocation.invertedHellDist_eq`:
+  `h(P_θ, P₀)² = 2 − 2 exp(−θ²/8)` and `h̃(θ, θ₀) = h(P_θ, P₀)`;
+* `GaussianLocation.abs_le_three_mul_hellDist`, `GaussianLocation.model_ne`: `|θ| ≤ 3 h(P_θ, P₀)`,
+  so the model is not degenerate.
 
 Since `φ_θ(x) / φ₀(x) = exp(θ x − θ²/2)` for the densities `φ₀`, `φ_θ` of `N(0, 1)`, `N(θ, 1)`,
 `φ₀ / (φ₀ + φ_θ) = Λ(θ²/2 − θ x)`.
 -/
 
-namespace Adversarial.GaussLoc
+namespace Adversarial.GaussianLocation
 
 open MeasureTheory ProbabilityTheory
 open scoped ENNReal
 open EmpiricalProcess.GeometricBorell (gaussianSeq)
-open EmpiricalProcess.BednorzLatala (integral_exp_mul_gaussianReal_std)
+open EmpiricalProcess.BernoulliProcess (integral_exp_mul_gaussianReal_std)
 
 /-- The parameter space `Θ = [−1, 1]`. -/
 abbrev Param : Type := Set.Icc (-1 : ℝ) 1
@@ -220,8 +221,8 @@ private lemma odds_T_ae (θ : Param) :
   ring
 
 /-- `h̃(θ, θ₀)² = 2 − 2 exp(−θ²/8)`. -/
-private lemma hTildeSq_toReal (θ : Param) :
-    (setting.hTildeSq θ θ₀).toReal = 2 - 2 * Real.exp (-(θ : ℝ) ^ 2 / 8) := by
+private lemma invertedHellSq_toReal (θ : Param) :
+    (setting.invertedHellSq θ θ₀).toReal = 2 - 2 * Real.exp (-(θ : ℝ) ^ 2 / 8) := by
   set c : ℝ := (θ : ℝ) with hc
   have hθ₀ : ((θ₀ : Param) : ℝ) = 0 := rfl
   have hsq : ∀ a : ℝ, Real.sqrt (Real.exp a) = Real.exp (a / 2) := fun a => by
@@ -243,7 +244,7 @@ private lemma hTildeSq_toReal (θ : Param) :
   have hnn : ∀ z, 0 ≤ Real.exp (-c ^ 2 / 2) * Real.exp (-c * z) -
       2 * (Real.exp (-c ^ 2 / 4) * Real.exp (-c / 2 * z)) + 1 := fun z => by
     rw [← hpt z]; positivity
-  have hl : setting.hTildeSq θ θ₀ = ∫⁻ z, ENNReal.ofReal (Real.exp (-c ^ 2 / 2) *
+  have hl : setting.invertedHellSq θ θ₀ = ∫⁻ z, ENNReal.ofReal (Real.exp (-c ^ 2 / 2) *
       Real.exp (-c * z) - 2 * (Real.exp (-c ^ 2 / 4) * Real.exp (-c / 2 * z)) + 1)
         ∂gaussianReal 0 1 := by
     refine lintegral_congr_ae ?_
@@ -265,9 +266,9 @@ private lemma hTildeSq_toReal (θ : Param) :
   ring
 
 /-- `h̃(θ, θ₀) = h(P_θ, P₀)`. -/
-theorem hTildeDist_eq (θ : Param) :
-    setting.hTildeDist θ θ₀ = hellDist (setting.model θ) (setting.model θ₀) := by
-  rw [Setting.hTildeDist, hellDist, hTildeSq_toReal, hellSq_eq]
+theorem invertedHellDist_eq (θ : Param) :
+    setting.invertedHellDist θ θ₀ = hellDist (setting.model θ) (setting.model θ₀) := by
+  rw [Setting.invertedHellDist, hellDist, invertedHellSq_toReal, hellSq_eq]
 
 /-- `|θ| ≤ 3 h(P_θ, P₀)`. -/
 theorem abs_le_three_mul_hellDist (θ : Param) :
@@ -299,4 +300,4 @@ theorem model_ne (θ : Param) (hθ : θ ≠ θ₀) : setting.model θ ≠ settin
   rw [h, ← model_θ₀, hellDist_self, mul_zero] at h3
   exact hθ (Subtype.ext (abs_nonpos_iff.1 h3))
 
-end Adversarial.GaussLoc
+end Adversarial.GaussianLocation

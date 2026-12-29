@@ -17,9 +17,10 @@ half the squared Hellinger distance:
 `JS ≥ ½ H²` for the normalized Hellinger distance `H² = h² / 2`.
 
 * `half_hellSq_le_popCrit_add`: `½ h(P₀, P)² ≤ M(D) + 2 log 2` at the oracle `D = D_θ`;
-* `Setting.curvature_of_specified`: the curvature hypothesis `hcurv` of `Setting.generator_rate`
-  with `c = 1/2`;
-* `Setting.ident_of_specified`: the identification hypothesis `hident` of `Setting.consistency`.
+* `Setting.half_mul_hellDist_sq_le_popCrit_sub`: the curvature hypothesis `hcurv` of
+  `Setting.generator_rate` with `c = 1/2`;
+* `Setting.exists_popCrit_add_le_of_specified`: the identification hypothesis `hident` of
+  `Setting.consistency`.
 
 The pointwise inequality is `½ (√d − √(1 − d))² ≤ d log d + (1 − d) log (1 − d) + log 2` on
 `[0, 1]`: two-point Jensen for the concave `log` (as a tangent-line bound at
@@ -159,7 +160,7 @@ theorem half_hellSq_le_popCrit_add {P₀ P : Measure 𝒳} [IsProbabilityMeasure
   have h := ENNReal.toReal_mono ENNReal.ofReal_ne_top key
   rw [ENNReal.toReal_add hL (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hH), ENNReal.toReal_mul,
     ENNReal.toReal_ofReal (by norm_num), ENNReal.toReal_ofReal hlog2] at h
-  rw [popCrit_oracleDisc_eq]
+  rw [popCrit_oracleDisc_eq_neg_toReal_popLoss]
   linarith
 
 namespace Setting
@@ -168,7 +169,7 @@ variable {Ω 𝒵 Θ : Type*} [MeasurableSpace Ω] [MeasurableSpace 𝒵] (S : S
 
 /-- Under correct specification at `θ₀`, the curvature hypothesis `hcurv` of
 `Setting.generator_rate` holds with `c = 1/2`. -/
-theorem curvature_of_specified (θ₀ : Θ) (h₀ : S.model θ₀ = S.P₀) :
+theorem half_mul_hellDist_sq_le_popCrit_sub (θ₀ : Θ) (h₀ : S.model θ₀ = S.P₀) :
     ∀ θ, (1 / 2 : ℝ) * hellDist (S.model θ) (S.model θ₀) ^ 2 ≤
       popCrit S.P₀ (S.model θ) (S.oracle θ) - popCrit S.P₀ (S.model θ₀) (S.oracle θ₀) := by
   intro θ
@@ -178,12 +179,12 @@ theorem curvature_of_specified (θ₀ : Θ) (h₀ : S.model θ₀ = S.P₀) :
 
 /-- Under correct specification at `θ₀`, the identification hypothesis `hident` of
 `Setting.consistency` holds, with `δ = ε² / 2`. -/
-theorem ident_of_specified (θ₀ : Θ) (h₀ : S.model θ₀ = S.P₀) :
+theorem exists_popCrit_add_le_of_specified (θ₀ : Θ) (h₀ : S.model θ₀ = S.P₀) :
     ∀ ε : ℝ, 0 < ε → ∃ δ : ℝ, 0 < δ ∧ ∀ θ, ε ≤ hellDist (S.model θ) (S.model θ₀) →
       popCrit S.P₀ (S.model θ₀) (S.oracle θ₀) + δ ≤ popCrit S.P₀ (S.model θ) (S.oracle θ) := by
   intro ε hε
   refine ⟨ε ^ 2 / 2, by positivity, fun θ hθ => ?_⟩
-  have h := S.curvature_of_specified θ₀ h₀ θ
+  have h := S.half_mul_hellDist_sq_le_popCrit_sub θ₀ h₀ θ
   have h2 : ε ^ 2 ≤ hellDist (S.model θ) (S.model θ₀) ^ 2 := pow_le_pow_left₀ hε.le hθ 2
   linarith
 

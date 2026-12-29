@@ -3,16 +3,16 @@ Copyright 2026 Tetsuya Kaji
 SPDX-License-Identifier: Apache-2.0
 -/
 
-import Adversarial.Examples.GaussEuclid
+import Adversarial.Examples.GaussianEuclid
 
 /-!
 # Differentiability in quadratic mean for the Gaussian location model
 
-The two displays of Assumption 5 for the extension `GaussLoc.ext` at `θ₀ = 0`, with respect to
-Lebesgue measure, score `ℓ̇(x) = x`, and second derivative `ℓ̈(x) = −1`.
+The two displays of Assumption 5 for the extension `GaussianLocation.extSetting` at `θ₀ = 0`, with
+respect to Lebesgue measure, score `ℓ̇(x) = x`, and second derivative `ℓ̈(x) = −1`.
 
-* `GaussLoc.rootDens_ae`: on the ball, `√p_θ = √φ_{θ 0}` a.e.;
-* `GaussLoc.uniformDQM`, `GaussLoc.twiceDQM`: the two displays.
+* `GaussianLocation.rootDens_ae_eq_sqrt`: on the ball, `√p_θ = √φ_{θ 0}` a.e.;
+* `GaussianLocation.uniformDQM`, `GaussianLocation.twiceDQM`: the two displays.
 
 Write `φ_c` for the `N(c, 1)` density. With `u = d(x − c)/2 − d²/4`,
 `√φ_{c+d}(x) = √φ_c(x) e^u`, so both integrands are `φ_c` times the square of a Taylor
@@ -22,7 +22,7 @@ remainder of `exp`, plus polynomial terms. The remainders are bounded by
 (`integrable_exp_mul_abs_add_two`); translation moves `φ_c(x) W(x − c)` to `φ₀(y) W(y)`.
 -/
 
-namespace Adversarial.GaussLoc
+namespace Adversarial.GaussianLocation
 
 open MeasureTheory ProbabilityTheory Filter Adversarial.Setting
 open scoped Topology InnerProductSpace
@@ -318,16 +318,16 @@ private theorem twice_pt {t x : ℝ} (ht : |t| ≤ 1) :
 /-! ### The two displays -/
 
 /-- On the ball, `√p_θ = √φ_{θ 0}` Lebesgue-a.e. -/
-theorem rootDens_ae (θ : E1) (hθ : ‖θ‖ ≤ 1) :
-    GaussLoc.ext.rootDens volume θ =ᵐ[volume]
+theorem rootDens_ae_eq_sqrt (θ : E1) (hθ : ‖θ‖ ≤ 1) :
+    GaussianLocation.extSetting.rootDens volume θ =ᵐ[volume]
       fun x => Real.sqrt (gaussianPDFReal (θ 0) 1 x) := by
   have h := rnDeriv_gaussianReal (θ 0) 1
-  rw [← ext_model θ hθ] at h
+  rw [← extSetting_model θ hθ] at h
   filter_upwards [h] with x hx
   rw [Setting.rootDens, hx, toReal_gaussianPDF]
 
 /-- Assumption 5, first display, for the Gaussian location model. -/
-theorem uniformDQM : GaussLoc.ext.UniformDQM volume (θ₀E : E1) score := by
+theorem uniformDQM : GaussianLocation.extSetting.UniformDQM volume (θ₀E : E1) score := by
   intro ε hε
   obtain ⟨δ, hδ0, hδ, hδε⟩ := exists_delta hε (ENNReal.toReal_nonneg (a := envK))
   refine ⟨δ, hδ0, fun h g hh hg => ?_⟩
@@ -335,7 +335,7 @@ theorem uniformDQM : GaussLoc.ext.UniformDQM volume (θ₀E : E1) score := by
   have hh1 : ‖h‖ ≤ 1 := by linarith
   have hg1 : ‖g‖ ≤ 1 := by linarith
   rw [lintegral_congr_ae (by
-    filter_upwards [rootDens_ae h hh1, rootDens_ae g hg1] with x h1 h2
+    filter_upwards [rootDens_ae_eq_sqrt h hh1, rootDens_ae_eq_sqrt g hg1] with x h1 h2
     rw [h1, h2])]
   simp only [inner_score, PiLp.sub_apply]
   rw [norm_eq_abs_apply_zero] at hh hg
@@ -350,14 +350,15 @@ theorem uniformDQM : GaussLoc.ext.UniformDQM volume (θ₀E : E1) score := by
   linarith
 
 /-- Assumption 5, second display, for the Gaussian location model. -/
-theorem twiceDQM : GaussLoc.ext.TwiceDQM volume (θ₀E : E1) score hess := by
+theorem twiceDQM : GaussianLocation.extSetting.TwiceDQM volume (θ₀E : E1) score hess := by
   intro ε hε
   obtain ⟨δ, hδ0, hδ, hδε⟩ := exists_delta hε (ENNReal.toReal_nonneg (a := envK))
   refine ⟨δ, hδ0, fun h hh => ?_⟩
   rw [θ₀E_coe, zero_add]
   have hh1 : ‖h‖ ≤ 1 := by linarith
   rw [lintegral_congr_ae (by
-    filter_upwards [rootDens_ae h hh1, rootDens_ae 0 (by rw [norm_zero]; exact zero_le_one)]
+    filter_upwards [rootDens_ae_eq_sqrt h hh1,
+      rootDens_ae_eq_sqrt 0 (by rw [norm_zero]; exact zero_le_one)]
       with x h1 h2
     rw [h1, h2])]
   simp only [inner_score, quadForm_hess, PiLp.zero_apply]
@@ -380,4 +381,4 @@ theorem twiceDQM : GaussLoc.ext.TwiceDQM volume (θ₀E : E1) score hess := by
         linarith [mul_nonneg (sq_nonneg δ) hK]
     _ = ε * t ^ 4 := by ring
 
-end Adversarial.GaussLoc
+end Adversarial.GaussianLocation

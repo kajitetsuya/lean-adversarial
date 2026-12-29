@@ -21,8 +21,8 @@ condition of the proof of Proposition S.3 (PDF p. 58) Assumption S.1
 (`Setting.sieveEntropy_of_bracketingNumber_le`, with `α = 1`).
 
 The bound `J_[] ≤ J̄` itself is `bracketingIntegral_le_entropyMajorant`, for any bracket size, and
-`tendsto_entropyMajorant_zero` shows `J̄(δ) → 0`. The cell lemma `exists_cell` is public and is
-shared with `RemEntropy.lean`.
+`tendsto_entropyMajorant_zero` shows `J̄(δ) → 0`. The cell lemma `exists_abs_sub_center_le` is
+public and is shared with `RemEntropy.lean`.
 -/
 
 universe u v
@@ -66,7 +66,7 @@ private theorem discDistSq_le_two_integral {𝒳 : Type*} [MeasurableSpace 𝒳]
 
 /-- The centres `−C + (2k + 1)r`, `k < N`, with `C = Nr`, cover `[−C, C]` by intervals of
 half-width `r`. -/
-theorem exists_cell {C r t : ℝ} {N : ℕ} (hN : 0 < N) (hr : 0 ≤ r) (hCr : C = N * r)
+theorem exists_abs_sub_center_le {C r t : ℝ} {N : ℕ} (hN : 0 < N) (hr : 0 ≤ r) (hCr : C = N * r)
     (ht : |t| ≤ C) : ∃ k : Fin N, |t - (-C + (2 * (k : ℝ) + 1) * r)| ≤ r := by
   rcases hr.eq_or_lt with rfl | hr
   · refine ⟨⟨0, hN⟩, ?_⟩
@@ -182,7 +182,7 @@ theorem bracketingNumber_le_of_lipschitzParam {𝒳 ι : Type*} [MeasurableSpace
       _ < ENNReal.ofReal η :=
           (ENNReal.ofReal_lt_ofReal_iff hη).2 ((Real.sqrt_lt' hη).2 hsmall)
   · rintro _ ⟨w, hw, rfl⟩
-    choose k hk using fun j => exists_cell hNpos hr0 hCr (hw j)
+    choose k hk using fun j => exists_abs_sub_center_le hNpos hr0 hCr (hw j)
     refine ⟨e k, fun x => ?_, fun x => ?_⟩ <;>
     · have hwc : ‖w - c k‖ ≤ r := (pi_norm_le_iff_of_nonneg hr0).2 fun j => by
         rw [Pi.sub_apply, Real.norm_eq_abs]

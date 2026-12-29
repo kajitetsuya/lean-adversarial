@@ -14,7 +14,7 @@
       "key": "generator-rate-general",
       "source": "KMP (Econometrica): — (arXiv v2 only); arXiv v2 Theorem 2′, Appendix A, p. 41",
       "title": "Rate of convergence of the generator, general form",
-      "declaration": "Adversarial.Setting.generator_rate'",
+      "declaration": "Adversarial.Setting.generator_rate_of_boundedOuterProb",
       "file": "Adversarial/GeneratorRate.lean",
       "relation": "Correction",
       "deviation": "The curvature and the bound h̃ = O(h) are required on all of Θ, where Assumptions 4 and 1 give them near θ₀ (item 1). Assumption 1 is taken in the bracketing-integral form that the proof uses (`Adversarial.Setting.ParamEntropy`); the paper derives this form from its bracketing-number condition on p. 42. The sequence κ_n is positive for large n. The conclusion, h(θ̂, θ₀) ∨ h̃(θ̂, θ₀) = O*_P(κ_n ∨ n^{−1/2}), is as printed."
@@ -32,8 +32,8 @@
       "key": "lemma-s1",
       "source": "KMP (Econometrica) Lemma S.3, Supplement Section S.3; arXiv v2 Lemma S.1, pp. 46–47",
       "title": "Local expansion of the sample criterion",
-      "declaration": "Adversarial.Setting.lemmaS1",
-      "file": "Adversarial/LemmaS1.lean",
+      "declaration": "Adversarial.Setting.localExpansion_of_popExpansion",
+      "file": "Adversarial/LocalExpansion.lean",
       "relation": "Correction",
       "deviation": "Θ = ℝᵏ. The population expansion is a hypothesis, since Assumption 5 does not give it (item 13), and the remainders are assumed to vanish in outer probability uniformly over compacts (items 8, 14). The conclusion is the lemma's second form, uniformly in h over compacts, at the version D."
     },
@@ -51,7 +51,7 @@
       "source": "KMP (Econometrica) Theorem 3, p. 2060, from the hypotheses of Lemma S.3, Supplement Section S.3; arXiv v2 Theorem 3, p. 31, from the hypotheses of Lemma S.1",
       "title": "Asymptotic normality from the population expansion",
       "declaration": "Adversarial.Setting.normality_of_popExpansion",
-      "file": "Adversarial/LemmaS1.lean",
+      "file": "Adversarial/LocalExpansion.lean",
       "relation": "Correction",
       "deviation": "Theorem 3 with the hypotheses of Lemma S.1 in place of its conclusion. The corrections are those of `Adversarial.Setting.normality`. Econometrica states a narrower version (Theorem 3, p. 2060), under Assumptions 2, 3, and 5 only: n/m → 0, so κ = 0, and Assumption 5 is pointwise twice differentiability. By the paper's account it is a special case of the arXiv v2 statement. The library does not derive the hypotheses of the Lean statement from the Econometrica assumptions."
     },
@@ -95,8 +95,8 @@
       "key": "gauss-pop-expansion-dqm",
       "source": "Example for KMP (Econometrica) Lemma S.3 (Gaussian location model); arXiv v2 Lemma S.1",
       "title": "Population expansion from Assumption 5, Gaussian location model",
-      "declaration": "Adversarial.GaussLoc.popExpansion_dqm",
-      "file": "Adversarial/Examples/GaussDQMExpansion.lean",
+      "declaration": "Adversarial.GaussianLocation.popExpansion_dqm",
+      "file": "Adversarial/Examples/GaussianDQMExpansion.lean",
       "relation": "Variant",
       "deviation": "A special case: the population expansion for N(θ, 1) at θ₀ = 0, by `Adversarial.Setting.popExpansion_of_dqm`. It shows that the hypotheses of that theorem hold together (item 30)."
     },
@@ -104,25 +104,25 @@
       "key": "mixture-dqm",
       "source": "KMP (Econometrica) Lemma S.6, Supplement Section S.3 (corrected); arXiv v2 Lemma S.4, p. 50",
       "title": "The mixture P₀ + P_θ is differentiable in quadratic mean",
-      "declaration": "Adversarial.Setting.mixtureDQM",
+      "declaration": "Adversarial.Setting.dqm_mixture",
       "file": "Adversarial/MixtureDQM.lean",
       "relation": "Correction",
-      "deviation": "One of two corrected forms of Lemma S.4 (items 2, 31): P₀ + P_θ is differentiable in quadratic mean at θ₀ with score (1 − D_θ₀)ℓ̇. No support condition is assumed. The locally uniform analogue centred at θ₀ + h/√n that the paper's proof of Lemma S.1 uses is not formalized."
+      "deviation": "One of two corrected forms of Lemma S.4 (items 2, 31): P₀ + P_θ is differentiable in quadratic mean at θ₀ with score (1 − D_θ₀)ℓ̇. No support condition is assumed. The locally uniform analogue centered at θ₀ + h/√n that the paper's proof of Lemma S.1 uses is not formalized."
     },
     {
       "key": "gauss-lemma-s4",
       "source": "Example for KMP (Econometrica) Lemma S.6 (Gaussian location model); arXiv v2 Lemma S.4",
       "title": "Lemma S.6 (arXiv v2 Lemma S.4), Gaussian location model",
-      "declaration": "Adversarial.GaussLoc.lemmaS4",
-      "file": "Adversarial/Examples/GaussLemmaS4.lean",
+      "declaration": "Adversarial.GaussianLocation.abs_hellSq_mixture_sub_integral_le",
+      "file": "Adversarial/Examples/GaussianMixture.lean",
       "relation": "Variant",
-      "deviation": "A special case: `Adversarial.Setting.lemmaS4` for N(θ, 1) with ν Lebesgue measure. The model has full support, so the instance does not exercise the case without a support condition (item 32)."
+      "deviation": "A special case: `Adversarial.Setting.abs_hellSq_mixture_sub_integral_le` for N(θ, 1) with ν Lebesgue measure. The model has full support, so the instance does not exercise the case without a support condition (item 32)."
     },
     {
       "key": "smm-precision-identity",
       "source": "KMP (Econometrica): — (arXiv v2 only); arXiv v2 Proposition S.4, p. 68, second part",
       "title": "Precision identity for the logistic discriminator",
-      "declaration": "Adversarial.smm_var_eq",
+      "declaration": "Adversarial.augJac_inv_secondMoment_eq_inv_covMatrix",
       "file": "Adversarial/LogisticSMM.lean",
       "relation": "Variant",
       "deviation": "The identity J′M⁻¹J = G̃′ Var(X̃)⁻¹ G̃ for the features X = (1, X̃), behind the second part of the proposition (item 34). That (1 + κ)(G̃′ Var(X̃)⁻¹ G̃)⁻¹ is the limit variance of optimally weighted SMM is cited from Gouriéroux, Monfort, and Renault (1993), not proved."
@@ -131,7 +131,7 @@
       "key": "smm-sandwich-identity",
       "source": "KMP (Econometrica): — (arXiv v2 only); arXiv v2 Proposition S.4, p. 68, second part",
       "title": "Sandwich identity for the logistic discriminator",
-      "declaration": "Adversarial.sandwich_eq",
+      "declaration": "Adversarial.augJac_sandwich_eq",
       "file": "Adversarial/LogisticSMM.lean",
       "relation": "Variant",
       "deviation": "The identity J′M⁻¹ Var(X) M⁻¹J = J′M⁻¹J, which makes the limit variance (1 + κ)V (item 34)."
@@ -149,8 +149,8 @@
       "key": "gauss-logistic-variance",
       "source": "KMP (Econometrica): — (arXiv v2 only); arXiv v2 Example for Proposition S.4, Gaussian location model",
       "title": "Logistic variance equals the inverse Fisher information, Gaussian location model",
-      "declaration": "Adversarial.GaussLoc.logisticVar_eq",
-      "file": "Adversarial/Examples/GaussLogistic.lean",
+      "declaration": "Adversarial.GaussianLocation.logisticVar_eq",
+      "file": "Adversarial/Examples/GaussianLogistic.lean",
       "relation": "Variant",
       "deviation": "A special case: with X̃ = x and P₀ = N(0, 1), V = 1 = I⁻¹, so the logistic adversarial estimator attains the bound of Corollary 4 there. The hypotheses of `Adversarial.Setting.logistic_normality` are not instantiated (item 35)."
     },
@@ -176,8 +176,8 @@
       "key": "gauss-logit-specified",
       "source": "Example for KMP (Econometrica) Section 4.2.1 (Gaussian location model); arXiv v2 Section 4.2.1",
       "title": "The logit class is correctly specified, Gaussian location model",
-      "declaration": "Adversarial.GaussLoc.logitDisc_gauss_ae",
-      "file": "Adversarial/Examples/GaussLogistic.lean",
+      "declaration": "Adversarial.GaussianLocation.logitDisc_oracleCoeff_ae_eq",
+      "file": "Adversarial/Examples/GaussianLogistic.lean",
       "relation": "Variant",
       "deviation": "With features (1, x) and λ_θ = (θ²/2, −θ), Λ(λ_θ′X) is a version of the oracle. The hypotheses of `Adversarial.Setting.nearMinOrth_logit` are not instantiated (item 38)."
     },
@@ -203,8 +203,8 @@
       "key": "gauss-logit-sieve-rate",
       "source": "Example for KMP (Econometrica) Theorem S.1 (Gaussian location model); arXiv v2 Theorem S.1",
       "title": "Rate of the logit-sieve discriminator, Gaussian location model",
-      "declaration": "Adversarial.GaussLoc.logitSieve_discriminator_rate",
-      "file": "Adversarial/Examples/GaussSieve.lean",
+      "declaration": "Adversarial.GaussianLocation.logitSieve_discriminator_rate",
+      "file": "Adversarial/Examples/GaussianSieve.lean",
       "relation": "Variant",
       "deviation": "Theorem S.1 for the logit sieve with C = 1, which does not grow with n, and its exact sample maximizer: d_θ(D̂_θ, D_θ) = O*_P(√(log n / n)), for each θ, not uniformly in θ (items 40–41)."
     },
@@ -213,7 +213,7 @@
       "source": "BK (2019) Supplement A, Lemma 8",
       "title": "Taylor approximation of a (p, C)-smooth function",
       "declaration": "Adversarial.abs_sub_eval_taylorPoly_le",
-      "file": "Adversarial/BauerKohler/Taylor.lean",
+      "file": "Adversarial/NeuralApproximation/Taylor.lean",
       "relation": "Variant",
       "deviation": "The constant is explicit, C/q!. The Taylor polynomial is an `MvPolynomial` built from `iteratedFDeriv`, and the norm is Lean's sup norm, which gives B&K's Euclidean form (item 42)."
     },
@@ -222,7 +222,7 @@
       "source": "BK (2019) Supplement A, display (39)",
       "title": "Coefficient size of the Taylor polynomial",
       "declaration": "Adversarial.absCoeffSum_taylorPoly_le",
-      "file": "Adversarial/BauerKohler/Taylor.lean",
+      "file": "Adversarial/NeuralApproximation/Taylor.lean",
       "relation": "Variant",
       "deviation": "Coefficient size is the sum of absolute coefficients, not B&K's maximum, with the explicit constant (q + 1)(2(d + 1))^q B a^q (item 43)."
     },
@@ -231,7 +231,7 @@
       "source": "BK (2019) Supplement A, Lemma 3 and display (32)",
       "title": "Polynomials as combinations of ridge powers",
       "declaration": "Adversarial.exists_ridgeRep",
-      "file": "Adversarial/BauerKohler/Ridge.lean",
+      "file": "Adversarial/NeuralApproximation/RidgePowers.lean",
       "relation": "Variant",
       "deviation": "Proved by spanning, not by genericity, with no use of Sauer (2006). The linear forms and the constant c₁₉ do not depend on a (item 44)."
     },
@@ -240,7 +240,7 @@
       "source": "BK (2019) Supplement A, Lemma 4",
       "title": "Powers by one-layer networks",
       "declaration": "Adversarial.exists_powNet",
-      "file": "Adversarial/BauerKohler/PowerNet.lean",
+      "file": "Adversarial/NeuralApproximation/PolynomialNetwork.lean",
       "relation": "Variant",
       "deviation": "Only σ^{(N)}(t) ≠ 0 is needed at t; γ_k = k/R, and the error bound c₁₆|y|^{N+1}/R holds for every real y (item 45)."
     },
@@ -249,7 +249,7 @@
       "source": "BK (2019) Supplement A, Lemma 5 and Remark 2",
       "title": "Polynomials by one-layer networks",
       "declaration": "Adversarial.exists_polyNet",
-      "file": "Adversarial/BauerKohler/PowerNet.lean",
+      "file": "Adversarial/NeuralApproximation/PolynomialNetwork.lean",
       "relation": "Variant",
       "deviation": "One network serves every a ≥ 1, with inner weights bounded by N/R and shifts within N/R of t (item 46)."
     },
@@ -258,7 +258,7 @@
       "source": "BK (2019) Supplement A, Lemma 6",
       "title": "Networks small inside a cube and large outside it",
       "declaration": "Adversarial.exists_cubeIndNet",
-      "file": "Adversarial/BauerKohler/CubeNet.lean",
+      "file": "Adversarial/NeuralApproximation/CubeNetwork.lean",
       "relation": "Variant",
       "deviation": "Stated for cubes, the only polytopes the proof of Theorem 2 uses, with explicit inner and outer sets; the strip between them gets no claim (item 47)."
     },
@@ -267,7 +267,7 @@
       "source": "BK (2019) Supplement A, Lemma 7",
       "title": "Local approximation of a polynomial on a cube",
       "declaration": "Adversarial.exists_localPolyNet",
-      "file": "Adversarial/BauerKohler/CubeNet.lean",
+      "file": "Adversarial/NeuralApproximation/CubeNetwork.lean",
       "relation": "Variant",
       "deviation": "Needs neither a ≤ κM nor d ≥ 1. The weights are bounded by type, and B&K's global bound on the network is not proved (item 48)."
     },
@@ -275,8 +275,8 @@
       "key": "bk-theorem-2",
       "source": "BK (2019) Theorem 2, p. 2281; proof in Supplement A, pp. 19–21",
       "title": "Approximation of a smooth function by a network",
-      "declaration": "Adversarial.bkTheorem2",
-      "file": "Adversarial/BauerKohler/Theorem2.lean",
+      "declaration": "Adversarial.exists_abs_twoLayerEval_sub_le_of_holderSmooth",
+      "file": "Adversarial/NeuralApproximation/SmoothFunction.lean",
       "relation": "Variant",
       "deviation": "a ≤ κM in place of a ≤ M (κ = 1 gives the printed form); η in (0, 1]; one coefficient bound c₁₄M^{d*+p(2N+3)+1}/η in place of B&K's bounds by type; no sup bound on the network; the derivative bound is global; the exceptional set is measured by the outer measure (items 49–50)."
     },
@@ -284,17 +284,17 @@
       "key": "bk-theorem-3",
       "source": "BK (2019) Theorem 3, pp. 2282–2283; proof in Supplement A, pp. 21–24",
       "title": "Approximation of a hierarchical interaction model by networks",
-      "declaration": "Adversarial.bauerKohlerApprox",
-      "file": "Adversarial/BauerKohler/Theorem3.lean",
+      "declaration": "Adversarial.hierModelApproximation",
+      "file": "Adversarial/NeuralApproximation/HierarchicalModel.lean",
       "relation": "Variant",
-      "deviation": "Proves `Adversarial.External.BauerKohlerApprox`, which B&K's Theorem 3 implies; B&K's second conclusion, the bound c₃₀ on the network, is not stated (items 20, 51–52)."
+      "deviation": "Proves `Adversarial.HierModelApproximation`, which B&K's Theorem 3 implies; B&K's second conclusion, the bound c₃₀ on the network, is not stated (items 20, 51–52)."
     },
     {
       "key": "nn-approx-unconditional",
       "source": "KMP (Econometrica) Proposition S.3, Supplement Section S.2.3, approximation bound; arXiv v2 Proposition S.3, p. 59",
       "title": "Approximation bound for the neural network sieve",
-      "declaration": "Adversarial.Setting.neuralNet_approx_unconditional",
-      "file": "Adversarial/BauerKohler/Theorem3.lean",
+      "declaration": "Adversarial.Setting.exists_mem_nnSieve_discDistSq_oracle_le",
+      "file": "Adversarial/NeuralApproximation/HierarchicalModel.lean",
       "relation": "Variant",
       "deviation": "The approximation bound inf over 𝒟ₙ of d_θ(D, D_θ) ≲ δₙ, stated as: for some c, for all large n some D in the sieve has d_θ(D, D_θ) ≤ cδₙ. It assumes B&K's (16) and Lipschitz condition, which B&K's Theorem 3 needs and the printed Assumption S.4 does not state, and a q-admissible activation (items 10, 21)."
     },
@@ -302,8 +302,8 @@
       "key": "logistic-admissible",
       "source": "BK (2019) Definition 3, p. 2271, for the logistic function",
       "title": "The logistic function is N-admissible",
-      "declaration": "Adversarial.nAdmissible_sigmoid",
-      "file": "Adversarial/BauerKohler/SigmoidAdmissible.lean",
+      "declaration": "Adversarial.admissibleActivation_sigmoid",
+      "file": "Adversarial/NeuralApproximation/Sigmoid.lean",
       "relation": "Variant",
       "deviation": "The logistic function is N-admissible for every N, with condition (ii) of Definition 3 read as including order 0 (item 54)."
     },
@@ -311,8 +311,8 @@
       "key": "nn-approx-logistic",
       "source": "KMP (Econometrica) Proposition S.3, Supplement Section S.2.3, approximation bound, logistic activation; arXiv v2 Proposition S.3, p. 59",
       "title": "Approximation bound for the logistic network sieve",
-      "declaration": "Adversarial.Setting.neuralNet_approx_sigmoid",
-      "file": "Adversarial/BauerKohler/SigmoidAdmissible.lean",
+      "declaration": "Adversarial.Setting.exists_mem_nnSieve_sigmoid_discDistSq_oracle_le",
+      "file": "Adversarial/NeuralApproximation/Sigmoid.lean",
       "relation": "Variant",
       "deviation": "The approximation bound for the logistic activation at every q, with no admissibility hypothesis (item 54)."
     },
@@ -323,7 +323,7 @@
       "declaration": "Adversarial.Setting.normality",
       "file": "Adversarial/Normality.lean",
       "relation": "Correction",
-      "deviation": "The variance V is built from covariances where the printed V uses second moments; the two agree when P_θ₀ D_θ₀ ℓ̇ = 0, for instance under correct specification (item 11). Θ = ℝᵏ (item 12); τ does not depend on n (item 4); the rate hypothesis is in the Euclidean norm (item 7); the limit is stated in `EmpiricalProcess.WeakConv` (item 9). The conclusion of Lemma S.1 is a hypothesis; `Adversarial.Setting.lemmaS1` proves it. Econometrica states a narrower version (Theorem 3, p. 2060), under Assumptions 2, 3, and 5 only: n/m → 0, so κ = 0, and Assumption 5 is pointwise twice differentiability. By the paper's account it is a special case of the arXiv v2 statement. The library does not derive the hypotheses of the Lean statement from the Econometrica assumptions."
+      "deviation": "The variance V is built from covariances where the printed V uses second moments; the two agree when P_θ₀ D_θ₀ ℓ̇ = 0, for instance under correct specification (item 11). Θ = ℝᵏ (item 12); τ does not depend on n (item 4); the rate hypothesis is in the Euclidean norm (item 7); the limit is stated in `EmpiricalProcess.WeakConv` (item 9). The conclusion of Lemma S.1 is a hypothesis; `Adversarial.Setting.localExpansion_of_popExpansion` proves it. Econometrica states a narrower version (Theorem 3, p. 2060), under Assumptions 2, 3, and 5 only: n/m → 0, so κ = 0, and Assumption 5 is pointwise twice differentiability. By the paper's account it is a special case of the arXiv v2 statement. The library does not derive the hypotheses of the Lean statement from the Econometrica assumptions."
     },
     {
       "key": "normality-subset",
@@ -347,7 +347,7 @@
       "key": "assumption-5",
       "source": "KMP (Econometrica) Assumption 5, p. 2059; arXiv v2 Assumption 5, p. 30",
       "title": "Assumption 5 (definition)",
-      "declaration": "Adversarial.Setting.Assumption5",
+      "declaration": "Adversarial.Setting.LocalRegularity",
       "file": "Adversarial/LocalAsymptotics.lean",
       "relation": "Source form",
       "deviation": "The integrability clauses, implicit in the paper, are explicit, and the dominating measure is σ-finite. Econometrica states a narrower Assumption 5 (p. 2059): the likelihood is twice differentiable in θ at θ₀ for every x, with derivatives continuous in x and θ, and T_θ and p₀ are continuously differentiable. arXiv v2 (p. 30) gives pointwise twice differentiability as a sufficient condition for the form defined here, so by the paper's account the Econometrica condition is a special case of it; the library does not prove that implication."
@@ -374,7 +374,7 @@
       "key": "lemma-s3-actual",
       "source": "KMP (Econometrica) Lemma S.5, Supplement Section S.3, first display; arXiv v2 Lemma S.3, p. 49",
       "title": "Bernstein norm of the log oracle ratio",
-      "declaration": "Adversarial.bernsteinFunSq_log_oracleDisc_ratio_le",
+      "declaration": "Adversarial.bernsteinFunSq_log_oracleDisc_div_le",
       "file": "Adversarial/LogRatio.lean",
       "relation": "Variant",
       "deviation": "The constant is 4 in both displays, where the lemma prints 8; the proof of Theorem 2′ (p. 42) applies it with 4 (item 5)."
@@ -383,7 +383,7 @@
       "key": "lemma-s3-synthetic",
       "source": "KMP (Econometrica) Lemma S.5, Supplement Section S.3, second display; arXiv v2 Lemma S.3, p. 49",
       "title": "Bernstein norm of the log inverted oracle ratio",
-      "declaration": "Adversarial.Setting.bernsteinFunSq_log_one_sub_oracle_ratio_le",
+      "declaration": "Adversarial.Setting.bernsteinFunSq_log_one_sub_oracle_div_le",
       "file": "Adversarial/InvertedHellinger.lean",
       "relation": "Variant",
       "deviation": "The constant is 4 in both displays, where the lemma prints 8; the proof of Theorem 2′ (p. 42) applies it with 4 (item 5). The bound is in h̃."
@@ -392,7 +392,7 @@
       "key": "lemma-s4",
       "source": "KMP (Econometrica) Lemma S.6, Supplement Section S.3 (corrected); arXiv v2 Lemma S.4, p. 50",
       "title": "Hellinger expansion of the mixture",
-      "declaration": "Adversarial.Setting.lemmaS4",
+      "declaration": "Adversarial.Setting.abs_hellSq_mixture_sub_integral_le",
       "file": "Adversarial/MixtureDQM.lean",
       "relation": "Correction",
       "deviation": "Along a family differentiable in quadratic mean, with remainder o(‖g‖²) in place of the printed o(h²), and with no support condition (items 2, 31). The weight p_θ₀/(p₀ + p_θ₀) is the ratio of Radon–Nikodym derivatives with respect to ν, with 0/0 = 0."
@@ -437,8 +437,8 @@
       "key": "lemma-s6",
       "source": "KMP (Econometrica) Lemma S.2, Supplement Section S.2.3; arXiv v2 Lemma S.6, pp. 61–62",
       "title": "Bracketing numbers of neural network discriminators",
-      "declaration": "Adversarial.lemmaS6",
-      "file": "Adversarial/NeuralNet.lean",
+      "declaration": "Adversarial.bracketingNumber_netClass_le",
+      "file": "Adversarial/SparseNetwork.lean",
       "relation": "Variant",
       "deviation": "Networks have a uniform hidden width, a sparsity mask, and biases; the envelope is 1 + abs σ(0) + ‖x‖∞; the constants are explicit; the brackets are for the discriminator distance (item 16)."
     },
@@ -455,17 +455,17 @@
       "key": "nn-approx",
       "source": "KMP (Econometrica) Proposition S.3, Supplement Section S.2.3, approximation bound, with L1 as a hypothesis; arXiv v2 Proposition S.3, p. 59",
       "title": "Approximation bound for the neural network sieve, with L1 as a hypothesis",
-      "declaration": "Adversarial.Setting.neuralNet_approx",
-      "file": "Adversarial/NeuralApprox.lean",
+      "declaration": "Adversarial.Setting.exists_mem_nnSieve_discDistSq_oracle_le_of_hierModelApproximation",
+      "file": "Adversarial/NeuralApproximation/Discriminator.lean",
       "relation": "Variant",
-      "deviation": "The same statement as `Adversarial.Setting.neuralNet_approx_unconditional` with L1 as a hypothesis; see (c)."
+      "deviation": "The same statement as `Adversarial.Setting.exists_mem_nnSieve_discDistSq_oracle_le` with L1 as a hypothesis; see (c)."
     },
     {
       "key": "bk-theorem-3-statement",
       "source": "BK (2019) Theorem 3, pp. 2282–2283",
       "title": "Statement L1 of Bauer and Kohler's Theorem 3 (definition)",
-      "declaration": "Adversarial.External.BauerKohlerApprox",
-      "file": "Adversarial/External/BauerKohler.lean",
+      "declaration": "Adversarial.HierModelApproximation",
+      "file": "Adversarial/NeuralApproximation/Defs.lean",
       "relation": "Variant",
       "deviation": "Stated so that B&K's Theorem 3 implies it: every input condition is at least B&K's and the conclusion at most B&K's. Smoothness is written with `iteratedFDeriv` and sup norms; the bound c₃₀ is left out; 'increasing' is read as nondecreasing (item 20)."
     },
@@ -483,7 +483,7 @@
       "source": "KMP (Econometrica) Proposition S.3, proof, Supplement Section S.2.3; arXiv v2 Proposition S.3, proof, p. 59",
       "title": "Discriminator distance to a logistic target",
       "declaration": "Adversarial.discDistSq_sigmoid_le",
-      "file": "Adversarial/NeuralApprox.lean",
+      "file": "Adversarial/NeuralApproximation/Discriminator.lean",
       "relation": "Variant",
       "deviation": "√Λ is ½-Lipschitz, in place of the paper's constant 1/(3√3) (item 21)."
     },
@@ -509,7 +509,7 @@
       "key": "bernstein-upper",
       "source": "KMP (Econometrica) Lemma S.4 and the Remark after it, Supplement Section S.3; arXiv v2 Lemma S.2, p. 48",
       "title": "Upper Bernstein bound for the log discriminator ratio",
-      "declaration": "Adversarial.bernsteinFunSq_log_disc_le",
+      "declaration": "Adversarial.bernsteinFunSq_log_div_oracleDisc_le",
       "file": "Adversarial/TailBernstein.lean",
       "relation": "Variant",
       "deviation": "For δ in (0, 1], ‖δ log(D/D_θ)‖²_{P₀,B} ≤ 2δ²(1 + √c)² h_θ(D, D_θ)² + 2P₀[(D_θ/D)^δ ; D_θ/D > c]. It replaces Lemma S.2, whose printed constants are not formalized (item 6). The Econometrica version (Lemma S.4) prints only the second bound of arXiv v2's Lemma S.2; the first bound is arXiv v2 only."
@@ -518,7 +518,7 @@
       "key": "bernstein-lower",
       "source": "KMP (Econometrica) Lemma S.4 and the Remark after it, Supplement Section S.3; arXiv v2 Lemma S.2, p. 48",
       "title": "Lower Bernstein bound for the log discriminator ratio",
-      "declaration": "Adversarial.mul_tailPower_le_bernsteinFunSq_log_disc",
+      "declaration": "Adversarial.mul_tailPower_le_bernsteinFunSq_log_div_oracleDisc",
       "file": "Adversarial/TailBernstein.lean",
       "relation": "Variant",
       "deviation": "For every δ > 0, 2(1 − c^{−δ}(1 + δ log c)) P₀[(D_θ/D)^δ ; D_θ/D > c] ≤ ‖δ log(D/D_θ)‖²_{P₀,B}; with the upper bound it gives the equivalence of condition (T) with the Bernstein condition (item 6). The Econometrica version (Lemma S.4) prints only the second bound of arXiv v2's Lemma S.2; the first bound is arXiv v2 only."
@@ -563,7 +563,7 @@
       "key": "oracle-criterion-loss",
       "source": "KMP (Econometrica) Section 4, p. 2056, the criterion M_θ; arXiv v2 Section 4, p. 23",
       "title": "The criterion at the oracle is minus its loss",
-      "declaration": "Adversarial.popCrit_oracleDisc_eq",
+      "declaration": "Adversarial.popCrit_oracleDisc_eq_neg_toReal_popLoss",
       "file": "Adversarial/Criterion.lean",
       "relation": "Variant",
       "deviation": "M_θ(D_θ) is minus the oracle's loss, which is finite. It links the real-valued criterion to the loss with values in [0, ∞] that the proofs use."
@@ -636,7 +636,7 @@
       "source": "KMP (Econometrica) Assumption 4, p. 2057, under correct specification; arXiv v2 Assumption 4, p. 26",
       "title": "The oracle criterion dominates half the squared Hellinger distance",
       "declaration": "Adversarial.half_hellSq_le_popCrit_add",
-      "file": "Adversarial/Specified.lean",
+      "file": "Adversarial/CorrectSpecification.lean",
       "relation": "Variant",
       "deviation": "½h(P₀, P)² ≤ M(D) + 2 log 2 at the oracle, that is 2·JS ≥ ½h², with h² without the factor ½ (item 23). Econometrica's Assumption 4 (p. 2057) drops the τ_n condition and keeps the curvature, the part this result concerns."
     },
@@ -644,8 +644,8 @@
       "key": "curvature-specified",
       "source": "KMP (Econometrica) Assumption 4, p. 2057, under correct specification; arXiv v2 Assumption 4, p. 26",
       "title": "Curvature under correct specification",
-      "declaration": "Adversarial.Setting.curvature_of_specified",
-      "file": "Adversarial/Specified.lean",
+      "declaration": "Adversarial.Setting.half_mul_hellDist_sq_le_popCrit_sub",
+      "file": "Adversarial/CorrectSpecification.lean",
       "relation": "Variant",
       "deviation": "In a correctly specified model the curvature hypothesis of Theorems 2 and 2′ holds on all of Θ with c = ½ (item 23). Econometrica's Assumption 4 (p. 2057) drops the τ_n condition and keeps the curvature, the part this result concerns."
     },
@@ -653,8 +653,8 @@
       "key": "identification-specified",
       "source": "KMP (Econometrica) Theorem 1, p. 2057, under correct specification; arXiv v2 Theorem 1, p. 24",
       "title": "Identification under correct specification",
-      "declaration": "Adversarial.Setting.ident_of_specified",
-      "file": "Adversarial/Specified.lean",
+      "declaration": "Adversarial.Setting.exists_popCrit_add_le_of_specified",
+      "file": "Adversarial/CorrectSpecification.lean",
       "relation": "Variant",
       "deviation": "In a correctly specified model the identification hypothesis of Theorem 1 holds (item 23)."
     },
@@ -671,8 +671,8 @@
       "key": "gauss-hellinger",
       "source": "Example for KMP (Econometrica) Theorems 1–2 (Gaussian location model); arXiv v2 Theorems 1–2",
       "title": "Hellinger distance in the Gaussian location model",
-      "declaration": "Adversarial.GaussLoc.hellSq_eq",
-      "file": "Adversarial/Examples/GaussLocation.lean",
+      "declaration": "Adversarial.GaussianLocation.hellSq_eq",
+      "file": "Adversarial/Examples/GaussianLocation.lean",
       "relation": "Variant",
       "deviation": "h(P_θ, P₀)² = 2 − 2exp(−θ²/8) for P_θ = N(θ, 1), Θ = [−1, 1] (item 22)."
     },
@@ -680,8 +680,8 @@
       "key": "gauss-identified",
       "source": "Example for KMP (Econometrica) Theorems 1–2 (Gaussian location model); arXiv v2 Theorems 1–2",
       "title": "The Gaussian location model is identified",
-      "declaration": "Adversarial.GaussLoc.abs_le_three_mul_hellDist",
-      "file": "Adversarial/Examples/GaussLocation.lean",
+      "declaration": "Adversarial.GaussianLocation.abs_le_three_mul_hellDist",
+      "file": "Adversarial/Examples/GaussianLocation.lean",
       "relation": "Variant",
       "deviation": "The absolute value of θ is at most 3h(P_θ, P₀), so h controls the distance in θ (item 23)."
     },
@@ -689,8 +689,8 @@
       "key": "gauss-consistency",
       "source": "Example for KMP (Econometrica) Theorem 1 (Gaussian location model); arXiv v2 Theorem 1",
       "title": "Theorem 1 in the Gaussian location model",
-      "declaration": "Adversarial.GaussLoc.consistency",
-      "file": "Adversarial/Examples/GaussConsistency.lean",
+      "declaration": "Adversarial.GaussianLocation.consistency",
+      "file": "Adversarial/Examples/GaussianConsistency.lean",
       "relation": "Variant",
       "deviation": "A special case: Theorem 1 holds with D̂ = D and θ̂ an exact minimizer, which need not be measurable (item 22)."
     },
@@ -698,8 +698,8 @@
       "key": "gauss-generator-rate",
       "source": "Example for KMP (Econometrica) Theorem 2 (Gaussian location model); arXiv v2 Theorem 2",
       "title": "Theorem 2 in the Gaussian location model",
-      "declaration": "Adversarial.GaussLoc.generator_rate",
-      "file": "Adversarial/Examples/GaussRate.lean",
+      "declaration": "Adversarial.GaussianLocation.generator_rate",
+      "file": "Adversarial/Examples/GaussianRate.lean",
       "relation": "Variant",
       "deviation": "A special case: Theorem 2 holds, with Assumptions 1–3 proved for the model (item 22)."
     },
@@ -707,8 +707,8 @@
       "key": "gauss-assumption-3",
       "source": "Example for KMP (Econometrica) Theorem 3 (Gaussian location model); arXiv v2 Theorem 3",
       "title": "Assumption 3 in the Gaussian location model on ℝ¹",
-      "declaration": "Adversarial.GaussLoc.nearMinOrth_ext",
-      "file": "Adversarial/Examples/GaussEuclid.lean",
+      "declaration": "Adversarial.GaussianLocation.nearMinOrth_discExt",
+      "file": "Adversarial/Examples/GaussianEuclid.lean",
       "relation": "Variant",
       "deviation": "Assumption 3 for the model moved to the unit ball of ℝ¹ and extended to ℝ¹ (item 25)."
     },
@@ -716,8 +716,8 @@
       "key": "gauss-euclidean-rate",
       "source": "Example for KMP (Econometrica) Theorem 3 (Gaussian location model); arXiv v2 Theorem 3",
       "title": "Euclidean rate in the Gaussian location model on ℝ¹",
-      "declaration": "Adversarial.GaussLoc.rateE",
-      "file": "Adversarial/Examples/GaussEuclid.lean",
+      "declaration": "Adversarial.GaussianLocation.boundedOuterProb_sqrt_mul_norm_θhatE_sub",
+      "file": "Adversarial/Examples/GaussianEuclid.lean",
       "relation": "Variant",
       "deviation": "√n‖θ̂ − θ₀‖ = O*_P(1) for the model on the unit ball of ℝ¹ (item 25)."
     },
@@ -725,8 +725,8 @@
       "key": "gauss-uniform-dqm",
       "source": "Example for KMP (Econometrica) Assumption 5 (Gaussian location model); arXiv v2 Assumption 5",
       "title": "Locally uniform DQM in the Gaussian location model",
-      "declaration": "Adversarial.GaussLoc.uniformDQM",
-      "file": "Adversarial/Examples/GaussDQM.lean",
+      "declaration": "Adversarial.GaussianLocation.uniformDQM",
+      "file": "Adversarial/Examples/GaussianDQM.lean",
       "relation": "Variant",
       "deviation": "The first display of Assumption 5, with ν Lebesgue measure and ℓ̇(x) = x (item 26). Assumption 5 here is the arXiv v2 form; the Econometrica version states a different condition (p. 2059)."
     },
@@ -734,8 +734,8 @@
       "key": "gauss-twice-dqm",
       "source": "Example for KMP (Econometrica) Assumption 5 (Gaussian location model); arXiv v2 Assumption 5",
       "title": "Twice DQM in the Gaussian location model",
-      "declaration": "Adversarial.GaussLoc.twiceDQM",
-      "file": "Adversarial/Examples/GaussDQM.lean",
+      "declaration": "Adversarial.GaussianLocation.twiceDQM",
+      "file": "Adversarial/Examples/GaussianDQM.lean",
       "relation": "Variant",
       "deviation": "The second display of Assumption 5, with ℓ̈ = −1 (item 26). Assumption 5 here is the arXiv v2 form; the Econometrica version states a different condition (p. 2059)."
     },
@@ -743,8 +743,8 @@
       "key": "gauss-assumption-5",
       "source": "Example for KMP (Econometrica) Assumption 5 (Gaussian location model); arXiv v2 Assumption 5",
       "title": "Assumption 5 in the Gaussian location model",
-      "declaration": "Adversarial.GaussLoc.assumption5",
-      "file": "Adversarial/Examples/GaussExpansion.lean",
+      "declaration": "Adversarial.GaussianLocation.localRegularity",
+      "file": "Adversarial/Examples/GaussianExpansion.lean",
       "relation": "Variant",
       "deviation": "Assumption 5 with ν Lebesgue measure; I = Ĩ = 1 (item 26). Assumption 5 here is the arXiv v2 form; the Econometrica version states a different condition (p. 2059)."
     },
@@ -752,8 +752,8 @@
       "key": "gauss-pop-expansion",
       "source": "Example for KMP (Econometrica) Lemma S.3 (Gaussian location model); arXiv v2 Lemma S.1",
       "title": "Population expansion in the Gaussian location model",
-      "declaration": "Adversarial.GaussLoc.popExpansion",
-      "file": "Adversarial/Examples/GaussExpansion.lean",
+      "declaration": "Adversarial.GaussianLocation.popExpansion",
+      "file": "Adversarial/Examples/GaussianExpansion.lean",
       "relation": "Variant",
       "deviation": "The population expansion, by `Adversarial.Setting.popExpansion_of_smooth` (item 26)."
     },
@@ -761,8 +761,8 @@
       "key": "gauss-lemma-s1",
       "source": "Example for KMP (Econometrica) Lemma S.3 (Gaussian location model); arXiv v2 Lemma S.1",
       "title": "Lemma S.3 (arXiv v2 Lemma S.1) in the Gaussian location model",
-      "declaration": "Adversarial.GaussLoc.localExpansion",
-      "file": "Adversarial/Examples/GaussLemmaS1.lean",
+      "declaration": "Adversarial.GaussianLocation.localExpansion",
+      "file": "Adversarial/Examples/GaussianLocalExpansion.lean",
       "relation": "Variant",
       "deviation": "The conclusion of Lemma S.1 with τ = 0; the remainders are handled by `Adversarial.tendsto_outerLIntegral_empProcSup_remFun_of_lipschitz` (item 27)."
     },
@@ -770,17 +770,17 @@
       "key": "gauss-normality",
       "source": "Example for KMP (Econometrica) Theorem 3 (Gaussian location model); arXiv v2 Theorem 3",
       "title": "Theorem 3 in the Gaussian location model",
-      "declaration": "Adversarial.GaussLoc.normality",
-      "file": "Adversarial/Examples/GaussNormality.lean",
+      "declaration": "Adversarial.GaussianLocation.normality",
+      "file": "Adversarial/Examples/GaussianNormality.lean",
       "relation": "Variant",
-      "deviation": "Theorem 3 by `Adversarial.Setting.normality_subset`; the limit covariance is 2 (`Adversarial.GaussLoc.normality_cov`) (item 28)."
+      "deviation": "Theorem 3 by `Adversarial.Setting.normality_subset`; the limit covariance is 2 (`Adversarial.GaussianLocation.limitCov_eq_two`) (item 28)."
     },
     {
       "key": "gauss-efficiency",
       "source": "Example for KMP (Econometrica) Corollary 4 (Gaussian location model); arXiv v2 Corollary 4",
       "title": "Corollary 4 in the Gaussian location model",
-      "declaration": "Adversarial.GaussLoc.efficiency",
-      "file": "Adversarial/Examples/GaussNormality.lean",
+      "declaration": "Adversarial.GaussianLocation.efficiency",
+      "file": "Adversarial/Examples/GaussianNormality.lean",
       "relation": "Variant",
       "deviation": "Corollary 4 in closed form: √n θ̂ₙ = √n(X̄ₙ − Z̄ₙ) + o*_P(1), converging weakly to N(0, 2), that is (1 + κ)I⁻¹ with κ = 1 and I = 1 (item 28)."
     }

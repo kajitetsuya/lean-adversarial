@@ -3,21 +3,21 @@ Copyright 2026 Tetsuya Kaji
 SPDX-License-Identifier: Apache-2.0
 -/
 
-import Adversarial.Examples.GaussDQM
+import Adversarial.Examples.GaussianDQM
 import Adversarial.SmoothExpansion
-import Adversarial.Specified
+import Adversarial.CorrectSpecification
 import EmpiricalProcess.Statistics.MEstimatorsNormalityExamples
 
 /-!
 # Assumption 5 and the population expansion for the Gaussian location model
 
-For the extension `GaussLoc.ext` at `θ₀ = 0`, with Lebesgue measure, score `ℓ̇(x) = x`, and
-second derivative `ℓ̈(x) = −1`:
+For the extension `GaussianLocation.extSetting` at `θ₀ = 0`, with Lebesgue measure, score
+`ℓ̇(x) = x`, and second derivative `ℓ̈(x) = −1`:
 
-* `GaussLoc.fisherInfo_eq`, `GaussLoc.tildeInfo_eq`: `I = Ĩ = 1`;
-* `GaussLoc.assumption5`: Assumption 5;
-* `GaussLoc.isLocalMin_oracleCrit`: `M` has a local minimum at `θ₀` (correct specification);
-* `GaussLoc.popExpansion`: `M(θ₀ + g) − M(θ₀) = g'Ĩg/4 + o(‖g‖²)`, by
+* `GaussianLocation.fisherInfo_eq`, `GaussianLocation.adversarialInfo_eq`: `I = Ĩ = 1`;
+* `GaussianLocation.localRegularity`: Assumption 5;
+* `GaussianLocation.isLocalMin_oracleCrit`: `M` has a local minimum at `θ₀` (correct specification);
+* `GaussianLocation.popExpansion`: `M(θ₀ + g) − M(θ₀) = g'Ĩg/4 + o(‖g‖²)`, by
   `Setting.popExpansion_of_smooth`.
 
 Write `φ_c` for the `N(c, 1)` density. The oracle at `θ₀` is `1/2`, so the integrand of `Ĩ` is
@@ -27,7 +27,7 @@ and `∇²p_θ(x) = ((x − θ 0)² − 1) φ_{θ 0}(x)`. Since `|log(b/(a + b))
 and `φ_t(x) ≤ e^{|x|} φ₀(x)` for `|t| ≤ 1`.
 -/
 
-namespace Adversarial.GaussLoc
+namespace Adversarial.GaussianLocation
 
 open MeasureTheory ProbabilityTheory Filter Adversarial.Setting
 open scoped Topology InnerProductSpace
@@ -61,18 +61,20 @@ private theorem integrable_sq_gaussianReal :
   (memLp_id_gaussianReal' 2 (by norm_num)).integrable_sq
 
 /-- The oracle at `θ₀` is `1/2`, `P_{θ₀}`-a.e. -/
-theorem oracle_ae :
-    ∀ᵐ x ∂GaussLoc.ext.model (θ₀E : E1), GaussLoc.ext.oracle (θ₀E : E1) x = 1 / 2 := by
-  have h := ae_mono (Measure.le_add_left le_rfl) (discX_ae_eq (θ₀E : E1))
+theorem oracle_ae_eq_half :
+    ∀ᵐ x ∂GaussianLocation.extSetting.model (θ₀E : E1),
+    GaussianLocation.extSetting.oracle (θ₀E : E1) x = 1 / 2 := by
+  have h := ae_mono (Measure.le_add_left le_rfl) (discExt_ae_eq (θ₀E : E1))
   filter_upwards [h] with x hx
-  rw [← hx, discX_zero]
+  rw [← hx, discExt_zero]
 
 /-- The integrand of `Ĩ` is `x²/2 + (x² − 1) log(1/2)`, `P_{θ₀}`-a.e. -/
 private theorem tilde_ae (i j : Fin 1) :
-    GaussLoc.ext.tildeInfoIntegrand (θ₀E : E1) score hess i j =ᵐ[GaussLoc.ext.model (θ₀E : E1)]
+    GaussianLocation.extSetting.adversarialInfoIntegrand (θ₀E : E1) score hess i j
+      =ᵐ[GaussianLocation.extSetting.model (θ₀E : E1)]
       fun x => x ^ 2 / 2 + (x ^ 2 - 1) * Real.log (1 / 2) := by
-  filter_upwards [oracle_ae] with x hx
-  rw [tildeInfoIntegrand, hx, score_apply, score_apply, Fin.fin_one_eq_zero i,
+  filter_upwards [oracle_ae_eq_half] with x hx
+  rw [adversarialInfoIntegrand, hx, score_apply, score_apply, Fin.fin_one_eq_zero i,
     Fin.fin_one_eq_zero j]
   simp only [hess, Matrix.neg_apply, Matrix.one_apply_eq]
   norm_num
@@ -95,50 +97,52 @@ private theorem integral_tilde_aux :
   simp
 
 /-- The Fisher information is `I = 1`. -/
-theorem fisherInfo_eq : GaussLoc.ext.fisherInfo (θ₀E : E1) score = 1 := by
+theorem fisherInfo_eq : GaussianLocation.extSetting.fisherInfo (θ₀E : E1) score = 1 := by
   ext i j
   rw [Fin.fin_one_eq_zero i, Fin.fin_one_eq_zero j]
   simp only [fisherInfo, secondMoment, Matrix.of_apply, score_apply, Matrix.one_apply_eq,
-    ext_model_θ₀E]
+    extSetting_model_θ₀E]
   rw [← gaussMean_integral_sq]
   simp only [sq]
 
 /-- The curvature matrix is `Ĩ = 1`. -/
-theorem tildeInfo_eq : GaussLoc.ext.tildeInfo (θ₀E : E1) score hess = 1 := by
+theorem adversarialInfo_eq :
+    GaussianLocation.extSetting.adversarialInfo (θ₀E : E1) score hess = 1 := by
   ext i j
-  rw [tildeInfo, Matrix.of_apply, integral_congr_ae (tilde_ae i j), ext_model_θ₀E,
+  rw [adversarialInfo, Matrix.of_apply, integral_congr_ae (tilde_ae i j), extSetting_model_θ₀E,
     integral_tilde_aux, Fin.fin_one_eq_zero i, Fin.fin_one_eq_zero j, Matrix.one_apply_eq]
   norm_num
 
 /-- **Assumption 5** for the Gaussian location model. -/
-theorem assumption5 : GaussLoc.ext.Assumption5 volume (θ₀E : E1) score hess where
+theorem localRegularity :
+    GaussianLocation.extSetting.LocalRegularity volume (θ₀E : E1) score hess where
   sigmaFinite := inferInstance
   ac θ := by
-    rw [ext_model_eq, model_eq]
+    rw [extSetting_model_eq, model_eq]
     exact gaussianReal_absolutelyContinuous _ one_ne_zero
   measurable_score := measurable_score
   memLp_score := by
-    rw [ext_model_θ₀E]
+    rw [extSetting_model_θ₀E]
     refine (memLp_id_gaussianReal' 2 (by norm_num)).of_le measurable_score.aestronglyMeasurable
       (ae_of_all _ fun x => ?_)
     rw [norm_score, id, Real.norm_eq_abs]
   measurable_hess := measurable_const
   integrable_hess i j := by
-    rw [ext_model_θ₀E]
+    rw [extSetting_model_θ₀E]
     exact integrable_const _
-  integrable_tilde i j := by
+  integrable_adversarialInfoIntegrand i j := by
     refine Integrable.congr ?_ (tilde_ae i j).symm
-    rw [ext_model_θ₀E]
+    rw [extSetting_model_θ₀E]
     exact integrable_tilde_aux
   uniformDQM := uniformDQM
   twiceDQM := twiceDQM
   info_eq := by
-    rw [fisherInfo_eq, ext_model_θ₀E]
+    rw [fisherInfo_eq, extSetting_model_θ₀E]
     ext i j
     rw [Fin.fin_one_eq_zero i, Fin.fin_one_eq_zero j]
     simp [hess]
   posDef := by
-    rw [tildeInfo_eq]
+    rw [adversarialInfo_eq]
     exact Matrix.PosDef.one
 
 /-! ### The population expansion -/
@@ -192,7 +196,7 @@ private theorem hasFDerivAt_apply_smul {g : ℝ → ℝ} {g' : ℝ} {θ : E1}
   simp [score]
 
 /-- `φ_t(x) = φ₀(x) e^{tx − t²/2}`. -/
-theorem pdf_eq (t x : ℝ) :
+theorem gaussianPDFReal_eq_mul_exp (t x : ℝ) :
     gaussianPDFReal t 1 x = gaussianPDFReal 0 1 x * Real.exp (t * x - t ^ 2 / 2) := by
   simp only [gaussianPDFReal, NNReal.coe_one, mul_one]
   rw [mul_assoc, ← Real.exp_add]
@@ -202,7 +206,7 @@ theorem pdf_eq (t x : ℝ) :
 /-- `φ_t(x) ≤ e^{|x|} φ₀(x)` for `|t| ≤ 1`. -/
 private theorem pdf_le {t : ℝ} (ht : |t| ≤ 1) (x : ℝ) :
     gaussianPDFReal t 1 x ≤ gaussianPDFReal 0 1 x * Real.exp |x| := by
-  rw [pdf_eq]
+  rw [gaussianPDFReal_eq_mul_exp]
   refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (gaussianPDFReal_nonneg _ _ _)
   have h1 : t * x ≤ |t| * |x| := by rw [← abs_mul]; exact le_abs_self _
   have h2 : |t| * |x| ≤ |x| := mul_le_of_le_one_left (abs_nonneg _) ht
@@ -291,22 +295,26 @@ private theorem integrable_G :
   exact h.const_mul 3
 
 /-- `M` has a local minimum at `θ₀`: by correct specification, `M(θ) ≥ M(θ₀)` for every `θ`
-(`curvature_of_specified`). -/
-theorem isLocalMin_oracleCrit : IsLocalMin GaussLoc.ext.oracleCrit (θ₀E : E1) := by
-  have h₀ : GaussLoc.ext.model (θ₀E : E1) = GaussLoc.ext.P₀ := ext_P₀_eq_model.symm
+(`half_mul_hellDist_sq_le_popCrit_sub`). -/
+theorem isLocalMin_oracleCrit : IsLocalMin GaussianLocation.extSetting.oracleCrit (θ₀E : E1) := by
+  have h₀ : GaussianLocation.extSetting.model (θ₀E : E1) = GaussianLocation.extSetting.P₀ :=
+    extSetting_P₀_eq_model.symm
   refine Filter.Eventually.of_forall fun θ => ?_
-  have h := GaussLoc.ext.curvature_of_specified (θ₀E : E1) h₀ θ
-  have h2 := sq_nonneg (hellDist (GaussLoc.ext.model θ) (GaussLoc.ext.model (θ₀E : E1)))
+  have h := GaussianLocation.extSetting.half_mul_hellDist_sq_le_popCrit_sub (θ₀E : E1) h₀ θ
+  have h2 := sq_nonneg (hellDist (GaussianLocation.extSetting.model θ)
+    (GaussianLocation.extSetting.model (θ₀E : E1)))
   change popCrit _ _ _ ≤ popCrit _ _ _
   linarith
 
 /-- The population expansion for the Gaussian location model. -/
 theorem popExpansion :
-    GaussLoc.ext.PopExpansion (θ₀E : E1) (GaussLoc.ext.tildeInfo (θ₀E : E1) score hess) := by
+    GaussianLocation.extSetting.PopExpansion (θ₀E : E1)
+    (GaussianLocation.extSetting.adversarialInfo (θ₀E : E1) score hess) := by
   have h00 : (θ₀E : E1) 0 = 0 := by rw [θ₀E_coe]; rfl
-  refine GaussLoc.ext.popExpansion_of_smooth (ν := volume) (p₀ := gaussianPDFReal 0 1)
+  refine GaussianLocation.extSetting.popExpansion_of_smooth (ν := volume)
+    (p₀ := gaussianPDFReal 0 1)
     (measurable_gaussianPDFReal 0 1) (fun x => gaussianPDFReal_nonneg _ _ _)
-    (by rw [ext_P₀, gaussianReal_of_var_ne_zero 0 one_ne_zero]; rfl) one_pos
+    (by rw [extSetting_P₀, gaussianReal_of_var_ne_zero 0 one_ne_zero]; rfl) one_pos
     (p := fun θ x => gaussianPDFReal (θ 0) 1 x)
     (p' := fun θ x => ((x - θ 0) * gaussianPDFReal (θ 0) 1 x) • score 1)
     (p'' := fun θ x => (((x - θ 0) ^ 2 - 1) * gaussianPDFReal (θ 0) 1 x) •
@@ -315,7 +323,7 @@ theorem popExpansion :
     (fun θ _ x => iff_of_true (gaussianPDFReal_pos _ _ _ one_ne_zero)
       (gaussianPDFReal_pos _ _ _ one_ne_zero))
     (fun θ hθ => by
-      rw [ext_model θ (norm_lt_of_mem_ball hθ).le, gaussianReal_of_var_ne_zero _ one_ne_zero]
+      rw [extSetting_model θ (norm_lt_of_mem_ball hθ).le, gaussianReal_of_var_ne_zero _ one_ne_zero]
       rfl)
     (fun θ _ x => hasGradientAt_apply (hasDerivAt_pdf x (θ 0)))
     (fun θ _ x => hasFDerivAt_apply_smul (hasDerivAt_pdf' x (θ 0)))
@@ -343,4 +351,4 @@ theorem popExpansion :
       score_apply, hess, Matrix.neg_apply]
     ring
 
-end Adversarial.GaussLoc
+end Adversarial.GaussianLocation

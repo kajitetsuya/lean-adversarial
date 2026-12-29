@@ -12,10 +12,10 @@ import Adversarial.SmoothExpansion
   of `f` at `u₀` is at most `min(1, |u − u₀|/√p) |u − u₀|`.
 * `Setting.DQM`: differentiability in quadratic mean at `θ₀`; `Setting.UniformDQM.dqm` shows that
   the locally uniform version implies it.
-* `Setting.mixtureDQM`: if `P_θ` is DQM at `θ₀` with score `ℓ̇ ∈ L²(P_{θ₀})`, the mixture
+* `Setting.dqm_mixture`: if `P_θ` is DQM at `θ₀` with score `ℓ̇ ∈ L²(P_{θ₀})`, the mixture
   `P₀ + P_θ` is DQM at `θ₀` with score `(1 − D_{θ₀})ℓ̇`.
-* `Setting.lemmaS4`: `h(P₀ + P_{θ₀+g}, P₀ + P_{θ₀})² = ν p_{θ₀}/(p₀ + p_{θ₀}) (√p_{θ₀+g} −
-  √p_{θ₀})² + o(‖g‖²)`.
+* `Setting.abs_hellSq_mixture_sub_integral_le`: `h(P₀ + P_{θ₀+g}, P₀ + P_{θ₀})² = ν p_{θ₀}/(p₀ +
+  p_{θ₀}) (√p_{θ₀+g} − √p_{θ₀})² + o(‖g‖²)`.
 
 Neither needs a support condition. Write `u₀ = √p_{θ₀}`, `u = √p_{θ₀+g}`, `f(x) = √(p₀ + x²)`,
 `R = f(u) − f(u₀) − f'(u₀)(u − u₀)`, and `r` for the DQM residual, so that `√(p₀ + p_θ) = f(√p_θ)`
@@ -23,7 +23,8 @@ and `f'(u₀) ∈ [0, 1]`. The core estimate is `ν R² = o(‖g‖²)`. By `abs
 `R² ≤ (u − u₀)²` everywhere, `R` is `0` or `r` where `p₀ = 0`, and
 `R² ≤ c²‖g‖²(u − u₀)²/2 + 2r²` where `p₀ ≥ 1/c` and `‖ℓ̇‖²u₀² ≤ c`. The rest has small
 `ν(‖ℓ̇‖²u₀²)`-mass for large `c`. Then `f(u) − f(u₀) − f'(u₀)·½⟨g, ℓ̇⟩u₀ = R + f'(u₀)r` gives
-`mixtureDQM`, and `(f(u) − f(u₀))² − f'(u₀)²(u − u₀)² = 2f'(u₀)(u − u₀)R + R²` gives `lemmaS4`.
+`dqm_mixture`, and `(f(u) − f(u₀))² − f'(u₀)²(u − u₀)² = 2f'(u₀)(u − u₀)R + R²` gives
+`abs_hellSq_mixture_sub_integral_le`.
 -/
 
 universe u v
@@ -173,7 +174,7 @@ private theorem abs_sq_sub_sq_le {G Δ R t η : ℝ} (ht0 : 0 ≤ t) (ht1 : t �
   have h4 := abs_add_le (2 * t * (Δ * R)) (R ^ 2)
   linarith
 
-/-- The remainder bound behind `mixtureDQM`. With `R` the remainder of `abs_sqrt_add_sq_sub_le`,
+/-- The remainder bound behind `dqm_mixture`. With `R` the remainder of `abs_sqrt_add_sq_sub_le`,
 `Δ = u − u₀`, and `r = Δ − A`: `R² ≤ 2sI + 2sN²Δ² + 2r²`, given `A² ≤ sw`, `A = 0` where
 `u₀ = 0`, and one of `w ≤ I`, `p = 0`, or `pN ≥ 1` with `w ≤ N`. -/
 private theorem sq_rem_le {p u u₀ A s w I N : ℝ} (hp : 0 ≤ p) (hu : 0 ≤ u) (hu₀ : 0 ≤ u₀)
@@ -268,8 +269,8 @@ private theorem rem_arith {G ε c W : ℝ} (hG : 0 ≤ G) (h : c ^ 2 * (W / 2 + 
   have h1 := mul_le_mul_of_nonneg_left h hG
   linarith
 
-/-- The arithmetic closing `core_S4`, with `η = ε/(2(C + 1))`. -/
-private theorem s4_arith {G ε C : ℝ} (hG : 0 ≤ G) (hε : 0 < ε) (hC : 0 ≤ C) :
+/-- The arithmetic closing `core_hellSq`, with `η = ε/(2(C + 1))`. -/
+private theorem hellSq_arith {G ε C : ℝ} (hG : 0 ≤ G) (hε : 0 < ε) (hC : 0 ≤ C) :
     ε / (2 * (C + 1)) * (C * G) +
         ((ε / (2 * (C + 1)))⁻¹ + 1) * (ε / (2 * ((ε / (2 * (C + 1)))⁻¹ + 1)) * G) ≤
       ε * G := by
@@ -541,7 +542,7 @@ private theorem core_mix {p₀ u₀ : α → ℝ} {L : α → E} {u : E → α �
         linarith)
 
 /-- `ν(f(u) − f(u₀))² = ν f'(u₀)²(u − u₀)² + o(‖g‖²)`. -/
-private theorem core_S4 {p₀ u₀ : α → ℝ} {L : α → E} {u : E → α → ℝ} (hp₀m : Measurable p₀)
+private theorem core_hellSq {p₀ u₀ : α → ℝ} {L : α → E} {u : E → α → ℝ} (hp₀m : Measurable p₀)
     (hp₀ : ∀ x, 0 ≤ p₀ x) (hu₀m : Measurable u₀) (hu₀ : ∀ x, 0 ≤ u₀ x) (hLm : Measurable L)
     {W : ℝ} (hW0 : 0 ≤ W)
     (hW : ∫⁻ x, ENNReal.ofReal (‖L x‖ ^ 2 * u₀ x ^ 2) ∂μ ≤ ENNReal.ofReal W)
@@ -616,7 +617,7 @@ private theorem core_S4 {p₀ u₀ : α → ℝ} {L : α → E} {u : E → α �
         lintegral_ofReal_add_le (hΔm.pow_const 2).aemeasurable hη.le (by positivity)
           (by positivity) (by positivity) hΔg hRg
     _ ≤ ENNReal.ofReal (ε * ‖g‖ ^ 2) :=
-        ENNReal.ofReal_le_ofReal (s4_arith (sq_nonneg _) hε hC)
+        ENNReal.ofReal_le_ofReal (hellSq_arith (sq_nonneg _) hε hC)
 
 end Core
 
@@ -759,7 +760,7 @@ private theorem lintegral_norm_sq_mul_rootDens_sq_ne_top {ν : Measure 𝒳} [Si
 
 /-- **Lemma S.4, corrected, first part**: the mixture `P₀ + P_θ` is DQM at `θ₀`, with score
 `(1 − D_{θ₀})ℓ̇`. No support condition is needed. -/
-theorem mixtureDQM {ν : Measure 𝒳} [SigmaFinite ν] {θ₀ : E} {ℓ : 𝒳 → E} (hP₀ : S.P₀ ≪ ν)
+theorem dqm_mixture {ν : Measure 𝒳} [SigmaFinite ν] {θ₀ : E} {ℓ : 𝒳 → E} (hP₀ : S.P₀ ≪ ν)
     (hac : ∀ θ, S.model θ ≪ ν) (hℓ : MemLp ℓ 2 (S.model θ₀)) (hdqm : S.DQM ν θ₀ ℓ) :
     ∀ ε > 0, ∃ δ > 0, ∀ g : E, ‖g‖ < δ →
       ∫⁻ x, ENNReal.ofReal ((S.mixRootDens ν (θ₀ + g) x - S.mixRootDens ν θ₀ x -
@@ -784,7 +785,8 @@ theorem mixtureDQM {ν : Measure 𝒳} [SigmaFinite ν] {θ₀ : E} {ℓ : 𝒳 
 /-- **Lemma S.4, corrected** (PDF p. 50): `h(p₀ + p_{θ₀+g}, p₀ + p_{θ₀})² =
 ∫ p_{θ₀}/(p₀ + p_{θ₀}) (√p_{θ₀+g} − √p_{θ₀})² dν + o(‖g‖²)` along a DQM family, with the weight
 `0` where `p₀ + p_{θ₀} = 0`. -/
-theorem lemmaS4 {ν : Measure 𝒳} [SigmaFinite ν] {θ₀ : E} {ℓ : 𝒳 → E} (hP₀ : S.P₀ ≪ ν)
+theorem abs_hellSq_mixture_sub_integral_le {ν : Measure 𝒳} [SigmaFinite ν] {θ₀ : E} {ℓ : 𝒳 → E}
+    (hP₀ : S.P₀ ≪ ν)
     (hac : ∀ θ, S.model θ ≪ ν) (hℓ : MemLp ℓ 2 (S.model θ₀)) (hdqm : S.DQM ν θ₀ ℓ) :
     ∀ ε > 0, ∃ δ > 0, ∀ g : E, ‖g‖ < δ →
       |(hellSq (S.P₀ + S.model (θ₀ + g)) (S.P₀ + S.model θ₀)).toReal -
@@ -797,7 +799,7 @@ theorem lemmaS4 {ν : Measure 𝒳} [SigmaFinite ν] {θ₀ : E} {ℓ : 𝒳 →
   have hp₀m : Measurable fun x => (S.P₀.rnDeriv ν x).toReal :=
     (Measure.measurable_rnDeriv _ _).ennreal_toReal
   intro ε hε
-  obtain ⟨δ, hδ, h⟩ := core_S4 (μ := ν) (u := fun g => S.rootDens ν (θ₀ + g)) hp₀m
+  obtain ⟨δ, hδ, h⟩ := core_hellSq (μ := ν) (u := fun g => S.rootDens ν (θ₀ + g)) hp₀m
     (fun _ => ENNReal.toReal_nonneg) (S.measurable_rootDens ν θ₀) (fun _ => Real.sqrt_nonneg _)
     hLm ENNReal.toReal_nonneg (ENNReal.ofReal_toReal hW).ge
     (fun g => S.measurable_rootDens ν (θ₀ + g)) (fun _ _ => Real.sqrt_nonneg _)
